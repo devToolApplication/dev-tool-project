@@ -2,214 +2,231 @@
 
 ## Status
 
-Approved design from the brainstorming session on September 13, 2026.
+Approved architecture amendment for `ARCH-02` on September 13, 2026.
 
-## 1. Purpose
+This document supersedes only the candle-data contracts below. It does not
+authorize a service rewrite, a new scheduler, cross-service database access, or
+production changes outside the implementation task that follows.
 
-Add a Candle Data Management workspace to the Quant Backtest feature. Users
-must be able to inspect stored OHLCV data, view a candlestick chart, start
-historical backfills or incremental syncs, and physically delete unused
-datasets.
+## 1. Scope and Service Boundaries
 
-The workspace is a chart-first data explorer. It uses the existing canonical
-1-minute MongoDB bars and derives `5m`, `15m`, `1h`, and `4h` bars on the
-server. It does not add a charting dependency; it extends the installed
-ECharts usage.
+The Candle Data workspace provides:
 
-## 2. Approved Scope
+- Direct browser access to Quant dataset inventory, candles, and deletion.
+- Job Service-owned creation and tracking of backfill and incremental dataset
+  jobs.
+- Quant-owned immutable dataset versions, canonical 1-minute bars, server-side
+  higher-timeframe aggregation, and physical dataset deletion.
+- Job Service-owned scheduling, retries, timeouts, job-run state, job-reference
+  aggregation, and deletion-reservation leases.
 
-### In scope
-
-- New Quant navigation item and route: `/quant-backtest/candles`.
-- Dataset inventory for every lifecycle status.
-- Direct, Keycloak-authenticated Quant API calls from the browser for dataset
-  inventory, candle retrieval, and deletion.
-- Candlestick chart and synchronized, paginated OHLCV table.
-- Timeframes `1m`, `5m`, `15m`, `1h`, and `4h`.
-- Default chart window of the latest 500 candles and custom UTC date range.
-- Backfill and incremental-sync actions through Job Service.
-- Automatic dataset-version generation in Quant.
-- Duplicate detection for identical ingestion requests.
-- Physical deletion only when the dataset has no backtest or active scheduled
-  job reference.
-- Keycloak for every Quant endpoint, including Job Service to Quant calls.
-- Unit, contract, integration, Angular, and Playwright coverage.
-
-### Out of scope
-
-- Tick or order-book data.
-- Live exchange streaming.
-- Candle editing.
-- Dataset repair in place.
-- A second scheduler, queue, or worker owned by Quant.
-- Role-based access control for the new workspace.
-- A custom chart-builder or a new frontend chart package.
-
-## 3. Architecture
+The deployed topology remains a Python/FastAPI Quant modular monolith and a
+Node/Express Job Service. The browser is not a scheduler client and never
+receives a service-account credential.
 
 ```text
-Browser / Keycloak user token
-    |                       \
-    |                        \-- Quant public data API
-    |                            - inventory
-    |                            - candles
-    |                            - delete
-    v
-Job Service / Keycloak user token
-    |
-    | creates and monitors a Job Service run
-    v
-Job Service / Keycloak service-account token
-    |
-    v
-Quant internal command API
-    |
-    v
-MongoDB
-  market_datasets
-  market_bars_1m
-  backtest_*
+Browser
+  | user JWT: aud=quant-backtest, azp=develop_tool_web
+  +--> Quant public API
+  |      GET datasets, GET candles, DELETE dataset
+  |
+  | user JWT: aud=job-service, azp=develop_tool_web
+  +--> Job Service dataset-job API
+          |
+          | M2M JWT: aud=quant-backtest, azp=job-service-quant-client
+          +--> Quant internal ingestion command
+
+Quant
+  |
+  | M2M JWT: aud=job-service, azp=quant-backtest-service
+  +--> Job Service internal references and deletion reservations
 ```
 
-Job Service remains the sole owner of scheduling, retries, timeouts,
-concurrency, and authoritative job-run state. Quant owns dataset lifecycle,
-canonical candle persistence, candle queries, aggregation, and backtest
-reference checks.
+## 2. Bounded Client Exception
 
-No user-facing role split is introduced: every authenticated user can use the
-workspace. This does not weaken internal command protection: only the Job
-Service Keycloak client identity may call Quant `/internal/*` endpoints.
+The repository-wide Java/Spring rule requiring `FeignClient` applies to Java
+services only. It cannot apply to the existing Python FastAPI Quant service or
+Node/Express Job Service.
 
-## 4. Authentication and Network Boundary
+For this integration only:
 
-### 4.1 Quant resource server
+- Quant uses typed `httpx.AsyncClient` adapters for Job Service calls.
+- Job Service uses typed Axios adapters for Quant calls.
+- Both adapters obtain Keycloak client-credentials tokens from the caller
+  service's own secret store and use explicit request/response DTOs.
+- `X-Service-Token`, `INTERNAL_SERVICE_TOKEN`, a plaintext bearer-token secret,
+  and raw-token fallback are forbidden for this Quant/Job Service flow.
+- This exception does not authorize rewriting either service into Java or
+  changing unrelated outbound integrations.
 
-Quant becomes a Keycloak resource server:
+ADR: `docs/superpowers/adrs/2026-09-13-quant-candle-service-client-exception.md`.
 
-- Validate JWT signature through the configured JWKS.
-- Require the configured issuer, expiry, and Quant audience.
-- Accept user tokens for `/api/v1/*` dataset operations.
-- Accept only the configured Job Service `azp`/client identity for
-  `/internal/v1/*`.
-- Return `401` for absent or invalid JWTs and `403` for a valid caller that is
-  not the Job Service client on internal endpoints.
+## 3. Authentication, Caller Contracts, and CORS
 
-`INTERNAL_SERVICE_TOKEN`, `X-Service-Token`, the Quant Kubernetes token
-secret, and raw-token fallback behavior are removed. Any previously deployed
-token is revoked during deployment.
+### 3.1 Required token claims
 
-### 4.2 Job Service authentication
+Each resource server verifies signature, issuer, expiry, and the required
+audience. The `azp` check is an additional caller boundary, not a substitute
+for audience validation.
 
-Job Service keeps its user-facing Keycloak authentication. For outbound Quant
-calls it resolves its Keycloak `client_credentials` configuration from the Job
-Service `secret` collection, uses the existing token cache, and sends the
-resulting Bearer token to Quant.
+| Direction | Required audience | Required `azp` | Receiver |
+| --- | --- | --- | --- |
+| Browser -> Quant public data APIs | `quant-backtest` | `develop_tool_web` | Quant |
+| Browser -> Job Service dataset-job APIs | `job-service` | `develop_tool_web` | Job Service |
+| Job Service -> Quant internal ingestion | `quant-backtest` | `job-service-quant-client` | Quant |
+| Quant -> Job Service internal references/reservations | `job-service` | `quant-backtest-service` | Job Service |
 
-The browser never receives a service-account credential.
+An access token whose `aud` claim is an array is valid only when it contains the
+receiver's required audience. No route accepts a token minted for the other
+receiver merely because `azp` is known.
 
-### 4.3 Browser access
+### 3.1.1 Authentication method precedence
 
-Add an external Quant API base URL to the Angular environment configuration.
-The existing HTTP auth interceptor attaches the user Bearer token.
+`API_TOKEN`, `INTERNAL_SERVICE_TOKEN`, `X-Service-Token`, and any equivalent
+legacy static-token mechanism are not authentication methods for this feature.
+The configured `API_TOKEN` value must not enable a route, even in development.
 
-Quant CORS permits only configured portal origins. It must not use wildcard
-origins when Authorization headers are accepted.
+Authentication middleware checks for a legacy static-token credential before it
+attempts JWT verification. A request presenting that credential is rejected
+with `401` and stable error code `LEGACY_STATIC_TOKEN_REJECTED`; the JWT
+verifier is not called. This rule also applies when a request contains both a
+legacy static credential and a JWT, so a stale header cannot fall through to a
+different authentication method.
 
-## 5. Data Model and Invariants
+The required route-level tests are:
 
-### 5.1 Dataset lifecycle
+| Route set | Accepted credential | Static-token test |
+| --- | --- | --- |
+| Quant user routes: `GET /api/v1/datasets`, `GET /api/v1/datasets/{datasetVersion}/candles`, `DELETE /api/v1/datasets/{datasetVersion}` | user JWT `aud=quant-backtest`, `azp=develop_tool_web` | `test_quant_user_routes_reject_api_token_before_jwt` |
+| Quant internal ingestion: `POST /internal/v1/market-data/ingestion/execute` | M2M JWT `aud=quant-backtest`, `azp=job-service-quant-client` | `test_quant_internal_route_rejects_static_token_before_jwt` |
+| Job user routes: `POST /v1/quant-backtest/dataset-jobs`, `GET /v1/quant-backtest/dataset-jobs/{jobRunId}` | user JWT `aud=job-service`, `azp=develop_tool_web` | `test_job_user_routes_reject_api_token_before_jwt` |
+| Job internal routes: references, reserve, release | M2M JWT `aud=job-service`, `azp=quant-backtest-service` | `test_job_internal_routes_reject_static_token_before_jwt` |
 
-Existing lifecycle states remain authoritative:
+Each test covers the configured `API_TOKEN` value in its legacy bearer/header
+form, and the combined legacy-token-plus-valid-JWT case. The assertion includes
+`401`, `LEGACY_STATIC_TOKEN_REJECTED`, and zero JWT-verifier invocations.
+
+### 3.2 Keycloak and secret ownership
+
+Keycloak provisioning must create or configure:
+
+| Client | Flow | Audience mapper | Credential owner |
+| --- | --- | --- | --- |
+| `develop_tool_web` | browser authorization code flow | `quant-backtest` for Quant calls and `job-service` for Job Service calls | portal; no service secret is exposed to the browser |
+| `job-service-quant-client` | client credentials | `quant-backtest` | Job Service's own `secrets` collection |
+| `quant-backtest-service` | client credentials | `job-service` | Quant's own `quant_service_secrets` collection |
+
+Job Service reads only its `quant-backtest-keycloak-service-account` typed
+`KEYCLOAK_CLIENT_CREDENTIALS` record. Quant reads only its
+`quant-job-reference-check` typed Keycloak record. Client secrets never appear
+in Angular configuration, ConfigMaps, manifests, source code, logs, or test
+output.
+
+### 3.3 Quant CORS
+
+Quant permits browser requests with `Authorization` only from exactly:
+
+```text
+http://localhost:4200
+https://devtool.169.58.153.62.nip.io
+```
+
+The API host is not a browser origin and must not be in the allowlist.
+Wildcard origins, origin reflection, and fallback origins are forbidden.
+
+## 4. Dataset Data Contract
+
+### 4.1 Immutable metadata
+
+`marketType` is a first-class dataset field. Quant persists it on
+`MarketDataset`, includes it in deterministic version identity, indexes it for
+inventory filtering, and returns it from all dataset representations.
+
+`assetClass` remains its existing independent classification. Do not derive,
+overwrite, or serialize `marketType` as `assetClass`.
+
+```text
+marketType: SPOT | USD_M_FUTURES | COIN_M_FUTURES | PERPETUAL_FUTURES
+assetClass: existing independent classification
+```
+
+Existing dataset lifecycle remains:
 
 ```text
 PENDING -> PROCESSING -> READY
                      \-> FAILED
 ```
 
-Only `READY` datasets can be used in a backtest. `READY` datasets remain
-immutable: a sync never appends to or mutates a published dataset.
+Only `READY` datasets may be used in backtests. A sync creates a new immutable
+dataset with `ingestionMode` and `parentDatasetVersion`; it never mutates a
+`READY` parent.
 
-Add immutable lineage metadata to a dataset when applicable:
-
-```text
-ingestion_mode: BACKFILL | INCREMENTAL
-parent_dataset_version: string | null
-```
-
-### 5.2 Version generation and deduplication
-
-Quant generates `dataset_version` after canonicalizing:
-
-```text
-provider
-market_type
-sorted instrument_ids
-timeframe = 1m
-start
-end
-parent_dataset_version for incremental sync
-```
-
-The generated value is human-readable and ends with a stable short fingerprint.
-The same canonical ingestion identity returns the existing dataset rather than
-creating a duplicate. Different coverage or a different incremental parent
-creates a new version.
-
-### 5.3 Incremental sync
-
-The user selects a `READY` base dataset. Quant:
-
-1. Creates a new immutable dataset version with the selected dataset as parent.
-2. Copies canonical bars from the base version into the new version.
-3. Fetches only the previously uncovered interval through the most recently
-   closed 1-minute candle.
-4. Validates continuity, duplicates, and OHLCV invariants across the complete
-   new coverage.
-5. Publishes the new version only after validation succeeds.
-
-The base dataset is never changed. A failed sync leaves the base dataset
-usable and marks only the new version as `FAILED`.
-
-### 5.4 Physical deletion
-
-`DELETE` is irreversible and removes the dataset record and its
-`market_bars_1m` documents in one guarded operation.
-
-Deletion is blocked with `409 DATASET_REFERENCED_BY_BACKTEST` when either:
-
-- Quant has a `backtest_runs` record referencing the dataset, or
-- Job Service reports a non-terminal or enabled scheduled Quant job
-  configuration referencing the dataset.
-
-Quant obtains the second answer through a small internal Job Service reference
-check protected by Keycloak service-account authentication. Quant never reads
-Job Service collections directly.
-
-## 6. API Contracts
-
-All timestamps are ISO-8601 UTC. Error responses use the existing stable
-`code`, `message`, `correlationId`, and optional `fieldErrors` envelope.
-
-### 6.1 Quant public dataset APIs
+### 4.2 Inventory query semantics
 
 ```http
-GET /api/v1/datasets
+GET /api/v1/datasets?status=READY&status=FAILED&marketType=USD_M_FUTURES
 ```
 
-Supported query parameters:
+- Repeated `status` query parameters are OR semantics.
+- Omitted `status` means every lifecycle status; it is not shorthand for
+  `READY`.
+- `marketType`, `provider`, and `instrumentId` are additional AND filters.
+- A legacy Job BFF inventory route may retain an explicitly documented default
+  independently. The Candle Data page does not call that BFF route and must not
+  inherit its default.
 
-```text
-status           zero or more lifecycle values; omitted means all statuses
-provider
-marketType
-instrumentId
-cursor
-limit            1..100, default 50
+The Quant response contains `datasetVersion`, `provider`, `venue`,
+`assetClass`, `marketType`, `instrumentIds`, `timeframe`, `start`, `end`,
+`barCount`, `status`, `createdAt`, `completedAt`, `ingestionMode`, and
+`parentDatasetVersion`.
+
+Inventory success is returned as this exact envelope:
+
+```json
+{
+  "traceId": "trace-123",
+  "path": "/api/v1/datasets",
+  "status": 200,
+  "errorCode": null,
+  "errorMessage": null,
+  "data": {
+    "items": [
+      {
+        "datasetVersion": "binance-usdm-btcusdt-202601-abc123",
+        "provider": "BINANCE",
+        "venue": "BINANCE",
+        "assetClass": "CRYPTO",
+        "marketType": "USD_M_FUTURES",
+        "instrumentIds": ["BTCUSDT-PERP"],
+        "timeframe": "1m",
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-31T23:59:00Z",
+        "barCount": 44640,
+        "status": "READY",
+        "createdAt": "2026-02-01T00:00:00Z",
+        "completedAt": "2026-02-01T00:05:00Z",
+        "ingestionMode": "BACKFILL",
+        "parentDatasetVersion": null
+      }
+    ],
+    "metadata": {
+      "nextCursor": "opaque-cursor",
+      "hasMore": true,
+      "direction": "after",
+      "limit": 500
+    }
+  }
+}
 ```
 
-The response includes dataset version, provider, venue, asset class,
-instruments, timeframe, coverage, bar count, status, creation/completion
-timestamps, ingestion mode, and parent version.
+`items` is an array of the listed dataset fields. `marketType` uses the
+canonical uppercase enum values and is required after migration cutover.
+`parentDatasetVersion` and `completedAt` are nullable. All timestamps are
+RFC3339 UTC strings ending in `Z`; `barCount` and `limit` are JSON integers.
+`traceId`, `path`, `status`, `errorCode`, and `errorMessage` have the same
+meaning as the Job Service envelope defined in section 6.1.1.
+
+### 4.3 Candle query
 
 ```http
 GET /api/v1/datasets/{datasetVersion}/candles
@@ -219,44 +236,287 @@ Required query parameters:
 
 ```text
 instrumentId
-timeframe        1m | 5m | 15m | 1h | 4h
+timeframe=1m|5m|15m|1h|4h
 ```
 
-Optional query parameters:
+Optional parameters are `start`, `end`, `cursor`, and `limit` (`1..5000`,
+default `500`). With no range, Quant returns the newest 500 completed candles
+in ascending timestamp order. Higher timeframes are derived from canonical
+1-minute bars; incomplete or gapped aggregate windows are omitted.
 
-```text
-start
-end
-limit            default 500, maximum 5000
-cursor
+Candle success is returned as this exact envelope:
+
+```json
+{
+  "traceId": "trace-124",
+  "path": "/api/v1/datasets/binance-usdm-btcusdt-202601-abc123/candles",
+  "status": 200,
+  "errorCode": null,
+  "errorMessage": null,
+  "data": {
+    "items": [
+      {
+        "timestamp": "2026-01-31T23:58:00Z",
+        "instrumentId": "BTCUSDT-PERP",
+        "open": "42000.10000000",
+        "high": "42010.20000000",
+        "low": "41990.00000000",
+        "close": "42005.50000000",
+        "volume": "12.34000000"
+      }
+    ],
+    "metadata": {
+      "nextCursor": "opaque-cursor",
+      "previousCursor": null,
+      "hasMore": true,
+      "direction": "before",
+      "limit": 500,
+      "range": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-31T23:59:00Z",
+        "inclusive": true
+      }
+    }
+  }
+}
 ```
 
-With no `start` or `end`, Quant returns the latest 500 completed candles. The
-response is ordered chronologically and includes `open`, `high`, `low`,
-`close`, `volume`, `timestamp`, and cursor metadata. Higher timeframes are
-derived server-side from canonical 1m bars; incomplete aggregate windows and
-windows containing a 1m gap are never emitted.
+`open`, `high`, `low`, `close`, and `volume` are decimal strings on the wire.
+They use plain decimal notation without exponent notation; no JSON floating
+point value is accepted or emitted. `timestamp` is the candle open timestamp.
+For every timeframe, the range is inclusive: a candle is included when
+`start <= timestamp <= end`. An aggregated candle is included only when its
+complete source window is present, gap-free, and its open timestamp is inside
+that inclusive range.
+
+`cursor` is opaque and binds `datasetVersion`, `instrumentId`, `timeframe`,
+normalized `start`, normalized `end`, and the boundary timestamp. The optional
+`direction` is `after` or `before`. Without a cursor, a request with no range
+returns the newest `limit` items in ascending order and reports
+`direction=before`; a request with a range starts at the earliest item and
+reports `direction=after`. With a cursor, `direction` is required and selects
+timestamps strictly after or strictly before the cursor boundary. Returned
+items remain ascending in both cases.
+
+Range predicates are applied before cursor traversal. A cursor never expands
+the requested range. When a cursor is supplied, `start` and `end` must either
+be omitted or exactly match the bounds encoded in that cursor; otherwise the
+request returns `400 CURSOR_RANGE_MISMATCH`. A cursor for another dataset,
+instrument, timeframe, or direction returns `400 INVALID_CURSOR`.
+
+## 5. Atomic Deletion Reservation
+
+### 5.1 Required flow
+
+A Job Service pre-check followed by a Quant delete is prohibited because it
+leaves a time-of-check/time-of-use race. Quant must use this flow:
+
+1. Authenticate the browser request and load the target dataset.
+2. Ask Job Service to atomically reserve deletion for the dataset.
+3. Job Service atomically verifies there are no non-terminal dataset-job runs
+   and no enabled dataset-job configurations, then records an exclusive lease.
+4. While an unexpired lease exists, every Job Service dataset-job creation path
+   rejects that dataset with `409 DATASET_DELETION_RESERVED`.
+5. Quant verifies the returned lease has enough remaining lifetime, verifies
+   Quant-local backtest references, and deletes bars and the dataset in one
+   MongoDB transaction with a bounded deadline shorter than the lease.
+6. Quant releases the lease in `finally`, after either commit or failure. TTL
+   expiry is recovery only, never the normal completion path.
+
+Job Service owns a `quant_dataset_deletion_reservations` collection with one
+unique active reservation per `datasetVersion`, plus a
+`quant_dataset_access_locks` collection with one lock document per
+`datasetVersion`. Reservation acquisition and every dataset-job creation path
+must update the same access-lock document and create their own records inside
+one MongoDB transaction. The lock write serializes reservation acquisition
+against new job creation; the reservation transaction then validates Job
+Service references before commit. The reservation collection has an
+`expiresAt` TTL index. Every operation evaluates `expiresAt` itself and clears
+expired state; it must not depend on the delayed TTL monitor. If Job Service
+cannot establish this atomic guarantee, it fails closed and Quant returns a
+dependency failure without deleting.
+
+Quant's transaction checks for its own `backtest_runs` references and deletes
+only Quant-owned `market_datasets` and `market_bars_1m`. Quant backtest-start
+and dataset-delete paths use the same Quant-local dataset access guard so a new
+backtest reference cannot be created after the delete check. Neither service
+reads the other service's database.
+
+### 5.2 Internal Job Service contracts
+
+All business fields in these internal payloads are camelCase. Job Service keeps
+its existing outer `BaseResponse` envelope; the listed response object is its
+required `data` value.
+
+#### Aggregate references
+
+```http
+GET /internal/v1/quant-datasets/{datasetVersion}/references
+Authorization: Bearer <Quant M2M token>
+```
+
+Required request field: path parameter `datasetVersion`. There is no request
+body.
+
+```json
+{
+  "datasetVersion": "binance-usdm-btcusdt-202601-abc123",
+  "referenced": false,
+  "activeJobRunIds": [],
+  "enabledJobConfigCodes": []
+}
+```
+
+This endpoint exposes aggregate reference IDs/codes only. It does not expose
+job records, owner subjects, request bodies, headers, or secret data.
+
+#### Reserve deletion
+
+```http
+POST /internal/v1/quant-dataset-deletion-reservations
+Authorization: Bearer <Quant M2M token>
+Content-Type: application/json
+```
+
+Required request body:
+
+```json
+{
+  "datasetVersion": "binance-usdm-btcusdt-202601-abc123"
+}
+```
+
+Success (`201`) requires:
+
+```json
+{
+  "reservationId": "8c93af58-9f94-48cf-a79e-3d1aa9c6b5e6",
+  "datasetVersion": "binance-usdm-btcusdt-202601-abc123",
+  "leaseToken": "opaque-lease-token",
+  "expiresAt": "2026-09-13T12:00:00Z"
+}
+```
+
+`leaseToken` is opaque, stored hashed by Job Service, and never logged. It is
+retryable for the matching release operation. Job Service owns the configured
+lease TTL; Quant cannot request a longer TTL.
+
+`409` is returned when the dataset has Job references or an unexpired
+reservation. Quant maps a reference conflict to
+`DATASET_REFERENCED_BY_JOB`; a competing deletion maps to
+`DATASET_DELETION_IN_PROGRESS`.
+
+#### Release deletion reservation
+
+```http
+POST /internal/v1/quant-dataset-deletion-reservations/{reservationId}/release
+Authorization: Bearer <Quant M2M token>
+Content-Type: application/json
+```
+
+Required path field: `reservationId`.
+
+Required request body:
+
+```json
+{
+  "datasetVersion": "binance-usdm-btcusdt-202601-abc123",
+  "leaseToken": "opaque-lease-token"
+}
+```
+
+Success (`200`) requires:
+
+```json
+{
+  "reservationId": "8c93af58-9f94-48cf-a79e-3d1aa9c6b5e6",
+  "datasetVersion": "binance-usdm-btcusdt-202601-abc123",
+  "released": true
+}
+```
+
+The release operation is idempotent for the same reservation and lease token.
+An invalid token, dataset mismatch, or a reservation owned by a different
+dataset is rejected and logged without revealing the token.
+
+The first valid release marks the lease released and returns `released: true`.
+Repeating the same release with the same reservation ID, dataset version, and
+lease token returns the same `200` response and does not create a new record.
+An invalid token, dataset mismatch, or a reservation owned by a different
+dataset returns `409 DELETION_LEASE_INVALID` with `data: null`; an expired
+matching lease returns `409 DELETION_LEASE_EXPIRED` with `data: null`. Both are
+logged without revealing the token. Release failure never changes the primary
+Quant deletion result; it is recorded as cleanup failure for retry/alerting.
+Release and expiry tombstones retain only a token hash and metadata for the
+configured idempotency-retention window, then TTL cleanup removes them.
+
+### 5.3 Quant delete response
 
 ```http
 DELETE /api/v1/datasets/{datasetVersion}
 ```
 
-Success returns `204 No Content`. The request is rejected with:
+Success returns `204 No Content`. Quant returns its stable error envelope for:
 
 ```text
 404 DATASET_NOT_FOUND
 409 DATASET_REFERENCED_BY_BACKTEST
 409 DATASET_REFERENCED_BY_JOB
+409 DATASET_DELETION_IN_PROGRESS
+409 DELETION_LEASE_INVALID
+409 DELETION_LEASE_EXPIRED
+503 JOB_SERVICE_UNAVAILABLE
+503 DATABASE_TRANSACTIONS_UNAVAILABLE
 ```
 
-### 6.2 Job Service ingestion APIs
+### 5.4 Job Service response and error contract
+
+Every Job Service response, including the user dataset-job routes and internal
+reference/reservation routes, uses this exact outer envelope:
+
+```json
+{
+  "traceId": "trace-123",
+  "path": "/v1/quant-backtest/dataset-jobs",
+  "status": 201,
+  "errorCode": null,
+  "errorMessage": null,
+  "data": {}
+}
+```
+
+`status` is an integer and must equal the HTTP status code. Successful
+responses set `errorCode` and `errorMessage` to `null`. Error responses set
+`data` to `null`, use a stable `errorCode`, and retain the same integer in the
+HTTP status line and envelope. The required reservation mappings are:
+
+| Condition | HTTP/envelope status | `errorCode` |
+| --- | ---: | --- |
+| Job reference or enabled config blocks reservation | 409 | `DATASET_REFERENCED_BY_JOB` |
+| Active deletion lease blocks dataset-job creation | 409 | `DATASET_DELETION_RESERVED` |
+| Competing deletion reservation | 409 | `DATASET_DELETION_IN_PROGRESS` |
+| Invalid lease token, reservation ID, or dataset binding | 409 | `DELETION_LEASE_INVALID` |
+| Matching lease is expired | 409 | `DELETION_LEASE_EXPIRED` |
+| Idempotency payload differs for an existing key | 409 | `IDEMPOTENCY_PAYLOAD_MISMATCH` |
+
+`errorMessage` is human-readable and not a contract key. `traceId` is the
+request trace identifier; `path` is the normalized route path without query
+parameters.
+
+## 6. Dataset-Job Contracts
+
+### 6.1 Browser-facing Job Service routes
 
 ```http
 POST /v1/quant-backtest/dataset-jobs
 GET  /v1/quant-backtest/dataset-jobs/{jobRunId}
 ```
 
-`POST` requires an `Idempotency-Key` and accepts:
+These routes require `aud=job-service` and `azp=develop_tool_web`. A static
+API token, a service account, and a user token minted only for Quant are
+rejected.
+
+Creation requires `Idempotency-Key` and this body:
 
 ```json
 {
@@ -269,11 +529,11 @@ GET  /v1/quant-backtest/dataset-jobs/{jobRunId}
 }
 ```
 
-For `INCREMENTAL`, the request also requires `baseDatasetVersion`; `start` is
-derived from the base coverage and must not be supplied by the browser.
+For `INCREMENTAL`, `baseDatasetVersion` is required and browser-supplied
+`start` is rejected. Job Service persists `ownerSubject` from the validated
+Keycloak `sub`; it is never accepted from the request body.
 
-Job Service creates a system-owned, audit-retained immediate job configuration,
-queues one execution, and returns:
+The successful create response uses Job Service's base envelope with:
 
 ```json
 {
@@ -283,174 +543,303 @@ queues one execution, and returns:
 }
 ```
 
-The detail endpoint returns Job Service status and the terminal Quant response,
-including `datasetVersion`, `barCount`, `reused`, validation summary, or the
-preserved Quant error code.
+The full successful response is `201` with `status: 201`, `errorCode: null`,
+`errorMessage: null`, and the object above under `data`. A replayed create uses
+the original HTTP status and exact response body, including the original
+`traceId`, `path`, and `data`; it does not create a second job or call Quant
+again.
 
-### 6.3 Quant internal command change
+The detail route permits only the same `ownerSubject`. A different authenticated
+subject receives the standard `404` response with `data: null`, indistinguishable
+from an unknown ID. Internal aggregate endpoints are not owner-scoped because
+they never return a user-specific job detail.
 
-`POST /internal/v1/market-data/ingestion/execute` retains the locked
-job-context headers and becomes Keycloak service-account authenticated. Its
-body adds:
+For a terminal downstream failure, the detail response preserves Quant's
+domain error without rewriting it into an unstable Job Service message:
+
+```json
+{
+  "jobRunId": "68c04b0c2a6f36e5129c0001",
+  "jobConfigCode": "quant-dataset-job-01...",
+  "status": "FAILED",
+  "terminalResult": null,
+  "downstreamError": {
+    "code": "INVALID_DATE_RANGE",
+    "message": "Start must not be after end",
+    "correlationId": "68c04b0c2a6f36e5129c0001",
+    "fieldErrors": []
+  }
+}
+```
+
+`downstreamError` is under the outer base response's `data` field and retains
+Quant's `code`, `message`, `correlationId`, and optional `fieldErrors` names.
+It is `null` until a terminal domain error exists.
+
+### 6.1.1 Job response error schema
+
+The response contract is:
+
+```text
+BaseResponse<T> {
+  traceId: string
+  path: string
+  status: integer
+  errorCode: string | null
+  errorMessage: string | null
+  data: T | null
+}
+```
+
+For a terminal Quant domain failure, the detail request itself succeeds with
+`HTTP 200` and `status: 200`; the job remains `FAILED` and
+`data.downstreamError` is the only preserved downstream error:
+
+```json
+{
+  "traceId": "trace-125",
+  "path": "/v1/quant-backtest/dataset-jobs/68c04b0c2a6f36e5129c0001",
+  "status": 200,
+  "errorCode": null,
+  "errorMessage": null,
+  "data": {
+    "jobRunId": "68c04b0c2a6f36e5129c0001",
+    "jobConfigCode": "quant-dataset-job-01...",
+    "status": "FAILED",
+    "terminalResult": null,
+    "downstreamError": {
+      "code": "INVALID_DATE_RANGE",
+      "message": "Start must not be after end",
+      "correlationId": "68c04b0c2a6f36e5129c0001",
+      "fieldErrors": []
+    }
+  }
+}
+```
+
+If Quant fails before a terminal domain result can be stored, Job Service
+returns the stable outer error `QUANT_DOWNSTREAM_UNAVAILABLE` with `502` or
+`503` as appropriate and places a sanitized
+`downstreamError: { code, message, correlationId, fieldErrors }` object under
+`data`; it never returns a raw Axios error, token, or stack trace.
+
+### 6.1.2 Idempotency contract
+
+Idempotency applies to `POST /v1/quant-backtest/dataset-jobs` and is scoped by
+the exact tuple `(ownerSubject, route, Idempotency-Key)`. The key is required,
+opaque to the server, and limited to `1..128` characters. Job Service stores a
+request fingerprint as SHA-256 of canonical JSON for the normalized request
+body: object keys are sorted recursively, optional absent fields are
+normalized to `null`, and array order is preserved.
+
+The idempotency record and the job run/configuration records are inserted in
+one MongoDB transaction with a unique index on
+`{ ownerSubject, route, idempotencyKey }`. The transaction commits before any
+downstream dispatch. A concurrent unique-key loser rereads the committed
+record and applies the same replay or mismatch rule.
+
+| Replay condition | Result |
+| --- | --- |
+| Existing record has the same fingerprint | Replay the original HTTP status and exact response body; create no job and make no Quant call |
+| Existing record has a different fingerprint | `409` with `errorCode=IDEMPOTENCY_PAYLOAD_MISMATCH`, `data: null`; do not mutate the original record |
+| No record exists | Persist fingerprint, original response body, and job identity atomically with job creation |
+
+Records are retained for 30 days from first persistence, including the
+original response body needed for replay, then removed by TTL cleanup. A
+request after retention is a new idempotency window and may create a new job.
+
+### 6.2 Job Service to Quant command
+
+```http
+POST /internal/v1/market-data/ingestion/execute
+```
+
+This Quant route requires `aud=quant-backtest` and
+`azp=job-service-quant-client`, plus the existing locked job context:
+
+```text
+X-Job-Run-Id
+X-Correlation-Id
+Idempotency-Key
+```
+
+Its command body uses the existing Python-facing snake_case contract:
 
 ```text
 mode: BACKFILL | INCREMENTAL
-base_dataset_version: required for INCREMENTAL
-dataset_version: removed; generated by Quant
+base_dataset_version: required only for INCREMENTAL
+provider
+market_type
+instrument_ids
+start/end: required only for BACKFILL
+dataset_version: forbidden; Quant generates it
 ```
 
-The command remains synchronous from Job Service's perspective and returns a
-terminal result. It does not create a Quant-owned queue or scheduler.
+## 7. Strategy Caller Boundary and Compatibility Migration
 
-## 7. Frontend Experience
-
-### 7.1 Navigation and route
-
-Add `Dữ liệu nến` / `Candle Data` under the existing Quant Backtest menu:
+The browser-to-Quant direct boundary is deliberately limited to:
 
 ```text
-/quant-backtest/runs
-/quant-backtest/strategies
-/quant-backtest/candles
+GET    /api/v1/datasets
+GET    /api/v1/datasets/{datasetVersion}/candles
+DELETE /api/v1/datasets/{datasetVersion}
 ```
 
-### 7.2 Chart-first layout
+The selected backward-compatible path is to keep browser strategy UX on the
+authenticated Job BFF and make the existing Quant strategy route internal-only.
+There is no public unauthenticated strategy route and no frontend migration to
+direct Quant strategy calls.
 
-The first viewport contains one primary focus: the selected candlestick chart.
+| Route | Current behavior | Locked target behavior | Migration and deprecation |
+| --- | --- | --- | --- |
+| Quant `GET /api/v1/strategies` | Unauthenticated legacy route | Retain the URI only for the cluster-local Job BFF call; require `aud=quant-backtest`, `azp=job-service-quant-client`; exclude from public ingress | Anonymous direct access returns `401 AUTHENTICATION_REQUIRED`; a portal user JWT returns `403 CALLER_NOT_ALLOWED`; static token returns `401 LEGACY_STATIC_TOKEN_REJECTED`. Public unauthenticated behavior is removed at the ARCH-03 rollout with no grace period |
+| Job BFF `GET /v1/quant-backtest/strategies` | Browser-facing BFF | Keep URI and response shape; browser requires `aud=job-service`, `azp=develop_tool_web`; BFF calls Quant with `aud=quant-backtest`, `azp=job-service-quant-client` | Existing FE continues unchanged. Retain through November 12, 2026 while caller telemetry and contract tests confirm migration safety |
+| Job BFF `GET /v1/quant-backtest/strategies/configs/{configId}` | Browser-facing BFF | Same authenticated browser and internal M2M path as the list route | Same November 12, 2026 review date |
+| Job BFF `POST /v1/quant-backtest/strategies/validate` | Browser-facing BFF | Same authenticated browser and internal M2M path as the list route | Same November 12, 2026 review date |
+| Browser `/quant-backtest/strategies` page | Calls Job BFF | Continues calling only the three Job BFF routes above | No direct Quant call is permitted; removal or replacement requires a new approved contract |
 
-1. Breadcrumb, title, and action toolbar: `Refresh`, `Backfill`,
-   `Incremental sync`.
-2. Dataset, instrument, timeframe, and UTC range controls.
-3. ECharts candlestick chart with volume and accessible textual summary.
-4. Coverage and dataset status metrics.
-5. OHLCV table using `app-table` and cursor pagination.
-6. Dataset inventory using `app-table`, filters, row selection, and a guarded
-   `Delete` action.
+The public Quant ingress allowlist is the three dataset routes listed above,
+not the broad `/api/v1/**` prefix. The internal strategy compatibility route
+is reachable through cluster-local service DNS only. Its removal after
+November 12, 2026 requires zero unregistered callers in telemetry and a
+separate approved change; the browser BFF contract is not removed as part of
+ARCH-03.
 
-On small screens, filters stack first, the chart remains full width, and
-inventory/table sections follow vertically.
+Required strategy compatibility tests:
 
-### 7.3 Backfill and sync
+- anonymous and portal-user calls to Quant `/api/v1/strategies` never return
+  strategy data;
+- `API_TOKEN` and static tokens are rejected before JWT verification on that
+  route;
+- the browser strategy page sends all list/config/validate calls to Job BFF;
+- Job BFF accepts only `aud=job-service`, `azp=develop_tool_web`;
+- Job BFF's Quant adapter sends only `aud=quant-backtest`,
+  `azp=job-service-quant-client`;
+- swapped audience, wrong `azp`, and service tokens on the browser BFF return
+  the exact auth error contract;
+- the external ingress rejects Quant strategy paths while cluster-local BFF
+  calls continue to pass.
 
-`Backfill` opens an `app-dialog` with:
+## 8. Module Boundaries
+
+No empty folders are created solely for compliance. New code follows these
+boundaries where it is needed:
 
 ```text
-Binance market: Spot | USD-M Futures
-Instrument IDs
-Start UTC
-End UTC
+services/quant-backtest/app/
+|-- api/v1/                 # HTTP DTO aliases, auth dependencies, routes
+|-- application/market_data # inventory, candle, version, delete use cases
+|-- domain/market_data      # datasets, values, immutable lifecycle rules
+|-- infrastructure/
+|   |-- mongodb/            # repositories and transactions
+|   |-- job_service/        # typed httpx reference/reservation client
+|   `-- secrets/            # Quant-owned Keycloak credential adapter
+`-- config/                 # settings and CORS/auth configuration
+
+services/job-service/src/modules/quant-backtest/
+|-- api/                    # user and internal Express routers/controllers
+|-- application/            # dataset-job and deletion-reservation orchestration
+|-- domain/                 # DTOs, owner and lease/reference rules
+|-- infrastructure/         # Mongoose repositories and Axios Quant adapter
+`-- config/                 # module constants and typed configuration
+
+web/dev-tool-web/src/app/features/quant-backtest/
+|-- components/             # chart and presentational controls
+|-- pages/candle-data/      # routed smart page
+|-- services/               # state and mapping
+|-- models/                 # API/domain models
+`-- api/                    # Quant and Job Service HTTP clients
 ```
 
-`Incremental sync` is enabled only for a selected `READY` dataset and displays
-the source coverage it will extend. Both actions submit once with an
-idempotency key, show Job Service status, and refresh inventory after terminal
-success. They never fabricate a successful dataset while the job is pending or
-failed.
+Dependencies point inward. The Quant domain never imports FastAPI, `httpx`, or
+MongoDB. Job Service domain/application code never imports Express or Axios.
+No service accesses another service's database.
 
-### 7.4 Delete
+## 9. Acceptance and Delivery Gates
 
-The delete dialog displays the dataset version, affected bar count, and an
-irreversibility warning. The user must type the exact dataset version to enable
-confirmation. A `409` response remains visible with its actual backend
-message; the UI does not offer a forced delete.
+Implementation is acceptable only when:
 
-### 7.5 Angular structure
+1. Each of the four caller/audience/`azp` combinations succeeds only at its
+   designated receiver; swapped audience, `azp`, static token, raw token, and
+   missing token fail.
+2. Quant CORS accepts only `http://localhost:4200` and
+   `https://devtool.169.58.153.62.nip.io`, and rejects the API host.
+3. Repeated Quant `status` values are OR-filtered, omitted status returns every
+   lifecycle state, and `marketType` persists and returns independently from
+   `assetClass`.
+4. A delete lease prevents concurrent dataset-job creation, checks references
+   atomically, expires safely, and is released on both deletion success and
+   failure.
+5. A dataset-job detail is visible only to its Keycloak `sub`; another user
+   receives `404`. Internal reference routes return aggregate data only.
+6. Job Service preserves a Quant terminal error envelope under `data`.
+7. The Angular page uses Quant directly only for inventory/candles/delete and
+   Job Service only for dataset jobs; it includes no service credential or
+   fallback data path.
+8. Quant, Job Service, Angular, and Chromium Playwright tests pass, followed
+   by an authenticated local live flow and deployment prerequisite checks.
 
-Keep existing run and strategy APIs unchanged. Add a focused market-data API
-service and page under the existing feature:
+## 10. Migration and Rollback
 
-```text
-features/quant-backtest/
-├── api/quant-market-data-api.service.ts
-├── components/candlestick-chart/
-├── pages/candle-data/
-├── models/quant-market-data.dto.ts
-└── services/quant-market-data.mapper.ts
-```
+Legacy market-data migration is an explicit operator/backfill step, not an
+automatic startup or read-time conversion. Before enabling the new inventory
+contract, operators must:
 
-Use Angular signals, modern control flow, `app-*` shared UI components,
-`TableConfig<T>`, design tokens, and feature i18n keys. Do not add direct
-PrimeNG imports, raw tables, `::ng-deep`, mock data, or fallback data paths.
+1. Run a dry-run report over every legacy `asset_class` value and approve the
+   mapping in section 10.1.
+2. Backfill `market_type` and version-identity fields for mapped records,
+   preserving each existing `datasetVersion`.
+3. Resolve or quarantine unmapped records; the service must not infer a value
+   or silently expose a null `marketType` after cutover.
+4. Validate duplicate/collision reports, then create the v2 identity index.
+5. Record the migration run ID and counts before enabling new writers.
 
-## 8. Error and State Behavior
+Deploy in dependency order: Keycloak audience mappers and service secret
+records, explicit legacy market-data backfill and v2 index, Job Service
+internal reservation/API support, Quant JWT and reservation-aware deletion,
+then the Angular workspace. Do not expose the browser route until the four
+token paths, strategy BFF path, and migration checks are verified.
 
-Required states:
+### 10.1 Legacy market-data mapping and source of truth
 
-```text
-Initial loading
-Chart loading
-Inventory empty
-No candles in selected window
-Job queued or running
-Job success with new dataset
-Job success reusing an existing dataset
-Job failure
-Dataset referenced
-Network or server error
-Permission/authentication error
-```
+After cutover, `market_datasets.market_type` is the sole source of truth for
+market type. `asset_class` remains a separate classification and is not
+rewritten, derived, or used as a fallback on reads.
 
-The current selection remains visible only while a refresh is explicitly in
-progress. A failed refresh shows the real error and marks displayed data as
-stale; it must not masquerade as fresh data.
+The approved legacy mapping is:
 
-## 9. Testing and Delivery Gates
+| Legacy `asset_class` value | Canonical `marketType` |
+| --- | --- |
+| `spot` or `SPOT` | `SPOT` |
+| `USD_M_FUTURES` | `USD_M_FUTURES` |
+| `COIN_M_FUTURES` | `COIN_M_FUTURES` |
+| `perpetual_futures` or `PERPETUAL_FUTURES` | `PERPETUAL_FUTURES` |
 
-### Quant
+Any other value, missing value, or conflicting dataset metadata is
+`UNMAPPED_LEGACY_MARKET_TYPE`. It requires an operator decision and is
+quarantined from new ingestion duplicate matching and backtest selection until
+resolved. No automatic migration claim is made.
 
-- JWT validation: valid user, expired token, invalid signature, wrong issuer,
-  wrong audience, and non-Job-Service caller on internal routes.
-- Dataset inventory filters and all lifecycle statuses.
-- Latest-500 default window, custom range, cursor pagination, and exact OHLCV
-  serialization.
-- Complete 1m-to-higher-timeframe aggregation with no incomplete or gapped
-  bars.
-- Deterministic version generation, duplicate reuse, and immutable incremental
-  lineage.
-- Physical delete success, backtest reference block, scheduled job reference
-  block, and atomic bar cleanup.
-- CORS allowlist behavior.
+New and backfilled records use `versionIdentityVersion=2` and
+`versionIdentityHash`, a SHA-256 hash of canonical JSON containing
+`provider`, `venue`, canonical uppercase `marketType`, sorted
+`instrumentIds`, `timeframe`, inclusive UTC `start`/`end`, and the identity
+version. Existing dataset version IDs remain stable. The operator creates and
+validates a unique v2 identity index after backfill; unresolved v1 records are
+not silently aliased or reused. A new request may reuse a legacy dataset only
+when its approved backfill produced the same v2 identity hash.
 
-### Job Service
+Migration compatibility tests are mandatory:
 
-- Keycloak client-credentials resolution from its own secret store.
-- No raw Quant service token fallback or Kubernetes secret dependency.
-- Backfill and incremental job creation, idempotency, terminal response
-  mapping, and Job Service ownership of retries/timeouts.
-- Job-reference check contract for deletion.
+- `test_legacy_asset_class_mapping_is_explicit_and_uppercase`;
+- `test_unmapped_legacy_market_type_is_quarantined`;
+- `test_market_type_is_not_derived_from_asset_class_after_cutover`;
+- `test_legacy_dataset_version_id_remains_stable`;
+- `test_v2_identity_hash_includes_market_type_and_identity_version`;
+- `test_duplicate_detection_reuses_only_verified_v2_identity`;
+- `test_migration_dry_run_reports_conflicts_before_unique_index`.
 
-### Frontend
-
-- API services use the Quant base URL for public data endpoints and Job Service
-  only for dataset jobs.
-- Candlestick mapper, timeframe/range state, `TableConfig<T>`, real errors,
-  and delete-confirmation validation.
-- `npm test` and production build pass.
-- Playwright on Chromium authenticates through Keycloak, loads the chart,
-  changes timeframe/range, submits backfill with intercepted real-shaped API
-  responses, observes job status, validates delete handling, and verifies the
-  mobile layout.
-
-## 10. Acceptance Criteria
-
-1. Any authenticated user can open `/quant-backtest/candles`.
-2. The inventory shows existing datasets and their real lifecycle state.
-3. The selected dataset renders 1m, 5m, 15m, 1h, and 4h candles without
-   incomplete aggregation.
-4. The default request loads the newest 500 candles; users can select a UTC
-   range.
-5. Backfill and incremental sync create Job Service runs, and Quant generates
-   the returned dataset version.
-6. Identical ingestion input reuses its existing dataset.
-7. Incremental sync creates a new immutable complete dataset version.
-8. Delete physically removes only unreferenced datasets and their bars.
-9. All Quant access uses Keycloak; no `X-Service-Token` remains.
-10. The browser never receives service-account credentials.
-11. Unit, contract, integration, Angular, and Playwright gates pass.
-
-## 11. Deliberate Simplification
-
-The workspace supports Binance Spot and USD-M Futures because those are the
-currently certified providers. Add more venues, candle annotations, and
-dataset repair workflows only after the Keycloak migration and dataset-job
-workflow are stable.
+Rollback disables the Candle Data navigation and dataset-job entry points before
+removing callers. Existing datasets, job runs, and expired reservations remain
+diagnostic records. Rollback must not restore `X-Service-Token`, plaintext
+service tokens, a cross-service database query, or a delete pre-check flow.
