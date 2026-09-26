@@ -1,0 +1,3 @@
+rules:
+  no-unused-components: off
+  info-license: off
