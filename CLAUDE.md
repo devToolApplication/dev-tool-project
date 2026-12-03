@@ -4,20 +4,26 @@
 
 Trước khi bắt tay vào code hoặc sửa đổi bất kỳ phần nào trên hệ thống, AI **BẮT BUỘC PHẢI ĐỌC KỸ** các tài liệu sau:
 
-1. **Frontend (FE):** Bắt buộc đọc file `docs/note/fe-note.md`
+1. **Frontend (FE):**
    - Dùng 100% Shared UI Components của dự án (`app-page-shell`, `app-action-toolbar`, `app-filter-panel`, `app-table`, `app-drawer`, `app-dialog`, `app-button`, `app-copyable-text`). Tuyệt đối không tự viết UI thô hay import `primeng/*` bên ngoài.
-   - Bắt buộc kiểm tra & tuân thủ tiêu chuẩn **UI/UX Pro Max** và **Taste Skill** trước khi code giao diện (`docs/note/fe-note.md` mục 7).
+   - Bắt buộc kiểm tra & tuân thủ tiêu chuẩn **UI/UX Pro Max** và **Taste Skill** trước khi code giao diện.
    - Tuân thủ interface `TableConfig<T>`.
-   - Bắt buộc xử lý đa ngôn ngữ qua i18n (`docs/note/fe-note.md` mục 4).
-   - Bắt buộc thiết kế Responsive & Mobile-First (`docs/note/fe-note.md` mục 5).
+   - Bắt buộc xử lý đa ngôn ngữ qua i18n.
+   - Bắt buộc thiết kế Responsive & Mobile-First.
    - **Bắt buộc viết đầy đủ Unit & Integration Tests (`.spec.ts`)** cho Service, API và Component. Chạy `npm run test` đảm bảo 100% pass.
 
-2. **Backend (BE):** Bắt buộc đọc file `docs/note/be-note.md`
-   - Tất cả Service bắt buộc `extends BaseService` và sử dụng `mapperUtil` (`map`, `mapTo`, `mapList`, `mapPage`).
-   - Kiến trúc 3 lớp: Service PHẢI gọi qua tầng trung gian `Storage` (`infrastructure/storage`), không inject trực tiếp `Repository` vào Service.
-   - Sử dụng chuẩn `BusinessException` và `BusinessErrorCode`.
+2. **Backend (BE):** Bắt buộc đọc bộ chuẩn `docs/standards/` (bắt đầu từ `docs/standards/README.md`): rule `docs/standards/rules/be-code-structure-rules.md` (Java), `docs/standards/rules/backend-nodejs-coding-rules.md` (Node.js), spec tương ứng trong `docs/standards/specs/`. `docs/note/be-code-structure-rules.md` là bản cũ, không dùng nữa.
+   - Chia theo nghiệp vụ: `modules/<nghiệp vụ>/{api, application, domain, infrastructure}`; `domain` không import Spring/Mongo/HTTP.
+   - Chỉ `integrations/` được import thư viện bên thứ ba; module gọi qua port (interface).
+   - Mapping viết tay `from`/`to`, không copy bằng reflection. Trạng thái là `enum`, DTO là `record`.
+   - Lỗi: ném exception chuẩn của `core-common` (`NotFoundException`, `ConflictException`, ...) kèm `<Service>ErrorCode` riêng; `GlobalExceptionHandler` lấy từ core, service không tự viết.
+   - Không `extends BaseService`; không tạo lớp `…Storage` bọc repository, service gọi thẳng repository.
    - File encoding trên Windows luôn là UTF-8 No BOM.
-   - **Bắt buộc viết đầy đủ Unit Tests (`*ServiceTest.java`)** cho Service. Chạy `mvn test` đảm bảo 100% pass.
+   - **Bắt buộc viết Unit Tests** cho domain và service. Chạy `mvn test` đảm bảo 100% pass.
+
+3. **Quy tắc nhánh:** `feature/yyyymmdd_<ten_tinh_nang>` (ví dụ `feature/20261202_tradebot_service`). Không code trên `main`.
+
+4. **Trước khi viết plan:** bắt buộc đọc file quy tắc ở mục 2 và `CLAUDE.md` của service liên quan (ví dụ `services/trade-bot-mcrs/CLAUDE.md`). Plan phải ghi package cho từng task và kết thúc bằng đối chiếu checklist review (mục 12 của file quy tắc).
 
 ---
 
