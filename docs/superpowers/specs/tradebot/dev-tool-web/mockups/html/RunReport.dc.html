@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Báo cáo lần chạy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 1360px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a class="on" href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<nav aria-label="Breadcrumb" class="muted" style="font-size: 13px"><a href="Main.dc.html">Setup</a> / <a href="SetupDetail.dc.html">SELL_RES_REJECT</a> / run_8f2</nav>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px">
+<div>
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><h1 style="margin: 0; font-size: 22px">SELL_RES_REJECT v6 · run_8f2</h1><span class="tag" style="background: #fee2e2; color: #991b1b; font-size: 13px; padding: 4px 10px">✕ KHÔNG ĐẠT</span></div>
+<p class="muted" style="margin: 6px 0 0; font-size: 13px">Walk-forward 24/6/6 · 01/2020 → 11/2026 · 100 coin · seed 42 · 200 bộ tham số/cửa sổ · xong 2 giờ trước</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start"><a class="btn" href="Compare.dc.html">So sánh với…</a><a class="btn" href="Chart.dc.html">Mở trên Chart</a><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ Review lại</button><button class="btn" type="button">Báo cáo HTML</button><button class="btn pri" type="button" disabled style="opacity: .5" title="Chỉ người có quyền duyệt; AI không duyệt được">Duyệt</button></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="6"><span class="tag" style="{{c.st}}; padding: 5px 10px">{{c.t}}</span></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+<div style="background: #fafafa; border: 1px solid #f4f4f5; border-radius: 6px; padding: 10px 12px"><div class="muted" style="font-size: 12px; font-weight: 600">{{c.k}}</div><div style="font-size: 20px; font-weight: 700; margin-top: 4px; color: {{c.color}}">{{c.v}}</div></div>
+</sc-for>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div role="tablist" style="display: flex; gap: 4px; border-bottom: 1px solid #e4e4e7; overflow-x: auto">
+<button role="tab" aria-selected="true" class="btn" type="button" style="border: 0; border-bottom: 2px solid #4f46e5; border-radius: 0; color: #3730a3">Review AI</button>
+<button role="tab" class="btn" type="button" style="border: 0; border-radius: 0; color: #52525b">Chỉ số</button>
+<button role="tab" class="btn" type="button" style="border: 0; border-radius: 0; color: #52525b">Theo coin</button>
+<a role="tab" class="btn" href="TradeDrawer.dc.html" style="border: 0; border-radius: 0; color: #52525b">Lệnh (312)</a>
+<button role="tab" class="btn" type="button" style="border: 0; border-radius: 0; color: #52525b">Phân tích lệnh thua</button>
+</div>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px"><h2 style="margin: 0; font-size: 16px">Review của AI</h2><select class="inp" aria-label="Phiên bản review" style="width: 200px"><option>Bản 2 · 1 giờ trước</option><option>Bản 1 · 2 giờ trước</option></select></div>
+<p style="margin: 0; font-size: 14px; line-height: 1.6">Phương án có lợi thế rõ trong thị trường giảm và đi ngang (CAGR ngoài mẫu 18.2%, 74% coin có lãi), nhưng thụt vốn 24.3% vượt ngưỡng. Phần lớn mức thụt vốn đến từ giai đoạn biến động cao, khi SL đặt sát mép vùng kháng cự bị quét trước khi giá đảo chiều.</p>
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="4">
+<div>
+<h3 style="margin: 0 0 8px; font-size: 13px; letter-spacing: .03em; color: {{s.color}}">{{s.title}}</h3>
+<sc-for list="{{s.items}}" as="it" hint-placeholder-count="2">
+<div style="display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 10px 12px; border: 1px solid #f4f4f5; border-radius: 6px; margin-bottom: 8px; background: {{it.bg}}">
+<div style="min-width: 0"><div style="font-size: 14px; line-height: 1.5">{{it.t}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><sc-for list="{{it.ev}}" as="e" hint-placeholder-count="1"><a href="TradeDrawer.dc.html" class="tag" style="background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe">↗ {{e}}</a></sc-for></div></div>
+<button class="btn" type="button" style="flex: none; font-size: 12px">Comment ({{it.c}})</button>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</section>
+</div>
+<aside class="card" aria-label="Thảo luận" style="flex: 1 1 360px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px">Thảo luận</h2><button class="btn pri" type="button">+ Comment</button></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="tag" style="background: #fef3c7; color: #854d0e">Chờ AI 2</span><span class="tag" style="background: #e0e7ff; color: #3730a3">AI đã trả lời 1</span><span class="tag" style="background: #f4f4f5; color: #3f3f46">Đã chốt 1</span></div>
+<div style="border: 1px solid #c7d2fe; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><a href="#" style="font-size: 12px; font-weight: 600">Gắn vào: Nhóm lệnh: volRegime = HIGH</a><span class="tag" style="background: #e0e7ff; color: #3730a3">AI đã trả lời</span></div>
+<div style="font-size: 13px; line-height: 1.5"><b>Bạn</b> · 40 phút trước<br>Tôi nghĩ vấn đề không phải biến động cao mà là vào lệnh ngược xu hướng H4 khi BTC đang tăng mạnh.</div>
+<div style="font-size: 13px; line-height: 1.5; background: #fafafa; border-radius: 6px; padding: 10px"><b>AI</b> · 10 phút trước
+<div style="margin-top: 6px; color: #166534; font-weight: 600">Dữ liệu ủng hộ</div>
+<div>58/87 lệnh thua nhóm này có H4 đang tăng (EMA50 dốc lên). <a href="TradeDrawer.dc.html">↗ 58 lệnh</a></div>
+<div style="margin-top: 6px; color: #b91c1c; font-weight: 600">Dữ liệu không ủng hộ</div>
+<div>Ở biến động MID, cùng điều kiện H4 tăng vẫn thắng 44%: biến động cao vẫn là yếu tố chính. <a href="TradeDrawer.dc.html">↗ nhóm MID</a></div></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Trả lời</button><button class="btn" type="button">Chốt thành ghi chú</button></div>
+</div>
+<div style="border: 1px solid #e4e4e7; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><a href="#" style="font-size: 12px; font-weight: 600">Gắn vào: Ý review: SL đặt sát mép vùng</a><span class="tag" style="background: #fef3c7; color: #854d0e">Chờ AI</span></div>
+<div style="font-size: 13px; line-height: 1.5"><b>Bạn</b> · 25 phút trước<br>Thử buffer 0.5 ATR thì RR có còn đạt 2 không?</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center"><span class="tag" style="background: #e0e7ff; color: #3730a3; padding: 5px 10px">● AI đang trả lời · 9/80 lời gọi</span><button class="btn" type="button" style="min-height: 32px; padding: 0 10px; font-size: 12px; color: #b91c1c; border-color: #fecaca">Dừng</button><a href="AiJobLog.dc.html" style="font-size: 12px; font-weight: 600">Xem agent đã làm gì</a></div>
+</div>
+<div style="border: 1px solid #e4e4e7; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><a href="TradeDrawer.dc.html" style="font-size: 12px; font-weight: 600">Gắn vào: Lệnh #142 · SOLUSDT</a><span class="tag" style="background: #fef3c7; color: #854d0e">Chờ AI</span></div>
+<div style="font-size: 13px; line-height: 1.5"><b>Bạn</b> · 5 phút trước<br>Lệnh này vùng kháng cự vẽ sai, đỉnh cũ đã bị phá trước đó.</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ Gửi cho AI</button><button class="btn" type="button">Trả lời</button></div>
+</div>
+<div style="font-size: 13px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 6px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; color: #3730a3"><span>1 luồng chờ AI chưa gửi</span><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ Gửi tất cả cho AI</button></div>
+</aside>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = 'background:#dcfce7;color:#166534', bad = 'background:#fee2e2;color:#991b1b';
+    return {
+      checks: [
+        { t: '✓ Năm ngoài mẫu 3.5 ≥ 3', st: ok }, { t: '✓ Lệnh 312 ≥ 100', st: ok },
+        { t: '✓ Coin có lãi 74% ≥ 70%', st: ok }, { t: '✕ Thụt vốn 24.3% ≤ 20%', st: bad },
+        { t: '✓ CAGR 18.2% ≥ 15%', st: ok }, { t: '✓ Năm tệ nhất −6.1% ≥ −10%', st: ok }
+      ],
+      cards: [
+        { k: 'CAGR', v: '18.2%', color: '#18181b' }, { k: 'Thụt vốn tối đa', v: '24.3%', color: '#b91c1c' },
+        { k: 'Coin có lãi', v: '74%', color: '#18181b' }, { k: 'Lệnh', v: '312', color: '#18181b' },
+        { k: 'Calmar', v: '0.75', color: '#18181b' }, { k: 'Ổn định tham số', v: '0.81', color: '#18181b' }
+      ],
+      sections: [
+        { title: 'ĐIỂM MẠNH', color: '#15803d', items: [
+          { t: 'Lợi thế ổn định qua 6/7 cửa sổ kiểm tra; chỉ cửa sổ 01–06/2024 (BTC tăng mạnh) bị lỗ.', ev: ['Cửa sổ 4', 'Đường vốn'], c: 0, bg: '#fff' },
+          { t: 'Tham số lookback vùng kháng cự rất ổn định (150–160) giữa các cửa sổ.', ev: ['Bảng ổn định tham số'], c: 0, bg: '#fff' } ] },
+        { title: 'ĐIỂM YẾU', color: '#b91c1c', items: [
+          { t: '41% lệnh thua rơi vào lúc biến động cao (ATR phân vị > 66%), R trung bình nhóm này −0.42R.', ev: ['volRegime = HIGH · 87 lệnh', 'Xem trên chart'], c: 1, bg: '#fff' },
+          { t: 'SL đặt sát mép vùng (buffer 0.3 ATR): 38% lệnh thua từng đi đúng hướng ≥ 0.5R trước khi chạm SL.', ev: ['mfeBeforeLoss ≥ 0.5R · 64 lệnh'], c: 1, bg: '#fffbeb' } ] },
+        { title: 'NGUYÊN NHÂN THUA CHÍNH', color: '#a16207', items: [
+          { t: 'Vào lệnh SELL khi H4 đang tăng mạnh (độ dốc EMA50 H4 > 0.4 ATR).', ev: ['htfTrend = UP · 58 lệnh'], c: 0, bg: '#fff' } ] },
+        { title: 'ĐỀ XUẤT CHỈNH SỬA', color: '#3730a3', items: [
+          { t: 'Thêm điều kiện NOT volRegime HIGH, hoặc tăng buffer SL lên 0.5–0.7 ATR và dò lại tp.ratio 1.5–2.5.', ev: ['So với run_3ac'], c: 0, bg: '#fff' } ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

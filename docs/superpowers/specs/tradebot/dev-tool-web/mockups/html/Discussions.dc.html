@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hộp thảo luận</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a href="Main.dc.html">Setup</a>
+<a class="on" href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div><h1 style="margin: 0; font-size: 24px">Thảo luận</h1><p class="muted" style="margin: 4px 0 0; font-size: 14px">Mọi comment của bạn với AI, trên mọi setup và lần chạy.</p></div>
+<div style="background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+<div style="font-size: 14px; color: #3730a3"><b>3 luồng đang chờ AI.</b> Bấm để AI đọc và trả lời tất cả, hoặc gửi từng luồng ở cột bên phải.</div>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><span class="tag" style="background: #e0e7ff; color: #3730a3; padding: 5px 10px">● AI đang trả lời 1 luồng · 9/80 lời gọi</span><a href="AiJobLog.dc.html" style="font-size: 12px; font-weight: 600">Xem agent đã làm gì</a><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ AI trả lời các luồng chờ (3)</button></div>
+</div>
+<div class="card" style="padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+<div role="group" aria-label="Trạng thái" style="display: flex; gap: 4px; flex-wrap: wrap"><button class="btn pri" type="button">Chờ AI · 3</button><button class="btn pri" type="button">AI đã trả lời · 2</button><button class="btn" type="button">Đã chốt · 11</button></div>
+<label class="muted" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Setup<select class="inp" style="width: 200px"><option>Tất cả</option><option>SELL_RES_REJECT</option></select></label>
+<label class="muted" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Thời gian<select class="inp" style="width: 150px"><option>7 ngày</option><option>30 ngày</option></select></label>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th>Trạng thái</th><th>Setup · run</th><th>Gắn vào</th><th>Comment đầu</th><th>Tin mới nhất</th><th>Cập nhật</th><th><span class="muted">AI</span></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<tr>
+<td><span class="tag" style="{{r.st}}">{{r.s}}</span></td>
+<td><a href="RunReport.dc.html" style="font-weight: 600">{{r.setup}}</a><div class="muted" style="font-size: 12px">{{r.run}}</div></td>
+<td style="font-size: 12px">{{r.anchor}}</td>
+<td style="max-width: 320px; line-height: 1.5">{{r.first}}</td>
+<td style="max-width: 280px; line-height: 1.5" class="muted">{{r.last}}</td>
+<td class="muted" style="white-space: nowrap">{{r.when}}</td>
+<td style="white-space: nowrap"><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3; display: {{r.btn}}">✦ Gửi cho AI</button><span class="tag" style="background: #e0e7ff; color: #3730a3; display: {{r.busy}}">● AI đang trả lời</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const w = 'background:#fef3c7;color:#854d0e', a = 'background:#e0e7ff;color:#3730a3', d = 'background:#f4f4f5;color:#3f3f46';
+    const rows = [
+      ['Chờ AI', w, 'SELL_RES_REJECT', 'run_8f2 · v6', 'Lệnh #142 · SOLUSDT', 'Lệnh này vùng kháng cự vẽ sai, đỉnh cũ đã bị phá trước đó.', 'Bạn: (chưa có trả lời)', '5 phút'],
+      ['Chờ AI', w, 'SELL_RES_REJECT', 'run_8f2 · v6', 'Ý review: SL đặt sát mép vùng', 'Thử buffer 0.5 ATR thì RR có còn đạt 2 không?', 'Bạn: (chưa có trả lời)', '25 phút'],
+      ['AI đã trả lời', a, 'SELL_RES_REJECT', 'run_8f2 · v6', 'Nhóm lệnh: volRegime = HIGH', 'Vấn đề là vào ngược xu hướng H4 khi BTC tăng mạnh.', 'AI: ủng hộ một phần, 58/87 lệnh thua có H4 tăng…', '10 phút'],
+      ['Chờ AI', w, 'SELL_RES_REJECT_RSI', 'run_90a · v2', 'Cả lần chạy', 'RSI 65 có phải quá thấp cho coin vốn hoá nhỏ?', 'Bạn: (chưa có trả lời)', '2 giờ'],
+      ['AI đã trả lời', a, 'BUY_SUP_BOUNCE', 'run_71c · v3', 'Cửa sổ 6', 'Cửa sổ này lãi chủ yếu nhờ 3 lệnh SOL?', 'AI: đúng, 3 lệnh SOL đóng góp 41% tổng R…', 'hôm qua'],
+      ['Đã chốt', d, 'SELL_RES_REJECT', 'run_3ac · v5', 'Ý review: TP theo đáy gần nhất', 'Coin nhỏ hay quét đáy, nên dùng RR.', 'Kết luận: ưu tiên TP RR 2.0 trên coin vốn hoá nhỏ', '18/11']
+    ];
+    return { rows: rows.map((r, i) => ({ s: r[0], st: r[1], setup: r[2], run: r[3], anchor: r[4], first: r[5], last: r[6], when: r[7],
+      btn: r[0] === 'Chờ AI' && i !== 1 ? 'inline-flex' : 'none', busy: i === 1 ? 'inline-block' : 'none' })) };
+  }
+}
+</script>
+</body>
+</html>

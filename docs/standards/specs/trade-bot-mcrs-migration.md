@@ -1,13 +1,14 @@
 # Chuyển `trade-bot-mcrs` sang core lib Java 1.0.0
 
-Ngày: 2026-12-03 · Trạng thái: chờ duyệt cùng `specs/2026-12-03-core-lib-starters-design.md`
+Ngày: 2026-12-03 · Trạng thái: đã duyệt (2026-12-04) cùng `specs/2026-12-03-core-lib-starters-design.md`
 
 Tài liệu này gom **mọi việc riêng của `trade-bot-mcrs`** khi chuyển sang core lib Java `1.0.0`. Trước đây các việc này nằm rải ở thiết kế core lib (mục 5.2, 5.3, 6), rule phân quyền (mục 12) và rule deploy (mục 10).
 
 Tài liệu liên quan:
 - `specs/2026-12-03-core-lib-starters-design.md` (**Spec core Java**): thiết kế core lib, hợp đồng API chung.
 - `rules/be-code-structure-rules.md` (**Rule**), `rules/be-keycloak-authorization-rules.md` (**Rule Keycloak**), `rules/deployment-k8s-rules.md` (**Rule Deploy**).
-- `specs/decisions/ADR-001-ai-agent-integration.md`.
+- `docs/superpowers/specs/tradebot/decisions/ADR-001-ai-agent-integration.md` (đã sửa đổi 2026-12-04).
+- Spec của service: `docs/superpowers/specs/tradebot/trade-bot-mcrs/README.md`; toàn hệ thống: `docs/superpowers/specs/tradebot/README.md`.
 
 ---
 
@@ -109,8 +110,8 @@ public record RiskLimits(int maxLeverage, List<String> symbols) {}
 | `TRADE_BOT_VIEWER` | `TRADE_BOT_READ` | `CAN_READ` | group `trade-bot-viewers` |
 | `TRADE_BOT_OPERATOR` (⊃ VIEWER) | `TRADE_BOT_RUNTIME_OPERATE` | `CAN_READ`, `CAN_OPERATE_RUNTIME` | group `trade-bot-operators` |
 | `TRADE_BOT_ADMIN` (⊃ OPERATOR) | `TRADE_BOT_CONFIG_WRITE` | tất cả, gồm `CAN_WRITE_CONFIG` | group `trade-bot-admins` |
-| `TRADE_BOT_AI` | — | `CAN_READ`, `CAN_WRITE_DRAFT`, các quyền AI theo ADR-001; **không** có `CAN_WRITE_CONFIG` | service account `ai-agent-mcrs` |
-| `TRADE_BOT_SERVICE` | — | `/v1/internal/**` | service account của service cần gọi nội bộ (hiện chưa có) |
+| `TRADE_BOT_AI` | — | `CAN_READ`, `CAN_WRITE_DRAFT`, các quyền AI theo ADR-001; **không** có `CAN_WRITE_CONFIG` | service account client `trade-bot-ai` (MCP server `tradebot-mcp` dùng thay agent `tradebot-analyst`) |
+| `TRADE_BOT_SERVICE` | — | `/v1/internal/**` (theo Rule Keycloak mục 5) | client của job-service (`tick`); client `ai-agent-mcrs` (callback AI job) |
 
 ### 4.2. Endpoint hiện có
 

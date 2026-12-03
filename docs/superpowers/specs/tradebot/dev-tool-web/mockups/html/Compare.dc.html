@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>So sánh lần chạy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 1240px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a class="on" href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<nav aria-label="Breadcrumb" class="muted" style="font-size: 13px"><a href="SetupDetail.dc.html">SELL_RES_REJECT</a> / So sánh</nav>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><h1 style="margin: 0; font-size: 24px">So sánh lần chạy</h1><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ AI so sánh</button></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<section class="card" style="padding: 16px"><div class="muted" style="font-size: 12px; font-weight: 600">A</div><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px"><a href="RunReport.dc.html" style="font-size: 18px; font-weight: 700">run_3ac · v5</a><span class="tag" style="background: #dcfce7; color: #166534">✓ ĐẠT</span></div><div class="muted" style="font-size: 13px; margin-top: 4px">Walk-forward · 14/11 · đang chạy thật</div></section>
+<section class="card" style="padding: 16px"><div class="muted" style="font-size: 12px; font-weight: 600">B</div><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px"><a href="RunReport.dc.html" style="font-size: 18px; font-weight: 700">run_8f2 · v6</a><span class="tag" style="background: #fee2e2; color: #991b1b">✕ KHÔNG ĐẠT</span></div><div class="muted" style="font-size: 13px; margin-top: 4px">Walk-forward · 2 giờ trước · nháp</div></section>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section class="card" style="flex: 1 1 420px; min-width: 0; padding: 16px">
+<h2 style="margin: 0 0 10px; font-size: 16px">Chỉ số</h2>
+<table class="tbl"><thead><tr><th>Chỉ số</th><th style="text-align: right">A</th><th style="text-align: right">B</th><th style="text-align: right">B so với A</th></tr></thead><tbody>
+<sc-for list="{{metrics}}" as="m" hint-placeholder-count="7"><tr><td>{{m.k}}</td><td style="text-align: right">{{m.a}}</td><td style="text-align: right">{{m.b}}</td><td style="text-align: right; font-weight: 600; color: {{m.c}}">{{m.d}}</td></tr></sc-for>
+</tbody></table>
+</section>
+<section class="card" style="flex: 1 1 420px; min-width: 0; padding: 16px">
+<h2 style="margin: 0 0 10px; font-size: 16px">Đường vốn (ngoài mẫu)</h2>
+<svg viewBox="0 0 520 220" role="img" aria-label="Đường vốn của A và B chồng nhau" style="width: 100%; height: auto">
+<line x1="0" y1="200" x2="520" y2="200" stroke="#e4e4e7"></line>
+<polyline fill="none" stroke="#4f46e5" stroke-width="2.5" points="0,190 50,180 100,170 150,160 200,150 250,140 300,128 350,120 400,100 450,90 520,70"></polyline>
+<polyline fill="none" stroke="#ea580c" stroke-width="2.5" points="0,190 50,176 100,160 150,150 200,130 250,150 300,170 350,150 400,110 450,90 520,64"></polyline>
+</svg>
+<div class="muted" style="font-size: 12px; display: flex; gap: 16px"><span style="color: #3730a3">━ A run_3ac</span><span style="color: #c2410c">━ B run_8f2 (thụt mạnh giữa 2024)</span></div>
+</section>
+</div>
+<section class="card" style="padding: 16px">
+<h2 style="margin: 0 0 10px; font-size: 16px">Khác biệt tham số (liveParams)</h2>
+<div style="overflow-x: auto"><table class="tbl"><thead><tr><th>Tham số</th><th>A</th><th>B</th></tr></thead><tbody>
+<sc-for list="{{params}}" as="p" hint-placeholder-count="4"><tr style="background: {{p.bg}}"><td style="font-family: ui-monospace, monospace; font-size: 12px">{{p.k}}</td><td>{{p.a}}</td><td>{{p.b}}</td></tr></sc-for>
+</tbody></table></div>
+</section>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<section class="card" style="padding: 16px; font-size: 14px; line-height: 1.6"><h2 style="margin: 0 0 8px; font-size: 16px">Review AI · A</h2>Lợi thế đều qua các cửa sổ; buffer SL 0.5 ATR giúp tránh bị quét ở giai đoạn biến động cao. <a href="RunReport.dc.html">Xem đầy đủ</a></section>
+<section class="card" style="padding: 16px; font-size: 14px; line-height: 1.6"><h2 style="margin: 0 0 8px; font-size: 16px">Review AI · B</h2>CAGR cao hơn nhưng thụt vốn 24.3%, chủ yếu do SL 0.3 ATR bị quét khi biến động cao. <a href="RunReport.dc.html">Xem đầy đủ</a></section>
+</div>
+<section class="card" style="padding: 16px; font-size: 14px; line-height: 1.6; border-color: #c7d2fe"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap"><h2 style="margin: 0; font-size: 16px">Nhận xét so sánh của AI</h2><span class="muted" style="font-size: 12px">AI job aij_88 · 10 phút trước · <a href="AiJobLog.dc.html">Xem agent đã làm gì</a></span></div><ul style="margin: 8px 0 0; padding-left: 18px"><li>B thắng A ở CAGR (+4.1 điểm) nhờ TP RR 2.5, nhưng thụt vốn tăng từ 16.8% lên 24.3%.</li><li>Gần hết phần thụt vốn thêm của B rơi vào quý 2/2024, khi biến động HIGH: SL 0.3 ATR của B bị quét 87 lần, A với 0.5 ATR chỉ 41 lần. <a href="TradeDrawer.dc.html">↗ nhóm volRegime = HIGH</a></li><li>Gợi ý: giữ TP RR 2.5 của B, quay lại buffer SL 0.5 ATR của A, rồi chạy walk-forward lại.</li></ul></section>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const g = '#15803d', r = '#b91c1c', n = '#52525b';
+    return {
+      metrics: [
+        { k: 'CAGR', a: '21.0%', b: '18.2%', d: '−2.8 điểm', c: r },
+        { k: 'Thụt vốn tối đa', a: '17.4%', b: '24.3%', d: '+6.9 điểm', c: r },
+        { k: 'Coin có lãi', a: '76%', b: '74%', d: '−2 điểm', c: r },
+        { k: 'Số lệnh', a: '296', b: '312', d: '+16', c: n },
+        { k: 'Tỷ lệ thắng', a: '41%', b: '39%', d: '−2 điểm', c: r },
+        { k: 'R trung bình', a: '+0.29R', b: '+0.31R', d: '+0.02R', c: g },
+        { k: 'Ổn định tham số', a: '0.84', b: '0.81', d: '−0.03', c: r }
+      ],
+      params: [
+        { k: 'sl.bufferAtr', a: '0.5', b: '0.3', bg: '#fffbeb' },
+        { k: 'tp.ratio', a: '2.0', b: '2.5', bg: '#fffbeb' },
+        { k: 'rej.touch.lookbackBars', a: '150', b: '160', bg: '#fffbeb' },
+        { k: 'rej.touch.minTouches', a: '2', b: '2', bg: 'transparent' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

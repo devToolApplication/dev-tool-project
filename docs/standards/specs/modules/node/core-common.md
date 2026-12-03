@@ -25,6 +25,7 @@ src/
 | `ErrorCode` | `code`, `message`, `status` (số) |
 | `CommonErrorCode` | `COMMON_400/401/403/404/409/502/500`, cùng chuỗi với Java. `COMMON_001` giữ, `@deprecated` |
 | `AppException` | Có errorCode, message công khai và cause riêng; HTTP status lấy từ `ErrorCode.status` |
+| `ValidationException` | Như bản Java: tham số tuỳ chọn `errors: FieldError[]` với `FieldError = {field, code, message, allowed?}`. Error handler của `core-web` đặt danh sách không rỗng vào `data.errors` của envelope 400; danh sách rỗng thì không có `data`. Khớp fixture parity Java (spec tổng mục 5.2) |
 | Exception chuẩn | Validation, not found, conflict, unauthorized, forbidden, external service; mỗi loại nhận `ErrorCode` riêng |
 | `ApiResponse<T>` | Envelope thuần, `ok(data)` giống Java |
 | `PageResponse<T>` | `{ data, metadata: { totalPages, totalElements, size, currentPage } }` |

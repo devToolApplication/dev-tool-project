@@ -21,7 +21,8 @@ Nền tảng thuần, dùng được ở mọi tầng. Chỉ chứa envelope, ph
 | `ErrorCode` | Interface: `code()`, `message()`, `status()` (int) |
 | `CommonErrorCode` | Enum mã `COMMON_*`, giữ nguyên chuỗi mã. `COMMON_001` giữ, đánh `@Deprecated` |
 | `AppException` | Abstract, mang `ErrorCode`, message, cause. HTTP status lấy từ `errorCode.status()` |
-| `NotFoundException`, `ValidationException`, `ConflictException`, `ExternalServiceException`, `UnauthorizedException`, `ForbiddenException` | Mỗi loại có constructor nhận `ErrorCode` riêng của service |
+| `NotFoundException`, `ValidationException`, `ConflictException`, `ExternalServiceException`, `UnauthorizedException`, `ForbiddenException` | Mỗi loại có constructor nhận `ErrorCode` riêng của service. `ValidationException` có thêm constructor `(ErrorCode, String message, List<FieldError> errors)` và `errors()` (danh sách bất biến, mặc định rỗng) |
+| `FieldError` | `record FieldError(String field, String code, String message, Object allowed)`; `allowed` có thể `null`. Handler của `core-starter` đặt danh sách vào `data.errors` của envelope 400 (spec tổng mục 5.2) |
 | `Status` | Enum `ACTIVE, INACTIVE, DELETE`, giữ giá trị đã lưu trong Mongo |
 | `Ensure` | `found(Optional, resource, id)`, `isTrue(condition, message)` |
 | `TextUtils` | `normalizeCode`, `normalizeCodeOrNull`, `isBlank`, `truncate` |

@@ -20,6 +20,8 @@ Trước khi bắt tay vào code hoặc sửa đổi bất kỳ phần nào trê
    - Không `extends BaseService`; không tạo lớp `…Storage` bọc repository, service gọi thẳng repository.
    - File encoding trên Windows luôn là UTF-8 No BOM.
    - **Bắt buộc viết Unit Tests** cho domain và service. Chạy `mvn test` đảm bảo 100% pass.
+   - **Phân quyền Keycloak:** đọc `docs/standards/rules/be-keycloak-authorization-rules.md`. Client theo tên service (confidential, Service Accounts); role có tiền tố; không gộp role giữa các client; service gọi service bằng service account; mỗi controller có test 401/403/2xx.
+   - **Deploy K8s:** đọc `docs/standards/rules/deployment-k8s-rules.md`. ConfigMap (`config.env`) và Secret (`<service>-secret`) tách riêng, không commit giá trị bí mật vào repo service; cấu trúc `cicd/k8s/` thống nhất; rollout có `rollout status` và `rollout undo` khi hỏng; image non-root, tag theo commit.
 
 3. **Quy tắc nhánh:** `feature/yyyymmdd_<ten_tinh_nang>` (ví dụ `feature/20261202_tradebot_service`). Không code trên `main`.
 

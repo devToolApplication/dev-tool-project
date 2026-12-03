@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Coin và dữ liệu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a class="on" href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div><h1 style="margin: 0; font-size: 24px">Coin và dữ liệu</h1><p class="muted" style="margin: 4px 0 0; font-size: 14px">Binance USDT-M Futures · coin bật <b>active</b> sẽ được tải lịch sử và cập nhật realtime.</p></div>
+<button class="btn pri" type="button">+ Thêm coin</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Đang bật</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px">98 / 104</div></div>
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Đang tải lịch sử</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px">2</div></div>
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Websocket</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px; color: #15803d">Đang kết nối</div><div class="muted" style="font-size: 12px">độ trễ 0.4 giây · 1 coin chậm</div></div>
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Lỗi đồng bộ 24 giờ</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px; color: #b91c1c">1</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div class="card" style="flex: 999 1 640px; min-width: 0; overflow-x: auto">
+<table class="tbl">
+<thead><tr><th>Coin</th><th>Bật</th><th>Đồng bộ</th><th>Nến đóng gần nhất</th><th style="text-align: right">Phí</th><th>Trạng thái sàn</th><th><span class="muted">Thao tác</span></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr style="background: {{r.bg}}">
+<td style="font-weight: 600">{{r.sym}}<div class="muted" style="font-size: 12px; font-weight: 400">từ {{r.since}}</div></td>
+<td><label style="display: inline-flex; align-items: center; gap: 6px"><input type="checkbox" checked="{{r.on}}"><span class="muted" style="font-size: 12px">{{r.onLabel}}</span></label></td>
+<td><span class="tag" style="{{r.st}}">{{r.sync}}</span><div style="margin-top: 6px; height: 6px; width: 120px; background: #f4f4f5; border-radius: 3px"><div style="height: 6px; width: {{r.pct}}; background: #4f46e5; border-radius: 3px"></div></div></td>
+<td style="font-variant-numeric: tabular-nums">{{r.last}}<div class="muted" style="font-size: 12px">{{r.lag}}</div></td>
+<td style="text-align: right">{{r.fee}}</td>
+<td>{{r.ex}}</td>
+<td><button class="btn" type="button" style="font-size: 12px">Tải lại…</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<aside class="card" aria-label="Chi tiết coin" style="flex: 1 1 340px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px">BTCUSDT · M15</h2><span class="tag" style="background: #dcfce7; color: #166534">Live · 3 giây trước</span></div>
+<svg viewBox="0 0 320 140" role="img" aria-label="Chart nến M15 BTCUSDT, cây cuối đang chạy" style="width: 100%; height: auto; border: 1px solid #f4f4f5; border-radius: 6px">
+<polyline fill="none" stroke="#a1a1aa" stroke-width="1.5" points="0,90 20,86 40,92 60,80 80,74 100,78 120,66 140,70 160,60 180,64 200,52 220,58 240,50 260,56 280,46"></polyline>
+<rect x="292" y="38" width="12" height="16" fill="#15803d"></rect><line x1="298" y1="30" x2="298" y2="60" stroke="#15803d"></line>
+<rect x="286" y="24" width="24" height="44" fill="none" stroke="#4f46e5" stroke-dasharray="3 3"></rect>
+</svg>
+<div style="font-size: 13px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<span class="muted">Nến đang chạy</span><span>15:15 · O 97,010 · C 97,055</span>
+<span class="muted">Phí / trượt giá</span><span>5 bps / 2 bps</span>
+<span class="muted">Lịch sử</span><span>09/2019 → nay · 87 tháng</span>
+<span class="muted">Ngày thiếu đã xác nhận</span><span>3 ngày (bảo trì sàn)</span>
+</div>
+<div style="background: #fef2f2; border-radius: 6px; padding: 10px; font-size: 13px; color: #991b1b">Lỗi gần nhất của XYZUSDT: RATE_LIMITED lúc 14:30, đã tự thử lại thành công.</div>
+</aside>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = 'background:#dcfce7;color:#166534', bf = 'background:#e0e7ff;color:#3730a3', er = 'background:#fee2e2;color:#991b1b', dl = 'background:#e4e4e7;color:#3f3f46';
+    const rows = [
+      ['BTCUSDT','09/2019',true,'Sẵn sàng',ok,'100%','15:00','trễ 0 phút','5 bps','TRADING'],
+      ['ETHUSDT','11/2019',true,'Sẵn sàng',ok,'100%','15:00','trễ 0 phút','5 bps','TRADING'],
+      ['SOLUSDT','09/2020',true,'Sẵn sàng',ok,'100%','15:00','trễ 0 phút','5 bps','TRADING'],
+      ['NEWUSDT','10/2026',true,'Đang tải 40/87',bf,'46%','—','chưa có','5 bps','TRADING'],
+      ['XYZUSDT','03/2021',true,'Lỗi',er,'100%','14:30','trễ 30 phút','5 bps','TRADING'],
+      ['OLDUSDT','01/2021',false,'Đã gỡ khỏi sàn',dl,'100%','08/06/2024','đã dừng','5 bps','NOT_LISTED'],
+      ['LINKUSDT','01/2020',true,'Sẵn sàng',ok,'100%','15:00','trễ 0 phút','5 bps','TRADING'],
+      ['DOGEUSDT','07/2020',false,'Tắt',dl,'100%','02/11/2026','đã dừng','5 bps','TRADING']
+    ];
+    return { rows: rows.map(r => ({ sym: r[0], since: r[1], on: r[2], onLabel: r[2] ? 'Bật' : 'Tắt', sync: r[3], st: r[4], pct: r[5], last: r[6], lag: r[7], fee: r[8], ex: r[9], bg: r[0] === 'BTCUSDT' ? '#eef2ff' : 'transparent' })) };
+  }
+}
+</script>
+</body>
+</html>

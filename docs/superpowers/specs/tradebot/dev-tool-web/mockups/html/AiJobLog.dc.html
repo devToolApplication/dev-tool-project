@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>AI job – Xem agent đã làm gì</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 1100px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a class="on" href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<nav aria-label="Breadcrumb" class="muted" style="font-size: 13px"><a href="Operations.dc.html">AI job</a> / aij_91</nav>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start">
+<div><div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><h1 style="margin: 0; font-size: 22px">Xem agent đã làm gì · aij_91</h1><span class="tag" style="background: #e0e7ff; color: #3730a3; font-size: 13px; padding: 4px 10px">● AI đang làm</span></div>
+<div class="muted" style="font-size: 13px; margin-top: 6px">REVIEW_RUN · target <a href="RunReport.dc.html">run_8f2 (SELL_RES_REJECT v6)</a> · bấm bởi chủ dự án lúc 15:19:26 · playbook REVIEW_RUN v3 · agent tradebot-analyst</div>
+<div class="muted" style="font-size: 13px; margin-top: 2px">Ghi chú gửi kèm: “tập trung vào lệnh thua năm 2024”</div></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><a class="btn" href="RunReport.dc.html">Mở lần chạy</a><button class="btn" type="button" style="color: #b91c1c; border-color: #fecaca">Dừng job</button></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="4">
+<div style="background: #fafafa; border: 1px solid #f4f4f5; border-radius: 6px; padding: 10px 12px"><div class="muted" style="font-size: 12px; font-weight: 600">{{c.k}}</div><div style="font-size: 20px; font-weight: 700; margin-top: 4px">{{c.v}}</div><div style="height: 6px; background: #f4f4f5; border-radius: 3px; margin-top: 8px"><div style="height: 6px; width: {{c.p}}; background: #4f46e5; border-radius: 3px"></div></div></div>
+</sc-for>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 999 1 600px; min-width: 0; padding: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px"><h2 style="margin: 0; font-size: 16px">Các lời gọi API của agent</h2><span class="muted" style="font-size: 12px">Cập nhật realtime · body không lưu nguyên văn</span></div>
+<div style="overflow-x: auto; margin-top: 10px"><table class="tbl">
+<thead><tr><th>#</th><th>Lúc</th><th>Lời gọi</th><th>Tóm tắt</th><th style="text-align: right">Mã</th><th style="text-align: right">ms</th></tr></thead>
+<tbody><sc-for list="{{calls}}" as="r" hint-placeholder-count="12"><tr style="background: {{r.bg}}"><td class="muted">{{r.i}}</td><td class="muted" style="white-space: nowrap">{{r.t}}</td><td style="font-family: ui-monospace, monospace; font-size: 12px"><b>{{r.m}}</b> {{r.p}}</td><td style="font-size: 13px; color: {{r.c}}">{{r.s}}</td><td style="text-align: right; font-weight: 600; color: {{r.c}}">{{r.code}}</td><td class="muted" style="text-align: right">{{r.ms}}</td></tr></sc-for></tbody>
+</table></div>
+</section>
+<aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 16px">Kết quả</h2>
+<div class="muted" style="font-size: 13px; line-height: 1.5">Chưa có. Khi agent xong, kết quả theo <code>outputSchema</code> hiện ở đây kèm liên kết tới review mới.</div>
+<div style="font-size: 13px; line-height: 1.6; border-top: 1px solid #f4f4f5; padding-top: 8px"><b>Đã tạo / sửa</b><br><span class="muted">(chưa có)</span></div></section>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 16px">Bị chặn</h2>
+<div style="font-size: 13px; line-height: 1.5; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px; color: #991b1b"><b>#9 · 403 AI_JOB_FORBIDDEN_ENDPOINT</b><br>Agent gọi duyệt setup. Duyệt chỉ do người bấm; không playbook nào mở được endpoint này.</div></section>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 16px">Job gần đây</h2>
+<sc-for list="{{recent}}" as="j" hint-placeholder-count="4"><a href="AiJobLog.dc.html" style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #18181b; padding: 6px 0; border-bottom: 1px solid #f4f4f5"><span><b>{{j.id}}</b> <span class="muted">{{j.type}}</span></span><span class="tag" style="{{j.st}}">{{j.s}}</span></a></sc-for>
+</section>
+</aside>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = '#18181b', bad = '#b91c1c';
+    const calls = [
+      ['15:19:31', 'GET', '/v1/runs/run_8f2', 'run, kết luận, 6 check', 200, 38],
+      ['15:19:33', 'GET', '/v1/setups/SELL_RES_REJECT/notes', '4 ghi chú đã chốt', 200, 22],
+      ['15:19:36', 'GET', '/v1/runs/run_8f2/reviews/latest', 'review bản 2', 200, 19],
+      ['15:19:40', 'GET', '/v1/runs/run_8f2/loss-analysis?dims=exitReason,htfTrend,volRegime', '3 chiều, 4 phát hiện nổi bật', 200, 140],
+      ['15:19:47', 'GET', '/v1/runs/run_8f2/trades?year=2024&maxR=0&size=200', '118 lệnh thua 2024', 200, 96],
+      ['15:20:05', 'GET', '/v1/runs/run_8f2/loss-analysis?dims=slAtrBucket,mfeBeforeLoss', '2 chiều', 200, 121],
+      ['15:20:21', 'GET', '/v1/runs/run_8f2/trades?instrument=BINANCE_UM:SOLUSDT&year=2024', '14 lệnh', 200, 41],
+      ['15:20:40', 'POST', '/v1/rules/preview', 'xem trước SELL_RES_REJECT v6 trên SOLUSDT 6 tháng', 200, 820],
+      ['15:20:52', 'POST', '/v1/setups/SELL_RES_REJECT/versions/6/approve', 'bị chặn: AI không được duyệt', 403, 3],
+      ['15:21:03', 'GET', '/v1/runs/run_3ac/compare/run_8f2', 'so với bản v5', 200, 64],
+      ['15:21:18', 'GET', '/v1/runs/run_8f2/trades?window=6', '31 lệnh', 200, 52],
+      ['15:21:40', 'GET', '/v1/runs/run_8f2/loss-analysis?dims=hourUtc', '1 chiều', 200, 88],
+    ];
+    const st = (b, c) => `background:${b};color:${c}`;
+    return {
+      cards: [
+        { k: 'Lời gọi API', v: '12 / 60', p: '20%' },
+        { k: 'Backtest', v: '0 / 0', p: '0%' },
+        { k: 'Thời gian', v: '2:14 / 15:00', p: '15%' },
+        { k: 'Bước gần nhất', v: 'loss-analysis', p: '0%' },
+      ],
+      calls: calls.map((r, i) => ({ i: i + 1, t: r[0], m: r[1], p: r[2], s: r[3], code: r[4], ms: r[5],
+        c: r[4] >= 400 ? bad : ok, bg: r[4] >= 400 ? '#fef2f2' : 'transparent' })),
+      recent: [
+        { id: 'aij_91', type: 'REVIEW_RUN', s: 'Đang làm', st: st('#e0e7ff', '#3730a3') },
+        { id: 'aij_90', type: 'EXPLORE_IDEA', s: 'Đang làm', st: st('#e0e7ff', '#3730a3') },
+        { id: 'aij_88', type: 'COMPARE_RUNS', s: 'Xong', st: st('#dcfce7', '#166534') },
+        { id: 'aij_85', type: 'DRAFT_RULE', s: 'Quá giờ', st: st('#fee2e2', '#991b1b') },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

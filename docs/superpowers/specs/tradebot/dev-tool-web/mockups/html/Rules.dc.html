@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thư viện rule</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 1000px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a class="on" href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px"><div><h1 style="margin: 0; font-size: 24px">Thư viện rule</h1><p class="muted" style="margin: 4px 0 0; font-size: 14px">Rule có tên để dùng lại trong setup. Mỗi lần lưu tạo một phiên bản nháp mới.</p></div>
+<div role="tablist" style="display: flex; gap: 4px"><button role="tab" aria-selected="true" class="btn pri" type="button">Rule</button><button role="tab" class="btn" type="button">Catalog evaluator</button></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 1 1 300px; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<input class="inp" type="text" placeholder="Tìm theo mã hoặc khái niệm" aria-label="Tìm rule">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6">
+<a href="#" style="display: block; padding: 10px; border-radius: 6px; border: 1px solid {{r.bd}}; background: {{r.bg}}; color: #18181b">
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600; font-size: 13px">{{r.code}}</span><span class="tag" style="{{r.st}}">{{r.s}}</span></div>
+<div class="muted" style="font-size: 12px; margin-top: 4px">{{r.ev}} · v{{r.v}} · dùng trong {{r.n}} setup</div>
+<div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px"><sc-for list="{{r.tags}}" as="t" hint-placeholder-count="2"><span class="tag" style="background: #f4f4f5; color: #3f3f46; font-weight: 500">{{t}}</span></sc-for></div>
+</a>
+</sc-for>
+</section>
+<section class="card" style="flex: 999 1 560px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap"><div><h2 style="margin: 0; font-size: 18px">TOUCH_RES_PIVOT</h2><div class="muted" style="font-size: 13px">Đang sửa từ v1 → sẽ lưu thành v2 (nháp)</div></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="btn" type="button">Huỷ</button><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ AI soạn từ mô tả</button><a class="btn" href="RulePreview.dc.html">Xem trên chart</a><button class="btn" type="button">So sánh phiên bản</button><button class="btn pri" type="button" disabled style="opacity: .5">Lưu phiên bản nháp</button></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<pre aria-label="Trình sửa JSON" style="flex: 3 1 380px; min-width: 0; margin: 0; padding: 12px; background: #18181b; color: #e4e4e7; border-radius: 6px; font-size: 12.5px; line-height: 1.6; overflow-x: auto; font-family: ui-monospace, monospace">{
+  "code": "TOUCH_RES_PIVOT",
+  "concepts": ["resistance", "level_touch"],
+  "spec": {
+    "kind": "ATOMIC",
+    "evaluator": "PIVOT_LEVEL_TOUCH",
+    "params": {
+      "levelType": "RESISTANCE",
+      "pivotLeft": 3,
+      "pivotRight": 3,
+<span style="background: #7f1d1d; text-decoration: underline wavy #f87171">      "lookbackBars": 800,</span>
+      "minTouches": 2,
+      "zoneWidthAtr": 0.3,
+      "touchMode": "WICK"
+    }
+  }
+}</pre>
+<div style="flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div role="alert" style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px; font-size: 13px; color: #991b1b"><b>1 lỗi</b><br>PARAM_OUT_OF_RANGE · spec.params.lookbackBars = 800, cho phép 50–500</div>
+<div style="border: 1px solid #e4e4e7; border-radius: 6px; padding: 10px"><div class="muted" style="font-size: 12px; font-weight: 600; margin-bottom: 6px">CÂY RULE (xem trước)</div>
+<div style="font-size: 13px; font-family: ui-monospace, monospace; line-height: 1.7">ATOMIC · PIVOT_LEVEL_TOUCH<br>— levelType = RESISTANCE<br>— pivot 3/3 · minTouches 2<br>— zone 0.3 ATR · WICK<br>— facts: level, zoneTop, zoneBottom, touches</div></div>
+<div style="border: 1px solid #e4e4e7; border-radius: 6px; padding: 10px; font-size: 13px"><div class="muted" style="font-size: 12px; font-weight: 600; margin-bottom: 6px">THAM SỐ TẠI CON TRỎ</div><b>lookbackBars</b> · số nguyên · 50–500 · bước gợi ý 10<br><span class="muted">Số nến nhìn lại để tìm pivot.</span></div>
+</div>
+</div>
+<div class="muted" style="font-size: 13px">Dùng trong: SELL_RES_REJECT v5, v6 · SELL_RES_REJECT_RSI v2 · SELL_PIN_D1TREND v4</div>
+</section>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const act = 'background:#dcfce7;color:#166534', dr = 'background:#f4f4f5;color:#3f3f46';
+    const rules = [
+      ['TOUCH_RES_PIVOT', 'PIVOT_LEVEL_TOUCH', 1, 3, 'Đang dùng', act, ['resistance', 'level_touch'], true],
+      ['TOUCH_SUP_PIVOT', 'PIVOT_LEVEL_TOUCH', 1, 2, 'Đang dùng', act, ['support', 'level_touch'], false],
+      ['BEAR_ENGULFING', 'CANDLE_ENGULFING', 2, 3, 'Đang dùng', act, ['reversal_bearish'], false],
+      ['BEAR_PIN_BAR', 'CANDLE_PIN_BAR', 1, 3, 'Đang dùng', act, ['reversal_bearish'], false],
+      ['RSI_OVERBOUGHT_65', 'RSI_THRESHOLD', 1, 1, 'Nháp', dr, ['overbought', 'momentum'], false],
+      ['PRICE_BELOW_EMA50_D1', 'MA_RELATION', 1, 2, 'Đang dùng', act, ['trend'], false]
+    ];
+    return { rules: rules.map(r => ({ code: r[0], ev: r[1], v: r[2], n: r[3], s: r[4], st: r[5], tags: r[6], bg: r[7] ? '#eef2ff' : '#fff', bd: r[7] ? '#c7d2fe' : '#f4f4f5' })) };
+  }
+}
+</script>
+</body>
+</html>

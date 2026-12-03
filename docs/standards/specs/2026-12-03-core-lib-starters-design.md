@@ -1,6 +1,6 @@
 # Thiết kế: tách `develop-tool-core-lib` thành core lib + các thành phần (core lib Java 1.0.0)
 
-Ngày: 2026-12-03 · Trạng thái: chờ duyệt bản cuối · Bản 2: bổ sung mục 13 của Rule Keycloak và đồng bộ với core Node.js (mục 11)
+Ngày: 2026-12-03 · Trạng thái: đã duyệt (2026-12-04) · Bản 2: bổ sung mục 13 của Rule Keycloak và đồng bộ với core Node.js (mục 11)
 
 Tài liệu đối chiếu:
 - Bộ quy tắc backend Java / Spring Boot: `rules/be-code-structure-rules.md`, gọi tắt **Rule**, trích theo số mục ("Rule 8.4"). Bản sao trong repo core: `docs/backend-coding-rules.md`.
@@ -270,6 +270,7 @@ Sẽ làm khi có service đầu tiên cần PostgreSQL hoặc MySQL, và dùng 
   | `ExternalServiceException` | 502 | `COMMON_502` (mã chung mới) |
   | Lỗi không lường trước | 500 | `COMMON_500` |
 
+- **Chi tiết lỗi validate (chủ dự án chốt 2026-12-04):** `ValidationException` có thể mang danh sách lỗi `List<FieldError>` với `FieldError(String field, String code, String message, Object allowed)` (`allowed` có thể `null`). Khi danh sách không rỗng, handler đặt nó vào `data` của envelope lỗi: `{traceId, path, status: 400, errorCode, errorMessage, data: {errors: [...]}}`. Lỗi validate Bean Validation (`MethodArgumentNotValidException`) cũng trả cùng dạng, `code` là tên constraint. Không có danh sách thì không có `data`, giữ hợp đồng cũ. Snapshot test và fixture parity thêm ca này; core Node.js trả cùng dạng (Parity 9.4). Người dùng đầu tiên: rule/setup validate của tradebot (`docs/superpowers/specs/tradebot/trade-bot-mcrs/rule.md` §8.5).
 - `COMMON_001` (`DATA_NOT_FOUND`) vẫn giữ trong `CommonErrorCode` cho các service chưa chuyển, nhưng được đánh `@Deprecated`. Thay đổi status của tradebot (404/409) ở `specs/trade-bot-mcrs-migration.md` mục 2.
 
 ### 5.3. Endpoint của tradebot

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tín hiệu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a class="on" href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px"><div><h1 style="margin: 0; font-size: 24px">Tín hiệu</h1><p class="muted" style="margin: 4px 0 0; font-size: 14px">Tín hiệu thật từ các setup đã duyệt, cập nhật trực tiếp.</p></div><span class="tag" style="background: #dcfce7; color: #166534">● Đang nhận realtime</span></div>
+<div class="card" style="padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+<label class="muted" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Setup<select class="inp" style="width: 200px"><option>Tất cả</option></select></label>
+<label class="muted" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Coin<input class="inp" type="text" placeholder="VD: BTCUSDT" style="width: 140px"></label>
+<label class="muted" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Trạng thái<select class="inp" style="width: 160px"><option>Tất cả</option><option>Chờ vào lệnh</option><option>Hết hạn</option><option>Bị huỷ</option></select></label>
+<label class="muted" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Kết quả<select class="inp" style="width: 140px"><option>Tất cả</option><option>Thắng</option><option>Thua</option><option>Đang mở</option></select></label>
+<label class="muted" style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600">Khoảng<select class="inp" style="width: 120px"><option>30 ngày</option></select></label>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Tín hiệu 30 ngày</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px">23</div></div>
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Đang mở</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px">3</div></div>
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Tỷ lệ thắng</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px">38%</div></div>
+<div class="card" style="padding: 14px"><div class="muted" style="font-size: 12px; font-weight: 600">Tổng R</div><div style="font-size: 22px; font-weight: 700; margin-top: 6px; color: #15803d">+7.3R</div></div>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th>Thời điểm</th><th>Setup</th><th>Coin</th><th>Hướng</th><th style="text-align: right">Giá tham chiếu</th><th style="text-align: right">SL</th><th style="text-align: right">TP</th><th>Trạng thái</th><th>Kết quả</th><th style="text-align: right">R</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<tr style="background: {{r.bg}}"><td style="white-space: nowrap"><a href="TradeDrawer.dc.html">{{r.t}}</a></td><td>{{r.setup}}</td><td style="font-weight: 600">{{r.coin}}</td><td>{{r.side}}</td><td style="text-align: right">{{r.ref}}</td><td style="text-align: right">{{r.sl}}</td><td style="text-align: right">{{r.tp}}</td><td><span class="tag" style="{{r.sst}}">{{r.s}}</span></td><td><span class="tag" style="{{r.ost}}">{{r.o}}</span></td><td style="text-align: right; font-weight: 600; color: {{r.rc}}">{{r.r}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pend = 'background:#e0e7ff;color:#3730a3', exp = 'background:#f4f4f5;color:#3f3f46', inv = 'background:#fef3c7;color:#854d0e';
+    const win = 'background:#dcfce7;color:#166534', loss = 'background:#fee2e2;color:#991b1b', open = 'background:#e0e7ff;color:#3730a3';
+    const rows = [
+      ['03/12 09:00', 'SELL_RES_REJECT v5', 'ETHUSDT', 'SELL', '3,812.4', '3,861.0', '3,715.2', 'Chờ vào lệnh', pend, 'Đang mở', open, '+0.4R', '#3730a3', '#eef2ff'],
+      ['03/12 07:00', 'BUY_SUP_BOUNCE v3', 'SOLUSDT', 'BUY', '182.30', '178.90', '189.10', 'Hết hạn', exp, 'Đang mở', open, '+0.9R', '#3730a3', 'transparent'],
+      ['02/12 21:00', 'SELL_RES_REJECT v5', 'AVAXUSDT', 'SELL', '41.82', '42.60', '40.26', 'Hết hạn', exp, 'Thắng', win, '+2.0R', '#15803d', 'transparent'],
+      ['02/12 14:00', 'BUY_SUP_BOUNCE v3', 'LINKUSDT', 'BUY', '18.42', '18.01', '19.24', 'Hết hạn', exp, 'Thua', loss, '−1.0R', '#b91c1c', 'transparent'],
+      ['02/12 03:00', 'SELL_RES_REJECT v5', 'BTCUSDT', 'SELL', '97,410', '98,320', '95,590', 'Bị huỷ', inv, '—', exp, '—', '#52525b', 'transparent'],
+      ['01/12 18:00', 'BUY_SUP_BOUNCE v3', 'ADAUSDT', 'BUY', '0.912', '0.889', '0.958', 'Hết hạn', exp, 'Thắng', win, '+2.0R', '#15803d', 'transparent'],
+      ['01/12 09:00', 'SELL_RES_REJECT v5', 'XRPUSDT', 'SELL', '2.418', '2.471', '2.312', 'Hết hạn', exp, 'Thua', loss, '−1.0R', '#b91c1c', 'transparent']
+    ];
+    return { rows: rows.map(r => ({ t: r[0], setup: r[1], coin: r[2], side: r[3], ref: r[4], sl: r[5], tp: r[6], s: r[7], sst: r[8], o: r[9], ost: r[10], r: r[11], rc: r[12], bg: r[13] })) };
+  }
+}
+</script>
+</body>
+</html>

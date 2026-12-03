@@ -1,6 +1,6 @@
 # Chuyển `ai-agent-sdk-service` sang core lib Node.js 1.0.0
 
-Ngày: 2026-12-03 · Trạng thái: chờ chốt các quyết định ở mục 8
+Ngày: 2026-12-03 · Trạng thái: đã chốt quyết định (2026-12-04), xem mục 8
 
 Tài liệu này gom **mọi việc riêng của `ai-agent-sdk-service`**. Trước đây các việc này nằm ở Parity mục 12.2, rule Node.js mục 15.2–15.3 và Starter mục 9.2.
 

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Vận hành</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 1060px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a class="on" href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px"><div><h1 style="margin: 0; font-size: 24px">Vận hành</h1><p class="muted" style="margin: 4px 0 0; font-size: 14px">Tự làm mới mỗi 10 giây · cập nhật lúc 15:21:40</p></div><span class="tag" style="background: #fef3c7; color: #854d0e">1 cảnh báo</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 16px">Websocket Binance</h2>
+<div style="font-size: 22px; font-weight: 700; color: #15803d">Đang kết nối</div>
+<div style="font-size: 13px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px"><span class="muted">Kết nối</span><span>1</span><span class="muted">Stream</span><span>98</span><span class="muted">Nối lại 24 giờ</span><span>2</span><span class="muted">Độ trễ</span><span>0.4 giây</span><span class="muted">Coin chậm</span><span style="color: #a16207">XYZUSDT</span><span class="muted">Nối lại chủ động</span><span>sau 7 giờ 12 phút</span></div></section>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 16px">Đồng bộ REST</h2>
+<div style="font-size: 22px; font-weight: 700">15:15:05</div>
+<div style="font-size: 13px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px"><span class="muted">Coin OK</span><span>97 / 98</span><span class="muted">Tải bù chỗ trống</span><span>0</span><span class="muted">Weight / phút</span><span>112 / 1200</span><span class="muted">429 trong 24 giờ</span><span style="color: #a16207">1</span><span class="muted">418 trong 24 giờ</span><span>0</span></div>
+<div style="height: 8px; background: #f4f4f5; border-radius: 4px"><div style="height: 8px; width: 9%; background: #4f46e5; border-radius: 4px"></div></div></section>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 16px">Tải lịch sử</h2>
+<div style="font-size: 13px">NEWUSDT · tháng 40/87</div>
+<div style="height: 8px; background: #f4f4f5; border-radius: 4px"><div style="height: 8px; width: 46%; background: #4f46e5; border-radius: 4px"></div></div>
+<div style="font-size: 13px; margin-top: 6px">ABCUSDT · tháng 12/14</div>
+<div style="height: 8px; background: #f4f4f5; border-radius: 4px"><div style="height: 8px; width: 86%; background: #4f46e5; border-radius: 4px"></div></div></section>
+</div>
+<section class="card" style="padding: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px"><h2 style="margin: 0; font-size: 16px">Hàng đợi backtest</h2><span class="muted" style="font-size: 13px">2 worker · 1 đang chạy · 2 đang chờ</span></div>
+<div style="overflow-x: auto; margin-top: 10px"><table class="tbl">
+<thead><tr><th>Run</th><th>Setup</th><th>Chế độ</th><th>Trạng thái</th><th>Tiến độ</th><th>Thời gian</th><th><span class="muted">Thao tác</span></th></tr></thead>
+<tbody><sc-for list="{{q}}" as="r" hint-placeholder-count="5"><tr><td><a href="RunReport.dc.html" style="font-weight: 600">{{r.id}}</a></td><td>{{r.setup}}</td><td>{{r.mode}}</td><td><span class="tag" style="{{r.st}}">{{r.s}}</span></td><td><div style="height: 6px; width: 140px; background: #f4f4f5; border-radius: 3px"><div style="height: 6px; width: {{r.p}}; background: #4f46e5; border-radius: 3px"></div></div><div class="muted" style="font-size: 12px">{{r.ph}}</div></td><td>{{r.t}}</td><td><button class="btn" type="button" style="font-size: 12px">{{r.a}}</button></td></tr></sc-for></tbody>
+</table></div>
+</section>
+<section class="card" style="padding: 16px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px"><h2 style="margin: 0; font-size: 16px">AI job</h2><a href="AiJobLog.dc.html" style="font-size: 13px; font-weight: 600">Xem tất cả</a></div>
+<div style="overflow-x: auto; margin-top: 10px"><table class="tbl">
+<thead><tr><th>Job</th><th>Loại</th><th>Target</th><th>Trạng thái</th><th style="text-align: right">Lời gọi</th><th style="text-align: right">Backtest</th><th>Thời gian</th></tr></thead>
+<tbody>
+<tr><td><a href="AiJobLog.dc.html" style="font-weight: 600">aij_91</a></td><td>REVIEW_RUN</td><td><a href="RunReport.dc.html">run_8f2</a></td><td><span class="tag" style="background: #e0e7ff; color: #3730a3">AI đang làm</span></td><td style="text-align: right">12 / 60</td><td style="text-align: right">0 / 0</td><td>2:14</td></tr>
+<tr><td><a href="AiJobLog.dc.html" style="font-weight: 600">aij_90</a></td><td>EXPLORE_IDEA</td><td><a href="Experiments.dc.html">exp_42</a></td><td><span class="tag" style="background: #e0e7ff; color: #3730a3">AI đang làm</span></td><td style="text-align: right">141 / 300</td><td style="text-align: right">37 / 200</td><td>18:02</td></tr>
+<tr><td><a href="AiJobLog.dc.html" style="font-weight: 600">aij_88</a></td><td>COMPARE_RUNS</td><td><a href="Compare.dc.html">run_3ac ↔ run_8f2</a></td><td><span class="tag" style="background: #dcfce7; color: #166534">Xong</span></td><td style="text-align: right">23 / 60</td><td style="text-align: right">0 / 0</td><td>3:40</td></tr>
+<tr><td><a href="AiJobLog.dc.html" style="font-weight: 600">aij_85</a></td><td>DRAFT_RULE</td><td><a href="Rules.dc.html">TOUCH_RES_PIVOT</a></td><td><span class="tag" style="background: #fee2e2; color: #991b1b">Quá giờ</span></td><td style="text-align: right">40 / 40</td><td style="text-align: right">0 / 0</td><td>10:00</td></tr>
+</tbody></table></div>
+</section>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const run = 'background:#e0e7ff;color:#3730a3', wait = 'background:#f4f4f5;color:#3f3f46', fail = 'background:#fee2e2;color:#991b1b';
+    const q = [
+      ['run_93d', 'BUY_MA20_CROSS v1', 'Walk-forward', 'Đang chạy', run, '41%', 'Cửa sổ 3/9', '4 phút', 'Huỷ'],
+      ['run_94a', 'SELL_RES_REJECT v7', 'Walk-forward', 'Đang chờ', wait, '0%', 'chờ worker', '—', 'Huỷ'],
+      ['run_94b', 'SELL_RES_REJECT v7', 'Quick', 'Đang chờ', wait, '0%', 'chờ worker', '—', 'Huỷ'],
+      ['run_91f', 'BUY_SUP_BOUNCE v4', 'Walk-forward', 'Lỗi', fail, '100%', 'DATA_GAP: XYZUSDT 12/2023', '1 giờ trước', 'Xem lỗi']
+    ];
+    return { q: q.map(r => ({ id: r[0], setup: r[1], mode: r[2], s: r[3], st: r[4], p: r[5], ph: r[6], t: r[7], a: r[8] })) };
+  }
+}
+</script>
+</body>
+</html>

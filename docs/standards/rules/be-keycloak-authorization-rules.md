@@ -392,7 +392,7 @@ server-install/
         "composite": true, "composites": { "realm": ["TRADE_BOT_VIEWER"] } },
       { "name": "TRADE_BOT_ADMIN",    "description": "Sửa cấu hình, duyệt/tắt setup, quản lý coin",
         "composite": true, "composites": { "realm": ["TRADE_BOT_OPERATOR"] } },
-      { "name": "TRADE_BOT_AI",       "description": "Agent AI qua service account ai-agent-mcrs (ADR-001)" },
+      { "name": "TRADE_BOT_AI",       "description": "MCP server tradebot-mcp gọi thay agent, client trade-bot-ai (ADR-001)" },
       { "name": "TRADE_BOT_SERVICE",  "description": "Service khác gọi /v1/internal/** của tradebot" }
     ]
   },

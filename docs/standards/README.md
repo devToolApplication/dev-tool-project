@@ -65,3 +65,17 @@ Mỗi module có một spec riêng, tách từ hai spec core. Spec tổng (`spec
 | Node.js | core-kafka (giai đoạn sau) | `specs/modules/node/core-kafka.md` |
 
 Service: `specs/trade-bot-mcrs-migration.md` và `specs/ai-agent-sdk-service-migration.md`.
+
+## Spec tính năng, contract API và bản cũ
+
+Bản sao từ `docs/superpowers/specs` (giữ nguyên bản gốc ở đó để không làm hỏng liên kết cũ):
+
+| Thư mục | Nội dung |
+|---|---|
+| `specs/features/` | Spec tính năng và kiến trúc của dự án (KOC, user task screen, backend hardening) |
+| `api-contracts/` | Hợp đồng API v1: `v1-common-profile.yaml`, `v1-breaking-change-matrix.md` |
+| `archive/` | Bản đã thay thế, chỉ để tham khảo |
+
+- `archive/2026-09-26-backend-clean-architecture-coding-standard.md`: **đã thay thế** bởi rule mới, không dùng làm chuẩn.
+- Tradebot không chép sang đây: spec theo từng service ở `docs/superpowers/specs/tradebot/` (bắt đầu từ `README.md`), ADR ở `tradebot/decisions/`. Tài liệu quant-backtest đã xoá (2026-12-04).
+- Design (`docs/designs/`) và review (`docs/reviews/`) chưa đưa vào.
