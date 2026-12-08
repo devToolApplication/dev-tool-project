@@ -29,7 +29,7 @@ Nguồn: [ai-agent-sdk-service, master](https://github.com/devToolApplication/ai
 
 **Client chính:** `ai-agent-mcrs` (Java) gọi service này (`KEYCLOAK_ALLOWED_CLIENTS`, ADR-001). Đổi envelope là breaking change với `ai-agent-mcrs`, mà `ErrorDecoder` của core-client Java lại cần envelope. `ai-agent-mcrs` chưa nằm trong phạm vi chuyển core Java `1.0.0` (Spec core Java mục 2), nên adapter gọi service này trong `ai-agent-mcrs` phải tự đọc envelope mới nếu lúc đó vẫn ở core `0.0.x`. Vì vậy chuyển hai bên **cùng một đợt**: đường dẫn mới (mục 8, đề xuất `/v1/internal/ai/tasks/**`) chạy song song đường dẫn cũ, `ai-agent-mcrs` chuyển sang đường dẫn mới, rồi mới bỏ đường dẫn cũ. Mỗi đường dẫn chỉ có một format.
 
-Ưu tiên sửa auth fail-open, callback destination/secret/timeout, workspace isolation, tài khoản admin Keycloak và lỗi lưu task trước hoặc song song với xây core. Migration không tự đổi page 1-based, callback body, streaming event format, Mongo data shape hoặc API response của đường dẫn đang chạy.
+Ưu tiên sửa auth fail-open, callback destination/secret/timeout, service-account isolation, tài khoản admin Keycloak và lỗi lưu task trước hoặc song song với xây core. Mỗi run được sở hữu bởi `clientId` từ `request.authContext` đã xác minh; không thêm `workspaceId`, không dùng `userId` từ header/body. Migration không tự đổi page 1-based, callback body, streaming event format hoặc API response của đường dẫn đang chạy. Mongo thêm trường owner nội bộ `ownerId`; không backfill run cũ, và run không có owner không hiển thị cho caller nào.
 
 Không đổi âm thầm: endpoint cũ, cấu trúc NDJSON, callback payload, page index cũ, dữ liệu Mongo. Giữ test hành vi cũ và thêm test mới trước khi chuyển.
 
@@ -53,7 +53,7 @@ Không đổi âm thầm: endpoint cũ, cấu trúc NDJSON, callback payload, pa
 | `src/modules/ai-task/aiTask.schemas.ts` | Tách về `api/request/*`; phân trang mới 0-based, `size` mặc định 10 trên đường dẫn mới; đường dẫn cũ giữ 1-based + `limit` |
 | `src/modules/ai-task/aiTaskService.ts` (414 dòng) | Tách CommandService/QueryService/Runner; `BLOCKED_CONFIG` → mã riêng `AiAgentSdkErrorCode.AGENT_CONFIG_BLOCKED` (`AI_TASK_02`, status 424) |
 | Mongo collection riêng của service (`ai_task_runs`, event) | Field audit hiện là `createdAt`. Đường dẫn mới đọc/ghi qua `AuditFields` (`created_at`…). Migrate một lần bằng script trong PR 6, dừng khi gặp bản ghi lỗi, đính kèm kết quả vào PR (cách làm giống `specs/trade-bot-mcrs-migration.md` mục 3.4). Không đổi âm thầm |
-| `src/modules/ai-task/aiTaskCallbackService.ts`, `mongoAiTaskCallbackSecretStore.ts` | HTTP/token qua core-client; giải mã secret là hợp đồng chung với `ai-agent-mcrs`: bỏ nhánh ECB **cùng đợt** với Java |
+| `src/modules/ai-task/aiTaskCallbackService.ts`, `mongoAiTaskCallbackSecretStore.ts` | Callback URL theo từng run, chỉ HTTP; dùng `callbackAuthSecretCode` hiện có để lấy token Keycloak, và credential `clientId` phải khớp caller đã xác minh. Không có registry/config host tĩnh theo quyết định người dùng. Giữ timeout và chặn redirect. Bỏ nhánh ECB **cùng đợt** với Java |
 | `src/modules/agent-catalog/*`, `agent-runtime/*`, `mcp/*` | Chuyển theo cấu trúc `api/application/domain/infrastructure`, adapter Codex/Claude về `integrations/`; bỏ spread `...process.env` (env whitelist qua config) |
 | `src/modules/request-log/*` | Giữ trong service; không lưu body mặc định |
 | Mongo task repositories, task queue, NDJSON replay | Vẫn ở service (không đưa vào core), refactor theo rule Node.js |
@@ -69,8 +69,8 @@ Không đổi âm thầm: endpoint cũ, cấu trúc NDJSON, callback payload, pa
 | P0 | `shared/logging/requestContextMiddleware.ts` | Bỏ decode JWT chưa verify và fallback header `userId` |
 | P0 | `config/env.ts`, `.env.example`, `cicd/k8s/*` | Bỏ `KEYCLOAK_ADMIN`/`KEYCLOAK_ADMIN_PASSWORD`; bỏ URL Elasticsearch mặc định chứa IP |
 | P0 | `modules/runtime/health.routes.ts` | Bỏ `/health` public lộ `codexHome`, `homeRoot`, model, cấu hình auth |
-| P0 | `aiTask.schemas.ts`, `aiTaskCallbackService.ts` | Destination policy, secret binding, timeout, SSRF |
-| P0 | `aiTaskService.ts`, `aiTask.controller.ts`, CLI adapters | Giới hạn workspace (bỏ fallback `process.cwd()`), quyền process, env whitelist thay `...process.env` |
+| P0 | `aiTask.schemas.ts`, `aiTaskCallbackService.ts` | HTTP-only callback URL theo run; secret credential gắn với Keycloak caller; timeout, redirect rejection |
+| P0 | `aiTaskService.ts`, `aiTask.controller.ts`, CLI adapters | Cô lập run theo verified service-account `clientId`; giới hạn filesystem/working directory, bỏ fallback `process.cwd()`, chặn symlink escape, quyền process, env whitelist thay `...process.env` |
 | P1 | `aiTaskService.ts`, `mongoAiTaskRunRepository.ts` | Không nuốt lỗi DB, bounded queue, event lifecycle, recovery |
 | P1 | Core + `package.json`, `main.ts`, `app.ts`, `shared/` | Tích hợp core sau khi release, tránh duplicate |
 | P1 | `aiTaskService.ts` | Tách command/query/runner/event publisher theo trách nhiệm |
@@ -89,7 +89,7 @@ Không chờ core mới để sửa P0/P1 liên quan bảo mật và mất dữ 
 
 ## 6. Dữ liệu dùng chung với `ai-agent-mcrs`
 
-**Dữ liệu dùng chung với Java:** service đang đọc DB `ai-agent-mcrs` (`ai_agents`, `ai_agent_secret`). Rule Deploy 4.1 yêu cầu mỗi service một user DB. Phải chọn một trong hai (mục 8): user Mongo riêng chỉ có quyền đọc đúng các collection này (ngoại lệ có ghi lý do), hoặc đọc qua API `/v1/internal/**` của `ai-agent-mcrs`.
+**Dữ liệu dùng chung với Java:** code hiện tại đọc DB `ai-agent-mcrs` (`ai_agents`, `ai_agent_secret`), nhưng quyết định chuẩn đã chọn đọc qua API internal của `ai-agent-mcrs`; SDK không cấp user Mongo dùng chung. Repo Java hiện chưa có API nội bộ phù hợp để SDK đọc agent secret. Cần chốt contract và thêm API phía Java trước khi tích hợp chạy end-to-end; Java vẫn nằm ngoài phạm vi code của migration này.
 
 ## 7. Thứ tự PR
 
@@ -108,13 +108,15 @@ Bản vá bảo mật P0 (mục 5) phát hành độc lập, **không chờ** co
 |---|---|---|
 | 1 | Đường dẫn mới | `/v1/internal/ai/tasks/**`, role `AI_SDK_SERVICE` cho service account `ai-agent-mcrs` |
 | 2 | Tiền tố role | `AI_SDK` |
-| 3 | Đọc DB `ai-agent-mcrs` | User Mongo chỉ đọc đúng `ai_agents`, `ai_agent_secret`, ghi lý do ngoại lệ; hoặc API `/v1/internal/**` của `ai-agent-mcrs` |
+| 3 | Đọc dữ liệu `ai-agent-mcrs` | API internal của `ai-agent-mcrs`; SDK dùng service account với quyền tối thiểu. Endpoint/DTO đọc secret còn thiếu và cần bổ sung ở repo Java |
 | 4 | Giải mã secret | Bỏ ECB cùng đợt với `ai-agent-mcrs` trong PR 6 |
-| 5 | Status 201/202 của endpoint mới | Giữ 200 như Java (Parity 14) |
+| 5 | Status tạo mới của endpoint mới | 200 như Java; đường cũ giữ 202 |
+| 6 | Mã lỗi 413/415/429/503/504 | 413/415 giữ HTTP status và dùng `COMMON_400`; 429/503/504 dùng mã riêng service, không thêm `COMMON_*` vào core. Queue đầy dùng `AI_TASK_03`/503 |
 
 Ngoài ra trước khi lên production:
 
-- Sinh fixture từ core Java 1.0.0 để kiểm tra envelope, `PageResponse` và mã lỗi (hợp đồng đã chốt). Chốt các điểm còn mở ở Parity mục 14 và bảng trên: 201/202, mã cho 413/415/429/503/504, đường dẫn `/v1/internal/**`, quyền truy cập DB `ai-agent-mcrs`.
-- Chốt cơ chế durable task queue/recovery và event delivery cho nhiều replica nếu triển khai scale-out.
-- Chốt callback destination registry, secret ownership và workspace isolation theo môi trường thật.
+- Sinh fixture từ core Java 1.0.0 để kiểm tra envelope, `PageResponse` và mã lỗi đã chốt; fixture Java thật vẫn là điều kiện trước release.
+- Giai đoạn này giữ một replica như cấu hình deployment hiện có, bounded queue trong process, task/event bền vững trong Mongo và recovery task dở dang sau restart. Không scale lên nhiều replica cho tới khi có cơ chế claim task và event replay liên replica đã kiểm chứng.
+- Quyết định người dùng 2026-12-08: callback theo từng run, HTTP-only, không registry/config host tĩnh; Keycloak xác thực caller và callback secret phải khớp `clientId`. Đây là ngoại lệ tường minh với yêu cầu host/path allowlist của Node rule 12.2; tiếp tục chặn redirect và giới hạn timeout.
+- Quyết định người dùng 2026-12-08: owner của run là verified Keycloak service-account `clientId`; không dùng `workspaceId` hoặc forwarded/body `userId`. Run lịch sử không có owner bị ẩn.
 - Xác nhận npm package mới đã publish, API core thực tế, quyền GitHub Packages và CI consumer. Ví dụ trong rule là target contract, không phải bằng chứng package đã tồn tại.
