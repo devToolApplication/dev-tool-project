@@ -189,7 +189,7 @@ tradebot:
     weightPerMinute: 1200
     ws:
       enabled: true
-      url: wss://fstream.binance.com/stream
+      url: wss://fstream.binance.com/market/stream
       maxStreamsPerConnection: 200
       flushInterval: 5s
       staleAfter: 15s
@@ -307,7 +307,7 @@ Thư viện: Spring Web, Spring WebSocket (STOMP), Spring Data MongoDB, springdo
 
 **Người thiết kế tự quyết (cần chủ dự án rà lại):**
 1. Nến M15 lưu theo bucket mỗi ngày, thay vì time-series collection.
-2. Vào lệnh ở `NEXT_OPEN`; nến chạm cả SL lẫn TP thì tính SL; nến mở gap qua SL hoặc TP thì giữ mức SL/TP và hủy lệnh.
+2. Vào lệnh ở `NEXT_OPEN`; nến chạm cả SL lẫn TP thì tính SL; đang giữ lệnh mà nến mở gap qua SL hoặc TP thì khớp ở giá mở (§12.1); giá vào (open nến kế tiếp) đã vượt SL hoặc TP thì hủy lệnh (`INVALIDATED`, không tính vào backtest). **[Chốt 2026-12-07, BT-Q14]**
 3. `withinBars` của `SEQUENCE` tính theo nến của khung kích hoạt.
 4. Tối đa 6 tham số dò mỗi lần chạy.
 5. Tài khoản chung tối đa 10 lệnh mở cùng lúc, rủi ro 1% vốn hiện tại.

@@ -10,7 +10,7 @@
 ---
 
 ### 7.9 `audit_log`
-Ghi lại mọi lần duyệt, tắt setup, thay đổi instrument và ghi đè ngân sách: `{ at, actor, action, target, reason, payload }`.
+Ghi lại mọi lần duyệt, tắt setup, thay đổi instrument, nạp CSV candle và ghi đè ngân sách: `{ at, actor, action, target, reason, payload }`.
 
 ### 7.10 ~~`api_keys`~~ (bỏ ở r2)
 Không lưu API key. Danh tính lấy từ JWT Keycloak: `actor` = claim `azp` (client) hoặc `preferred_username`/`sub` (người dùng). Xem mục 14.

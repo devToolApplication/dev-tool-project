@@ -22,7 +22,7 @@
   "plan": { "entry": "NEXT_OPEN", "refPrice": 97010, "sl": 97700.2, "tp": 95630, "rr": 2.0, "maxBars": 48, "atr": 410.3 },
   "context": { "htfTrend": "DOWN", "volRegime": "MID", "hourUtc": 10, "dow": "WED" },
   "status": "PENDING_ENTRY | EXPIRED | INVALIDATED | ENTERED",
-  "outcome": { "state": "WAITING | OPEN | WIN | LOSS | TIME_EXIT",
+  "outcome": { "state": "WAITING | OPEN | WIN | LOSS | TIME_EXIT | DATA_GAP",
                "entryPrice": null, "entryTime": null, "exitPrice": null, "exitTime": null,
                "r": null, "mfeR": null, "maeR": null },
   "createdAt": "...", "updatedAt": "..."
@@ -68,6 +68,8 @@ Response (200):
 ```
 Các trạng thái có thể trả về: `NEW_SIGNAL`, `NO_SIGNAL`, `NO_NEW_BAR`, `ALREADY_SIGNALED`, `STALE_DATA`, `DATA_GAP`, `NOT_APPROVED`, `REJECTED_GUARD`, `ERROR`.
 
+Khi `status=ERROR`, `errorCode` phải lấy từ `TradeBotErrorCode`. Nếu setup được duyệt nhưng universe rỗng, trả một phần tử cho setup với `errorCode=SETUP_UNIVERSE_EMPTY` và không có `instrument`. Mã được yêu cầu nhưng không thuộc universe của setup trả lỗi riêng cho cặp đó với `errorCode=INSTRUMENT_NOT_IN_UNIVERSE`; các cặp hợp lệ vẫn tiếp tục quét. Cặp chưa xử lý do hết hạn trả `errorCode=SCAN_TIMEOUT`.
+
 Luồng xử lý:
 1. Chạy song song theo từng cặp (setup, mã) trên **executor riêng dành cho quét**, có ưu tiên cao hơn backtest.
 2. **Dữ liệu cũ:** nến M15 đã đóng mới nhất phải có open time là `floor15(now) − 15 phút`. Nếu `lastClosedOpenTime + 15 phút < floor15(now) − grace` (grace mặc định 3 phút, làm tròn theo nến) thì trả `STALE_DATA` và không quét. Ví dụ lúc 15:00:20 cần `lastClosedOpenTime = 14:45`; nếu chỉ có `14:30` thì là stale. **[r2: ghi rõ mốc open time]**
@@ -79,6 +81,7 @@ Luồng xử lý:
    - `PENDING_ENTRY` quá `signalExpiryBars` thì chuyển sang `EXPIRED`.
    - Nếu nến kế tiếp mở cửa đã vượt SL hoặc TP thì chuyển sang `INVALIDATED`.
    - **Theo dõi kết quả giả lập:** điền `outcome.entryPrice` bằng giá mở nến kế tiếp, rồi mỗi lần quét chạy tiếp `Simulator` trên các nến mới cho đến khi WIN, LOSS hoặc TIME_EXIT. Bước này chạy kể cả khi signal đã `EXPIRED`, vì mục đích là so sánh kết quả thực tế với backtest.
+   - Nếu nến thiếu xuất hiện sau khi đã vào lệnh, giữ `outcome.state=OPEN` và tính `mfeR`/`maeR` đến trước chỗ thiếu để chờ dữ liệu được đồng bộ bù. Nếu đã qua `maxBars` nến kích hoạt tính theo thời gian mà dữ liệu vẫn chặn mô phỏng, kết thúc bằng `outcome.state=DATA_GAP`; `exitPrice`, `exitTime`, `r` là null và tracker không lấy signal này lại.
 7. Timeout cho cả request mặc định 30 giây.
 
 **Chỗ chừa sẵn cho giai đoạn sau:** `POST /trade-bot-mcrs/v1/internal/orders/process-pending` để đặt lệnh và chuyển trạng thái sang `ENTERED`. Giai đoạn này chưa làm.

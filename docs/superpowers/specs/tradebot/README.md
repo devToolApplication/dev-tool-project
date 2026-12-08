@@ -10,16 +10,16 @@ Tradebot tìm và kiểm chứng setup giao dịch trên dữ liệu nến Binan
 
 Mỗi dòng giao được cho một AI riêng. AI đó đọc file spec của mình (mục 0 trong file liệt kê tài liệu bắt buộc) và mục 2–3 của file này để biết hợp đồng với service khác.
 
-| Service | Repo | Spec | Phase |
-|---|---|---|---|
-| `trade-bot-mcrs` | `services/trade-bot-mcrs` | [trade-bot-mcrs/README.md](trade-bot-mcrs/README.md) + các file module cùng thư mục | 0–6 |
-| `dev-tool-web` | `web/dev-tool-web` | [dev-tool-web/README.md](dev-tool-web/README.md) + [mockups](dev-tool-web/mockups/README.md) | 4–5 |
-| `ai-agent-mcrs` | `services/ai-agent-mcrs` | [ai-agent-mcrs.md](ai-agent-mcrs.md) | 3 |
-| `ai-agent-sdk-service` | `services/ai-agent-sdk-service` | [ai-agent-sdk-service.md](ai-agent-sdk-service.md) | 3 |
-| `tradebot-mcp` (MCP server mới) | `services/mcp-platform/tradebotmcp` | [tradebot-mcp.md](tradebot-mcp.md) | 3 |
-| `job-service` | `services/job-service` | [job-service.md](job-service.md) | 0, 4 |
-| `server-install` | `infra/server-install` | [server-install.md](server-install.md) | trước khi deploy Phase 0; client AI trước Phase 3 |
-| core Java 1.0.0 | `libs/core-java` | `docs/standards/specs/modules/java/core-common.md` (lỗi validate trong `data`), `core-client.md` | trước Phase 0 |
+| Service | Repo | Spec | Phase | Plan |
+|---|---|---|---|---|
+| `trade-bot-mcrs` | `services/trade-bot-mcrs` | [trade-bot-mcrs/README.md](trade-bot-mcrs/README.md) + các file module cùng thư mục | 0–6 | [migration](../../plans/2026-12-04-trade-bot-mcrs-migration.md), [P0](../../plans/2026-12-04-tradebot-p0-marketdata.md), [P1](../../plans/2026-12-04-tradebot-p1-rule-signal.md), [P2](../../plans/2026-12-04-tradebot-p2-backtest.md), [P3](../../plans/2026-12-04-tradebot-p3-ai.md) |
+| `dev-tool-web` | `web/dev-tool-web` | [dev-tool-web/README.md](dev-tool-web/README.md) + [mockups](dev-tool-web/mockups/README.md) | 4–5 | [P4](../../plans/2026-12-04-tradebot-web-p4.md), [P5](../../plans/2026-12-04-tradebot-web-p5.md) |
+| `ai-agent-mcrs` | `services/ai-agent-mcrs` | [ai-agent-mcrs.md](ai-agent-mcrs.md) | 3 | [plan](../../plans/2026-12-04-tradebot-ai-agent-mcrs.md) |
+| `ai-agent-sdk-service` | `services/ai-agent-sdk-service` | [ai-agent-sdk-service.md](ai-agent-sdk-service.md) | 3 | [plan](../../plans/2026-12-04-tradebot-ai-agent-sdk-service.md) |
+| `tradebot-mcp` (MCP server mới) | `services/mcp-platform/tradebotmcp` | [tradebot-mcp.md](tradebot-mcp.md) | 3 | [plan](../../plans/2026-12-04-tradebot-mcp.md) |
+| `job-service` | `services/job-service` | [job-service.md](job-service.md) | 0, 4 | [plan](../../plans/2026-12-04-tradebot-job-service.md) |
+| `server-install` | `infra/server-install` | [server-install.md](server-install.md) | trước khi deploy Phase 0; client AI trước Phase 3 | [plan](../../plans/2026-12-04-tradebot-server-install-realm.md) |
+| core Java 1.0.0 | `libs/core-java` | `docs/standards/specs/modules/java/core-common.md` (lỗi validate trong `data`), `core-client.md` | trước Phase 0 | [plan](../../plans/2026-12-04-core-java-1-0-0.md) |
 
 Quyết định dùng chung: [ADR-001](decisions/ADR-001-ai-agent-integration.md) (tích hợp AI), [ADR-002](decisions/ADR-002-service-auth-corelib.md) (đã thay bằng `core-client` 1.0.0).
 

@@ -45,7 +45,7 @@ Hiện chỉ có `POST /v1/admin/sdk/tasks/runs` (dành cho người quản tr�
 
 ### 2.2 Khai báo agent `tradebot-analyst`
 
-- Bản ghi agent: `code: tradebot-analyst`, provider, model, system prompt. System prompt nêu: luôn đọc ghi chú của setup trước; mọi kết luận kèm bằng chứng; mọi tool `tradebot_*` phải truyền `jobId` lấy từ prompt; không thử duyệt hay tắt setup.
+- Agent `tradebot-analyst` được khai báo trong thư mục home của agent bên `ai-agent-sdk-service` (provider, model, system prompt, MCP), không phải bản ghi trong `ai-agent-mcrs`. `ai-agent-mcrs` chỉ chuyển tiếp `agentCode`. System prompt nêu: luôn đọc ghi chú của setup trước; mọi kết luận kèm bằng chứng; mọi tool `tradebot_*` phải truyền `jobId` lấy từ prompt; không thử duyệt hay tắt setup.
 - Prompt của từng loại job do tradebot gửi trong `prompt` (dựng từ playbook có phiên bản ở tradebot). `ai-agent-mcrs` không giữ playbook.
 - Cấu hình MCP của agent (server `tradebot`, tool bắt buộc) nằm trong thư mục home của agent bên `ai-agent-sdk-service`, xem [ai-agent-sdk-service.md](ai-agent-sdk-service.md) §1.3.
 

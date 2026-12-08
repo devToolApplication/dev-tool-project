@@ -37,7 +37,7 @@ Prompt cho từng loại job, có phiên bản bất biến: `{ code (= loại j
 
 ## 13. API cho AI (role `TRADE_BOT_AI`)
 
-Tất cả nằm dưới `/trade-bot-mcrs/v1`, xác thực bằng `Authorization: Bearer <JWT Keycloak>` (mục 14). Tài liệu OpenAPI tại `/trade-bot-mcrs/v3/api-docs` và Swagger UI. Lỗi theo envelope của core 1.0.0 (xem 8.5). Phân trang theo quy ước core-lib (bắt đầu từ trang 1).
+Tất cả nằm dưới `/trade-bot-mcrs/v1`, xác thực bằng `Authorization: Bearer <JWT Keycloak>` (mục 14). Tài liệu OpenAPI tại `/trade-bot-mcrs/v3/api-docs` và Swagger UI. Lỗi theo envelope của core 1.0.0 (xem 8.5). Phân trang theo quy ước core 1.0.0 (`page` bắt đầu từ 0).
 
 ### 13.1 Catalog (để AI biết hệ thống có những gì)
 - `GET /catalog/rule-types`: danh sách evaluator, khái niệm, JSON Schema params (có khoảng hợp lệ và bước gợi ý), facts.
@@ -127,7 +127,8 @@ Giao diện không chat với AI. Mỗi nút tạo một AI job; tradebot giao j
 - Endpoint không nằm trong `allowedEndpoints` của playbook → `403 AI_JOB_FORBIDDEN_ENDPOINT`. Danh sách đen cứng, không playbook nào mở được: approve, disable, `force`, mọi API admin của instrument, `/v1/ai-jobs/**`.
 - Target ngoài phạm vi job (ví dụ `REVIEW_RUN` của `run_8f2` mà ghi review cho run khác) → `403 AI_JOB_TARGET_MISMATCH`.
 - `usage.apiCalls ≥ limits.apiCalls` → `429 AI_JOB_LIMIT_EXCEEDED`; tạo run backtest khi `usage.backtests ≥ limits.backtests` hoặc hết ngân sách experiment → `429`.
-- Mọi lời gọi, kể cả bị từ chối, ghi một dòng `ai_job_logs` và tăng `usage` bằng thao tác atomic.
+- Thứ tự kiểm tra: job → endpoint/target → quota. Chỉ lời gọi qua được hai bước đầu mới tăng `usage.apiCalls`, bằng thao tác atomic có điều kiện `usage.apiCalls < limits.apiCalls`. Lời gọi bị từ chối ở bước nào cũng không tăng `usage` **[Đã chốt 2026-12-06, AGT-Q2]**.
+- Mọi lời gọi gắn được với một job (kể cả bị từ chối) ghi một dòng `ai_job_logs`; lời gọi bị từ chối có `rejected.code`. Lời gọi thiếu `X-AI-Job-Id` hoặc mang job không tồn tại không ghi `ai_job_logs`, chỉ ghi log ứng dụng mức WARN `AI_JOB_NOT_RUNNING` kèm `azp` và `path` **[Đã chốt 2026-12-06, AGT-Q1]**.
 
 **Giới hạn mặc định** **[Đề xuất]**
 | Loại | `apiCalls` | `backtests` | `timeoutMinutes` | Target |

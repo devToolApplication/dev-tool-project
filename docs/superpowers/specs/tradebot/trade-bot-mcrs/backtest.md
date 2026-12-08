@@ -65,7 +65,7 @@ Index: `{ status: 1, createdAt: 1 }` (worker lấy job), `{ experimentId: 1, cre
   "runId": "run_...", "instrumentId": "BINANCE_UM:BTCUSDT",
   "trades": [
     { "n": 1, "window": 3, "signalTime": "...", "entryTime": "...", "entry": 97010, "sl": 97700, "tp": 95630,
-      "exitTime": "...", "exit": 97700, "exitReason": "SL | TP | TIME", "r": -1.0, "pnlPct": -1.02,
+      "exitTime": "...", "exit": 97700, "exitReason": "SL | TP | TIME_EXIT", "r": -1.0, "pnlPct": -1.02,
       "mfeR": 0.8, "maeR": -1.0, "barsHeld": 7,
       "facts": { ... }, "context": { "htfTrend": "DOWN", "volRegime": "HIGH", "slAtr": 0.9, "hourUtc": 14, "dow": "TUE" },
       "portfolioTaken": true }
@@ -124,6 +124,6 @@ Tất cả được chấm trên **kết quả ngoài mẫu**:
 - **Cách tổ chức tính toán [r2]:**
   1. **Pha theo mã:** xử lý từng mã. Nạp M15 vào mảng `double[]` (cột o/h/l/c/v), dựng khung lớn, tính và cache indicator theo khoá `(chỉ báo, tham số)`. Đánh giá **mọi bộ ứng viên** trên mọi cửa sổ, giữ lại **danh sách lệnh gọn** cho từng `(ứng viên, mã)`: thời điểm vào/ra, giá vào/ra, SL, R, cùng chuỗi giá đóng cửa của nến kích hoạt trong lúc giữ lệnh (để mark-to-market). Xử lý xong mã nào thì giải phóng dữ liệu nến của mã đó.
   2. **Pha tài khoản chung:** với **từng ứng viên** trong từng cửa sổ huấn luyện, ghép danh sách lệnh của mọi mã theo thời gian, áp giới hạn `maxConcurrentPositions` và rủi ro 1% vốn, tính Calmar. Các ứng viên độc lập nên chạy song song trên ForkJoinPool. Chọn ứng viên có Calmar tài khoản chung cao nhất (12.4).
-  3. Ước lượng pha 2 (**giả định, cần đo khi code**): 200 ứng viên × khoảng 6 cửa sổ = 1.200 lần giả lập; mỗi lần vài nghìn lệnh và vài chục nghìn mốc nến H1, khoảng 10–50 ms, tổng **dưới 1 phút trên 8 nhân**. Bộ nhớ cho danh sách lệnh gọn: 200 × 100 mã × ~100 lệnh ≈ 2 triệu bản ghi, khoảng vài trăm MB, nên mỗi run cần `-Xmx` ≥ 2 GB. Nếu đo thấy vượt thì giảm `maxCandidates` hoặc ghi danh sách lệnh tạm ra đĩa.
+  3. Ước lượng pha 2 (**giả định, cần đo khi code**): 200 ứng viên × khoảng 6 cửa sổ = 1.200 lần giả lập; mỗi lần vài nghìn lệnh và vài chục nghìn mốc nến H1, khoảng 10–50 ms, tổng **dưới 1 phút trên 8 nhân**. Bộ nhớ cho danh sách lệnh gọn: 200 × 100 mã × ~100 lệnh ≈ 2 triệu bản ghi, khoảng vài trăm MB. Đo peak heap và thời gian thực tế; nếu peak vượt 2 GB thì giảm `maxCandidates` hoặc ghi danh sách lệnh tạm ra đĩa. Khi triển khai, sizing `requests.memory = limits.memory` theo peak đã đo và giữ `-XX:MaxRAMPercentage=75` theo chuẩn K8s; không đặt `-Xmx` cứng.
 - Ước lượng với khung kích hoạt H1, 5 năm, 100 mã, 200 bộ ứng viên, 6 cửa sổ: khoảng 2 tỷ lượt đánh giá nến, tức vài phút trên máy 8 nhân. Với khung kích hoạt M15 thì lâu hơn khoảng 4 lần. Vì vậy **AI nên dò trên một nhóm khoảng 20 mã, rồi chạy kiểm chứng cuối trên toàn bộ universe**. Điều kiện duyệt bắt buộc lần chạy phải phủ đủ universe của setup (xem 13.3).
 - **Tính tất định:** cùng `setup@version`, search space, seed, `engineVersion` và `dataFingerprint` thì phải ra cùng kết quả.

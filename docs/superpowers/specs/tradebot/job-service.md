@@ -21,10 +21,10 @@
 - Body: `{ "source": "BINANCE_UM", "setups": [<mã setup đang APPROVED>] }`.
 - `auth: { type: "SECRET_REF", secretCode: "<secret KEYCLOAK_CLIENT_CREDENTIALS của client job-service>" }`. Client này có role `TRADE_BOT_SERVICE` bên tradebot.
 - `target.timeoutMs: 90000`, `injectJobContext: true` (gửi `X-Job-Run-Id`, `X-Correlation-Id`).
-- `retry: { maxAttempts: 3, backoff: EXPONENTIAL, initialDelayMs: 5000, retryOnStatus: [503] }`. Giữ nguyên `Idempotency-Key` giữa các lần retry của cùng một run.
+- `retry: { maxAttempts: 3, backoff: EXPONENTIAL, initialDelayMs: 5000, retryOnStatusCodes: [503] }`. Giữ nguyên `Idempotency-Key` giữa các lần retry của cùng một run.
 - Job có thể trễ tới ~30 giây sau mốc (`JOB_SCHEDULER_PROCESS_EVERY`); tradebot chấp nhận được.
 
-**Kiểm tra trước khi tạo job:** module `secrets` và `outbound-auth` đã hỗ trợ `SECRET_REF` loại `KEYCLOAK_CLIENT_CREDENTIALS`, `injectJobContext` và `retryOnStatus`. Thiếu phần nào thì bổ sung code cho phần đó, kèm test.
+**Kiểm tra trước khi tạo job:** module `secrets` và `outbound-auth` đã hỗ trợ `SECRET_REF` loại `KEYCLOAK_CLIENT_CREDENTIALS`, `injectJobContext` và `retryOnStatusCodes`. Thiếu phần nào thì bổ sung code cho phần đó, kèm test.
 
 ## 2. Gỡ module `quant-backtest` **[Đã chốt 2026-12-04]**
 

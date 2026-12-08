@@ -112,6 +112,9 @@ Thay nhóm menu `quantBacktest.nav.*` bằng nhóm `tradeBot.nav.title` gồm: S
 ## Màn hình
 
 ### REQ-010 Danh sách setup — `/trade-bot/setups` (trang mặc định của `/trade-bot`)
+
+Mockup: [png/Main.png](mockups/png/Main.png) · [html/Main.dc.html](mockups/html/Main.dc.html)
+
 - Bảng (`app-table`, phân trang phía server) mỗi dòng một `code` setup, cột:
   - Mã setup, hướng (BUY/SELL), phiên bản đang duyệt, trạng thái (`DRAFT` / `APPROVED` / `DISABLED`, `app-tag`).
   - Lần chạy mới nhất: kết luận **ĐẠT/KHÔNG ĐẠT**, danh sách check trượt dưới dạng tag ngắn (ví dụ "Thụt vốn 24% > 20%").
@@ -124,6 +127,9 @@ Thay nhóm menu `quantBacktest.nav.*` bằng nhóm `tradeBot.nav.title` gồm: S
 - Trạng thái rỗng: nút **Tạo phiên từ ý tưởng** (REQ-065) kèm liên kết tới Phiên thử nghiệm.
 
 ### REQ-011 Chi tiết setup — `/trade-bot/setups/:code`
+
+Mockup: [png/SetupDetail.png](mockups/png/SetupDetail.png) · [html/SetupDetail.dc.html](mockups/html/SetupDetail.dc.html)
+
 Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên bản…** và **Tắt setup** (ADMIN, xem REQ-030 và SEC-002). Các tab (`app-tabs`, giữ tab trên query `?tab=`):
 1. **Tổng quan**
    - Thẻ chỉ số của lần chạy dùng để duyệt.
@@ -138,6 +144,9 @@ Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên b�
 5. **Ghi chú**: danh sách ghi chú đã chốt (REQ-024), mới nhất trước, mỗi ghi chú liên kết về luồng gốc.
 
 ### REQ-012 Báo cáo lần chạy — `/trade-bot/runs/:runId` (màn hình trọng tâm)
+
+Mockup: [png/RunReport.png](mockups/png/RunReport.png) · [html/RunReport.dc.html](mockups/html/RunReport.dc.html)
+
 **Header cố định**
 - Setup và phiên bản, `runId`, chế độ, khoảng thời gian, universe (số coin).
 - Kết luận ĐẠT/KHÔNG ĐẠT nổi bật, kèm danh sách check: tên, ngưỡng, giá trị thực, đạt hay không.
@@ -165,6 +174,9 @@ Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên b�
    - Mỗi nhóm có hành động **Xem lệnh** (mở tab Lệnh với bộ lọc tương ứng) và **Comment** (tạo luồng gắn vào nhóm đó).
 
 ### REQ-013 Danh sách lệnh và ngăn chart lệnh
+
+Mockup: [png/TradeDrawer.png](mockups/png/TradeDrawer.png) · [html/TradeDrawer.dc.html](mockups/html/TradeDrawer.dc.html)
+
 - Bảng phân trang phía server (§13.5 `trades`). Bộ lọc: coin, lý do thoát, cửa sổ, năm, khoảng R, và **bộ lọc theo nhóm phân tích** (truyền từ bằng chứng hoặc tab Phân tích lệnh thua qua query string để chia sẻ được đường dẫn).
 - Cột: thời điểm tín hiệu, coin, cửa sổ, giá vào, SL, TP, giá thoát, lý do thoát, R, MFE R, MAE R, số nến giữ lệnh.
 - Bấm một dòng thì mở **ngăn chart lệnh** (`app-drawer`, rộng ≥ 60% màn hình desktop, toàn màn hình trên mobile):
@@ -177,6 +189,9 @@ Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên b�
   - Nút **Comment lệnh này**.
 
 ### REQ-014 So sánh lần chạy — `/trade-bot/runs/compare?a=:runA&b=:runB`
+
+Mockup: [png/Compare.png](mockups/png/Compare.png) · [html/Compare.dc.html](mockups/html/Compare.dc.html)
+
 - Hai cột cạnh nhau: header, kết luận, các check, chỉ số chính, kèm chênh lệch (tô xanh/đỏ theo hướng tốt/xấu của từng chỉ số).
 - Bảng tham số: khác biệt tham số setup và `liveParams`, dùng `app-diff-viewer` cho JSON setup.
 - Đường vốn của hai run chồng lên nhau trên cùng một chart.
@@ -184,6 +199,9 @@ Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên b�
 - Nút **AI so sánh** (REQ-065): tạo job `COMPARE_RUNS`; kết quả hiện trong khối "Nhận xét so sánh của AI" dưới hai cột.
 
 ### REQ-015 Hộp thảo luận — `/trade-bot/discussions`
+
+Mockup: [png/Discussions.png](mockups/png/Discussions.png) · [html/Discussions.dc.html](mockups/html/Discussions.dc.html)
+
 - Danh sách mọi luồng, lọc theo trạng thái (mặc định `CHỜ AI` + `AI ĐÃ TRẢ LỜI`), setup, run, thời gian.
 - Mỗi dòng: setup, run, chỗ gắn (ví dụ "Nhóm lệnh: volRegime = HIGH"), trích comment đầu, trạng thái, thời gian cập nhật.
 - Bấm thì mở Báo cáo lần chạy với luồng đó được chọn trong khung Thảo luận (`?thread=`).
@@ -191,6 +209,9 @@ Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên b�
 - Mỗi dòng `CHỜ AI` có nút **Gửi cho AI** để AI trả lời riêng luồng đó.
 
 ### REQ-016 Phiên thử nghiệm — `/trade-bot/experiments` và `/trade-bot/experiments/:id`
+
+Mockup: [png/Experiments.png](mockups/png/Experiments.png) · [html/Experiments.dc.html](mockups/html/Experiments.dc.html)
+
 - Danh sách: tiêu đề, ý tưởng gốc (cắt ngắn), trạng thái, ngân sách đã dùng (thanh tiến độ), số run ĐẠT / tổng số run, thời gian tạo.
 - Chi tiết:
   - ý tưởng gốc đầy đủ, ngưỡng và cấu hình walk-forward đang áp dụng;
@@ -201,12 +222,18 @@ Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên b�
 - Chi tiết phiên đang có job: chip trạng thái, nút **Dừng**, liên kết **Xem agent đã làm gì** (REQ-063, REQ-064).
 
 ### REQ-017 Tín hiệu — `/trade-bot/signals`
+
+Mockup: [png/Signals.png](mockups/png/Signals.png) · [html/Signals.dc.html](mockups/html/Signals.dc.html)
+
 - Bảng phân trang phía server. Bộ lọc: setup, coin, trạng thái (`PENDING_ENTRY`/`EXPIRED`/`INVALIDATED`/`ENTERED`), kết quả (`WAITING`/`OPEN`/`WIN`/`LOSS`/`TIME_EXIT`), khoảng thời gian.
 - Cột: thời điểm, setup@phiên bản, coin, hướng, giá tham chiếu, SL, TP, RR, trạng thái, kết quả, R.
 - Bấm thì mở ngăn chart dùng chung `trade-chart`, với facts và plan của tín hiệu; nếu tín hiệu còn mở thì cây nến cuối cập nhật realtime (REQ-051).
 - Tín hiệu mới hiện lên đầu bảng không cần tải lại (PERF-002).
 
 ### REQ-018 Thư viện rule — `/trade-bot/rules`
+
+Mockup: [png/Rules.png](mockups/png/Rules.png) · [html/Rules.dc.html](mockups/html/Rules.dc.html)
+
 - Danh sách rule: mã, tên, khái niệm (tag), evaluator, phiên bản mới nhất, trạng thái, số setup đang dùng.
 - Chi tiết rule: JSON từng phiên bản, mô tả, danh sách setup đang tham chiếu.
 - ADMIN được **Tạo rule nháp / phiên bản mới** bằng trình sửa JSON (REQ-040) và **Kích hoạt** rule nháp.
@@ -215,6 +242,9 @@ Header: mã, trạng thái, phiên bản đang duyệt, nút **Duyệt phiên b�
 - Tab phụ **Catalog**: hiển thị `GET /catalog/rule-types` (evaluator, khái niệm, tham số với khoảng hợp lệ, facts sinh ra) để tra cứu khi sửa JSON.
 
 ### REQ-019 Coin và dữ liệu — `/trade-bot/instruments`
+
+Mockup: [png/Instruments.png](mockups/png/Instruments.png) · [html/Instruments.dc.html](mockups/html/Instruments.dc.html)
+
 - Bảng coin: symbol, trạng thái sàn, `active` (`app-toggle-switch`), `syncState.status`, tiến độ tải lịch sử (thanh tiến độ theo `monthsDone/monthsTotal`), nến đã đóng gần nhất, độ trễ so với hiện tại, phí, trượt giá, tag.
 - Hành động (ADMIN; riêng **Tải lại từ ngày…** thì OPERATOR được dùng):
   - **Thêm coin**: dialog nhập symbol; hiện lỗi `SYMBOL_NOT_FOUND`.
@@ -268,6 +298,9 @@ Mỗi bằng chứng có `type`, `label`, `count?` và `params`. Bấm thì:
 - OPERATOR được sửa hoặc xoá ghi chú của chính mình; ADMIN được sửa hoặc xoá mọi ghi chú (SEC-002).
 
 ### REQ-025 Chart — `/trade-bot/chart`
+
+Mockup: [png/Chart.png](mockups/png/Chart.png) · [html/Chart.dc.html](mockups/html/Chart.dc.html)
+
 **Thanh điều khiển** (đồng bộ với query string để chia sẻ được đường dẫn):
 - chọn coin, khung (M15/H1/H4/D1);
 - lớp phủ run (chọn run, tự gợi ý run của setup đang xem), lớp phủ setup (để vẽ tín hiệu thật) và lớp phủ rule/setup xem trước (REQ-027);
@@ -286,6 +319,9 @@ Mỗi bằng chứng có `type`, `label`, `count?` và `params`. Bấm thì:
 - Tải dữ liệu theo PERF-004.
 
 ### REQ-026 Vận hành — `/trade-bot/operations` (OPERATOR)
+
+Mockup: [png/Operations.png](mockups/png/Operations.png) · [html/Operations.dc.html](mockups/html/Operations.dc.html)
+
 - **Websocket:** số kết nối, số stream, số lần nối lại 24 giờ, độ trễ, danh sách coin `stale`.
 - **Đồng bộ:** lần sync gần nhất, coin lỗi kèm lỗi, weight Binance đã dùng, số lần 429/418 trong 24 giờ.
 - **Backfill:** coin đang tải lịch sử và tiến độ.
@@ -294,6 +330,9 @@ Mỗi bằng chứng có `type`, `label`, `count?` và `params`. Bấm thì:
 - Tự làm mới mỗi 10 giây khi trang đang hiển thị.
 
 ### REQ-027 Xem rule trên chart — `/trade-bot/rules/:code/preview` và tab "Xem trên chart" trong trình sửa
+
+Mockup: [png/RulePreview.png](mockups/png/RulePreview.png) · [html/RulePreview.dc.html](mockups/html/RulePreview.dc.html)
+
 Mục đích: sau khi cấu hình rule hoặc setup, thấy ngay trên biểu đồ những chỗ engine cho là khớp, mà không phải chạy backtest.
 - Có mặt ở: tab **Xem trên chart** cạnh tab JSON trong trình sửa rule (REQ-018, REQ-040) và trình sửa setup (REQ-011 tab Cấu hình); chạy được trên **bản nháp chưa lưu** (gửi spec đang sửa).
 - Thanh điều khiển: coin, khung hiển thị (mặc định = khung kích hoạt), khoảng thời gian (mặc định 6 tháng gần nhất), nút **Chạy xem trước**; hiện số nến đã quét và thời gian chạy.
@@ -356,6 +395,9 @@ AI không còn được gọi qua chat thủ công. Mỗi nút tạo một **AI 
 - **Dừng** gọi API-015; chip chuyển `STOPPED` khi server xác nhận.
 
 ### REQ-064 Nhật ký AI job — `/trade-bot/ai-jobs` và `/trade-bot/ai-jobs/:id`
+
+Mockup: [png/AiJobLog.png](mockups/png/AiJobLog.png) · [html/AiJobLog.dc.html](mockups/html/AiJobLog.dc.html)
+
 - Danh sách: loại, target (liên kết), trạng thái, người tạo, bắt đầu, thời lượng, số lời gọi, số backtest. Lọc theo loại, trạng thái, khoảng thời gian.
 - Chi tiết ("Xem agent đã làm gì"):
   - Header: loại, target, trạng thái, playbook@phiên bản, giới hạn và mức đã dùng, nút **Dừng** khi đang chạy.

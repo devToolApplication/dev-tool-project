@@ -4,7 +4,7 @@
 
 - `png/` – ảnh chụp từng màn hình. **Đọc cái này trước.**
 - `html/` – mã nguồn mockup (`*.dc.html`). Dùng để đọc cấu trúc, nhãn và các link giữa màn hình. Các file này cần runtime của canvas (`support.js`) nên mở trực tiếp trong trình duyệt sẽ không chạy.
-- Canvas gốc (xem tương tác): https://claude.ai/artifact/BqhzqknsQjwDSvjrgzcCAF
+- Canvas gốc (xem tương tác): https://claude.ai/artifact/BqhzqknsQjwDSvjrgzcCAF — mã nguồn `html/*.dc.html` và `canvas.json` khớp từng byte với bản trên canvas (đối chiếu sha256 ngày 2026-12-04).
 - Bản mô tả từng màn hình kèm ảnh: https://claude.ai/artifact/CDbFvUfoSbx2tj65KZLtJ4
 
 Spec chính thức của từng màn hình nằm trong [../README.md](../README.md) (phần B). Khi mockup và spec khác nhau, **spec thắng**.

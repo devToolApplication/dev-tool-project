@@ -8,7 +8,9 @@ Auditing MongoDB dùng chung. Không chứa repository, collection hay entity ng
 
 ## 2. Thành phần
 
-- `AuditableEntity` (thay `BaseEntity`): `id` (String lưu ObjectId), `createdAt`/`updatedAt` kiểu `Instant`, `createdBy`/`updatedBy`. Tên field trong Mongo giữ nguyên `created_at`, `updated_at`, `created_by`, `updated_by`.
+- `AuditFields`: các field `createdAt`/`updatedAt` kiểu `Instant`, `createdBy`/`updatedBy`, không khai báo ID. Tên field trong Mongo giữ nguyên `created_at`, `updated_at`, `created_by`, `updated_by`.
+- `AuditableEntity` (thay `BaseEntity`) kế thừa `AuditFields` và thêm `id` kiểu `String`, lưu BSON ObjectId như trước.
+- Document cần `_id` nghiệp vụ không phải ObjectId (ví dụ ID ghép dạng chuỗi) kế thừa `AuditFields` và tự khai báo ID trong Entity. Cơ chế auditing áp dụng cho các field audit được kế thừa.
 - Auditing bật bằng `@EnableMongoAuditing` trong auto-configuration.
 - `AuditorAware` lấy user từ `RequestContext`, không đọc header thô.
 - Không có người dùng (job nền, Kafka listener): ghi `service-account-<spring.application.name>`, cùng dạng với service account Keycloak. Core Node.js ghi cùng giá trị.

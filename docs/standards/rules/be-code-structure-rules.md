@@ -168,7 +168,7 @@ api ──► application ──► domain
 | Artifact | Khai báo khi | Cung cấp |
 |---|---|---|
 | `core-starter` (core lib) | **Luôn có** | `core-common` (`ApiResponse`, `PageResponse`, `ErrorCode`, `CommonErrorCode`, `AppException` + exception chuẩn, `Status`, `Ensure`, `TextUtils`, `JsonCodec`); trace/user context (`RequestContext`), `GlobalExceptionHandler`, security Keycloak JWT, CORS, Jackson, OpenAPI, phân trang mặc định; logging Log4j2 Console + Elasticsearch (mặc định tắt) |
-| `core-mongo` | Dùng MongoDB | `AuditableEntity` (`createdAt`/`updatedAt` kiểu `Instant`, `createdBy`/`updatedBy`), auditing |
+| `core-mongo` | Dùng MongoDB | `AuditFields` (audit fields không kèm ID), `AuditableEntity` (kế thừa `AuditFields`, ID ObjectId), auditing |
 | `core-redis` | Có cache thật sự cần (mục 9) | `RedisCacheManager` cho `@Cacheable`, TTL theo tên cache |
 | `core-client` | Gọi service khác hoặc API ngoài | `TokenService`, Feign theo từng client (`service-client.*`), `ErrorDecoder`, `RestClient.Builder` có timeout |
 | `core-kafka` | Phát sự kiện Kafka | `EventPublisher` |
@@ -462,9 +462,12 @@ public final class TextUtils {
     private TextUtils() {
     }
 
-    /** " btc-usdt " → "BTC-USDT". null → NullPointerException. */
+    /** " btc-usdt " → "BTC-USDT". null → IllegalArgumentException. */
     public static String normalizeCode(String value) {
-        return Objects.requireNonNull(value, "value").trim().toUpperCase(Locale.ROOT);
+        if (value == null) {
+            throw new IllegalArgumentException("value must not be null");
+        }
+        return value.trim().toUpperCase(Locale.ROOT);
     }
 
     /** null hoặc toàn khoảng trắng → null; còn lại như normalizeCode. Dùng cho tham số lọc không bắt buộc. */
@@ -518,6 +521,9 @@ public final class ListUtils {
 ```
 
 ```java
+import vn.devtool.core.common.CommonErrorCode;
+import vn.devtool.core.common.NotFoundException;
+
 /** Kiểm tra ngắn gọn, ném exception chuẩn của hệ thống. */
 public final class Ensure {
 
@@ -526,7 +532,7 @@ public final class Ensure {
 
     /** Ensure.found(repository.findById(id), "Backtest run", id) */
     public static <T> T found(Optional<T> value, String resource, Object id) {
-        return value.orElseThrow(() -> new NotFoundException(resource, id));
+        return value.orElseThrow(() -> new NotFoundException(CommonErrorCode.NOT_FOUND, resource, id));
     }
 
     /** Ensure.isTrue(from.isBefore(to), "from must be before to") */
@@ -745,7 +751,7 @@ public enum TradeBotErrorCode implements ErrorCode {
 }
 
 // Trong service
-throw new NotFoundException(TradeBotErrorCode.STRATEGY_NOT_FOUND, strategyId);
+throw new NotFoundException(TradeBotErrorCode.STRATEGY_NOT_FOUND, "Strategy", strategyId);
 ```
 
 - Mã riêng chỉ dùng khi client cần phân biệt lỗi đó với mã chung. Không thì dùng mã mặc định.
@@ -813,7 +819,7 @@ public class BacktestQueryService {
 | Phân trang | Mỗi tài nguyên **một** endpoint danh sách có phân trang (`GET /v1/xxx?page=&size=&sort=`). Không tách `/page`, không thêm endpoint trả toàn bộ danh sách. `page` đánh số từ 0, `size` mặc định 10 (`PAGE_SIZE`), tối đa 100 (`MAX_PAGE_SIZE`). Sort mặc định `createdAt DESC` cộng tie-breaker `id`, do core cấu hình; endpoint cần khác thì dùng `@PageableDefault`. Sort theo field không tồn tại trả 400. Không đặt `spring.data.web.pageable.sort-parameter`, không bật `one-indexed-parameters` |
 | Lỗi | Dùng `GlobalExceptionHandler` của `core-starter`. Service **không** viết `@RestControllerAdvice` riêng |
 | Query | Query đơn giản: method name của Spring Data. Query phức tạp: `…RepositoryImpl` + `MongoTemplate`. Không `MongoTemplate` trong service, không lớp `…Storage` bọc repository (mục 3) |
-| Entity | Document có audit thì kế thừa `AuditableEntity` của `core-mongo`. Thời điểm luôn là `Instant` (UTC), không `LocalDateTime` |
+| Entity | Document có audit kế thừa `AuditableEntity` của `core-mongo`. Nếu `_id` nghiệp vụ phải lưu kiểu không phải ObjectId (ví dụ ID ghép dạng chuỗi), kế thừa `AuditFields` không có ID và khai báo `_id` riêng trong Entity. Thời điểm luôn là `Instant` (UTC), không `LocalDateTime` |
 | Cache | **Chỉ thêm khi có luồng đọc nóng thật sự** (bot đọc lúc chạy, API gọi dày), không cache màn hình admin. Đặt ở `QueryService` (`@Cacheable`), xoá ở `CommandService` (`@CacheEvict`). Tên cache là hằng trong `common/cache/CacheNames` của service; chỉ tên được ≥ 2 service dùng chung mới đưa vào `SharedCacheNames` của core. TTL khai báo theo tên cache trong cấu hình. Không dùng `RedisTemplate` trực tiếp để cache, không tự làm cache hai tầng |
 | Gọi service khác | `@FeignClient` đặt trong `integrations/<tên-service>/`, sau một port như mục 10. Xác thực cấu hình theo tên client trong `service-client.clients.<tên>` (`SERVICE` / `FORWARD` / `NONE`). Lỗi từ service kia đã được `ErrorDecoder` của core dịch sang exception chuẩn |
 | JSON | Không inject `ObjectMapper` hay `new ObjectMapper()` trong `modules/`. HTTP, Feign, Kafka, cache đã tự serialize; chỗ thật sự phải đổi chuỗi JSON thì inject `JsonCodec` của core (lỗi luôn ném, không trả `null`). Chỉ core và adapter trong `integrations/` được dùng `com.fasterxml.jackson.databind`; annotation Jackson trên DTO vẫn dùng bình thường |
@@ -918,6 +924,10 @@ public record StoredFile(String objectKey, String contentType, long sizeBytes) {
 
 ```java
 // integrations/s3/S3FileStorage.java — nơi duy nhất import software.amazon.awssdk
+import vn.devtool.core.common.CommonErrorCode;
+import vn.devtool.core.common.ExternalServiceException;
+import vn.devtool.core.common.NotFoundException;
+
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -939,7 +949,8 @@ public class S3FileStorage implements FileStorage {
             return new StoredFile(file.objectKey(), file.contentType(), file.sizeBytes());
         } catch (SdkException ex) {
             log.error("S3_UPLOAD_FAILED key={}", file.objectKey(), ex);
-            throw new ExternalServiceException("Upload file failed: " + file.objectKey(), ex);
+            throw new ExternalServiceException(CommonErrorCode.BAD_GATEWAY,
+                    "Upload file failed: " + file.objectKey(), ex);
         }
     }
 
@@ -949,10 +960,11 @@ public class S3FileStorage implements FileStorage {
         try {
             return s3Client.getObject(request);
         } catch (NoSuchKeyException ex) {
-            throw new NotFoundException("File", objectKey);
+            throw new NotFoundException(CommonErrorCode.NOT_FOUND, "File", objectKey);
         } catch (SdkException ex) {
             log.error("S3_DOWNLOAD_FAILED key={}", objectKey, ex);
-            throw new ExternalServiceException("Download file failed: " + objectKey, ex);
+            throw new ExternalServiceException(CommonErrorCode.BAD_GATEWAY,
+                    "Download file failed: " + objectKey, ex);
         }
     }
 

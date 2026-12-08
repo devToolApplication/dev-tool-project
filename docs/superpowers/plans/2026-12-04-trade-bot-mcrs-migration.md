@@ -18,15 +18,15 @@
 - Module hiện có:
   - `modules/secret/`: `api/TradeBotSecretController.java`, `api/TradeBotSecretUserController.java`, `application/TradeBotSecretCommandService.java`, `application/TradeBotSecretQueryService.java`, `infrastructure/persistence/TradeBotSecretEntity.java`, `TradeBotSecretRepository.java`, `TradeBotSecretStorage.java`.
   - `modules/tradingconfig/`: `api/ConfigController.java`, `api/request/ConfigCreateRequest.java`, `ConfigUpdateRequest.java`, `api/response/ConfigResponse.java`, `application/ConfigCommandService.java`, `ConfigQueryService.java`, `infrastructure/persistence/ConfigEntity.java`, `ConfigRepository.java`, `ConfigStorage.java`.
-  - `modules/marketdata/`: `domain/`, `infrastructure/persistence/` (**không có trong spec**, xem Quyết định đã chốt).
+  - `modules/marketdata/`: `domain/`, `infrastructure/persistence/` (giữ lại, xem Quyết định đã chốt).
 - `common/`: `config/ClockConfig.java`, `config/ExecutorConfig.java`, `util/Ensure.java` (bản riêng, trùng với core), `error/` (đã có), `security/Permissions.java` (đã có).
 - Import từ core hiện tại: `vn.devTool.core.base.BaseService`, `base.BaseResponse`, `base.BasePageResponse`, `base.BaseEntity`, `base.type.Status`, `base.type.BusinessErrorCode`, `exceptions.BusinessException`, `constants.UserRole`, `utils.JsonUtils`.
 - `UserRole` dùng ở `TradeBotSecretController.java` và `ConfigController.java`.
 
 ## Quyết định đã chốt (2026-12-04)
 
-- `modules/marketdata/`: **bỏ hẳn** khỏi repo (không thuộc phạm vi spec).
-- Thư viện không có trong spec (`caffeine`, `spring-boot-starter-websocket`, `archunit-junit5`): xoá khỏi pom nếu không còn import.
+- `modules/marketdata/`: **giữ lại và sửa tiếp** (quyết định 2026-12-04, thay cho quyết định "bỏ hẳn" trước đó). Spec của module là `docs/superpowers/specs/tradebot/trade-bot-mcrs/marketdata.md`, plan là `2026-12-04-tradebot-p0-marketdata.md`. Migration chỉ đổi import sang core 1.0.0 cho các file marketdata đang dùng `common.error.*` và `common.util.Ensure` (P0 Task 1 làm phần này nếu migration chạy trước).
+- Giữ `archunit-junit5` (P0 Task 1 thêm rule kiến trúc), `spring-boot-starter-websocket` (P0 Task 10 và STOMP ở P3 Task 9) và `caffeine` (`SeriesCache` ở P0 Task 9). Không xoá khỏi pom.
 - Chuyển thẳng core sang `develop-tool-core-parent:1.0.0`.
 
 ## Global Constraints

@@ -1,5 +1,7 @@
 # Tradebot P1: test case E2E
 
+> **Đã thay thế (2026-12-04).** Plan thay thế là `2026-12-04-tradebot-p0-marketdata.md` (phần marketdata, giữ code Task 1–10 đã làm), sau đó là `2026-12-04-tradebot-p1-rule-signal.md`. Plan này chỉ còn để tham khảo, không thực thi.
+
 > **Lệch với spec hiện tại (ghi chú 2026-12-04).** Plan này viết theo thiết kế r4 (đã xoá; nay là `docs/superpowers/specs/tradebot/trade-bot-mcrs/`) và core-lib `0.0.41`: handler lỗi và `ApiResponse` riêng, lỗi RFC 7807, role chữ thường `trade_bot_*`, Redis trong test E2E, endpoint `/internal/v1/candles/sync` riêng thay vì `tick`. Phần đã code cần chuyển sang core Java 1.0.0 theo `docs/standards/specs/trade-bot-mcrs-migration.md` (plan `2026-12-04-trade-bot-mcrs-migration.md`). Không làm tiếp phần chưa code theo plan này; đọc spec mới trước.
 
 

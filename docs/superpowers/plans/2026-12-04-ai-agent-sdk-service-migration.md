@@ -47,8 +47,8 @@
 ## Review Focus
 
 1. Thiếu cấu hình auth → request vẫn đi qua (fail-open, đã xác nhận). Task 1.
-2. Callback gửi tới URL tuỳ ý → SSRF, không có allowlist. Task 2.
-3. Workspace A đọc được task workspace B → phải 404. Task 2.
+2. Callback có thể gửi token Keycloak sai đích; Task 2 chỉ nhận URL HTTP từ service account đã xác minh, ràng buộc credential với `clientId`, timeout và chặn redirect. Theo quyết định người dùng, không có hostname registry/allowlist.
+3. Service account khác đọc được task → phải 404 theo `clientId` đã xác minh; không có `workspaceId`. Task 2.
 4. Client cũ gọi đường dẫn cũ sau khi đổi → gãy (page 1-based, NDJSON). Task 4.
 5. Lưu task thất bại → báo thành công giả. Task 3.
 
@@ -86,23 +86,23 @@ Expected: PASS.
 
 - [ ] **Step 6: Commit** — `git commit -m "fix(ai-agent-sdk): fail closed on missing auth config and wrong audience"`
 
-### Task 2: Callback và workspace
+### Task 2: Callback và service-account ownership
 
 **Files:**
-- Modify: `src/modules/ai-task/aiTaskCallbackService.ts` (allowlist đích callback; timeout; secret ownership)
-- Modify: `src/modules/ai-task/aiTaskService.ts`, `src/modules/ai-task/aiTaskRunRepository.ts`, `src/modules/ai-task/mongoAiTaskRunRepository.ts` (kiểm workspace khi đọc run)
-- Test: `src/modules/ai-task/aiTaskCallbackService.test.ts` (đã có, mở rộng), `src/modules/ai-task/aiTaskRunRepository.test.ts` (đã có)
+- Modify: `src/modules/ai-task/aiTaskCallbackService.ts` (HTTP-only URL validation; timeout; no redirect; secret `clientId` binding)
+- Modify: `src/modules/ai-task/aiTaskService.ts`, `src/modules/ai-task/aiTask.controller.ts`, `src/modules/ai-task/aiTaskRunRepository.ts`, `src/modules/ai-task/mongoAiTaskRunRepository.ts` (scope run bằng verified Keycloak service-account `clientId`)
+- Test: `src/modules/ai-task/aiTaskCallbackService.test.ts`, `src/modules/ai-task/aiTaskRunRepository.test.ts`, `src/modules/ai-task/aiTask.routes.test.ts`
 
 **Interfaces:**
 - Consumes: `core-client` `HttpClient`, `core-security` `AuthContext`.
-- Produces: `assertCallbackDestinationAllowed(url): void` ném `ValidationException` ngoài allowlist; `findRun(workspaceId, runId)` trả 404 khi khác workspace.
+- Produces: callback URL theo từng run chỉ dùng HTTP, không có host registry; credential Keycloak phải khớp caller `clientId`. Run owner lấy từ `request.authContext.clientId`; caller khác nhận 404.
 
-- [ ] **Step 1: Test SSRF** — `http://169.254.169.254/` và URL ngoài allowlist bị từ chối trước khi gửi.
-- [ ] **Step 2: Test workspace** — run của workspace A, request với workspace B → 404.
+- [ ] **Step 1: Test callback policy** — HTTPS/malformed/URL userinfo/fragment và thiếu secret code bị từ chối trước khi gửi; HTTP URL per-run được nhận; secret của `clientId` khác bị từ chối trước khi lấy/gửi token. Redirect không được theo; timeout 10 giây.
+- [ ] **Step 2: Test owner scope** — run của caller A, request với service account B → 404 cho detail/live, không mở stream; list không chứa run A. Dữ liệu cũ không có owner bị ẩn.
 - [ ] **Step 3: Chạy, xác nhận lỗi** — `npm test -- src/modules/ai-task` → FAIL.
 - [ ] **Step 4: Implement**
 - [ ] **Step 5: Chạy lại** — PASS.
-- [ ] **Step 6: Commit** — `git commit -m "fix(ai-agent-sdk): allowlist callback destinations and enforce workspace"`
+- [ ] **Step 6: Commit** — `git commit -m "fix(ai-agent-sdk): validate callbacks and scope runs by service account"`
 
 ### Task 3: Lưu task và lỗi lưu trữ
 

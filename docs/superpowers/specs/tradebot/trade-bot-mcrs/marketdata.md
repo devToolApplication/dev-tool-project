@@ -35,15 +35,19 @@
     "lastClosedOpenTime": "2026-12-02T14:45:00Z",
     "backfill": { "monthsTotal": 87, "monthsDone": 40, "phase": "ARCHIVE_MONTHLY | ARCHIVE_DAILY | API_TAIL",
                   "lease": { "owner": "node-1", "until": "..." }, "attempts": 0 },
-    "lastSyncAt": "...", "lastError": null   // enum ErrorCode, ví dụ "EXTERNAL_SERVICE_FAILED"
+    "lastSyncAt": "...", "lastError": null   // mã TradeBotErrorCode dạng chuỗi, ví dụ "EXTERNAL_SERVICE_FAILED"
   },
   "tags": ["top100"]
 }
 ```
 - `source = BINANCE_UM` (Binance USDT-M Futures). `_id` có dạng `<source>:<symbol>`. **[Đề xuất]**
-- Các trường `exchange.*` được lấy tự động từ `GET /fapi/v1/exchangeInfo`. Coin không còn trong exchangeInfo thì `status = NOT_LISTED`.
+- `InstrumentEntity` giữ `_id` BSON string dạng `<source>:<symbol>`, kế thừa `AuditFields` (không có ID) từ `core-mongo` và khai báo `_id` riêng. `AuditableEntity` giữ ID ObjectId cho các document dùng quy ước ID của core.
+- Các trường `exchange.*` được lấy tự động từ `GET /fapi/v1/exchangeInfo`. Khi tạo coin mới, nếu symbol vắng khỏi phản hồi thì kiểm tra kho nén để quyết định `NOT_LISTED`/`SYMBOL_NOT_FOUND` như mục 10.2.
+- Nếu symbol của coin hiện có vắng khỏi một phản hồi `exchangeInfo`, giữ nguyên `exchange` và `syncState.status`, đồng thời ghi cảnh báo. Chỉ chuyển `DELISTED` khi phản hồi có symbol với status `SETTLING`, `CLOSE` hoặc `OTHER`, hoặc `deliveryDate` đã đến; `NOT_LISTED` và `PENDING_TRADING` không tự làm coin thành `DELISTED`. Tránh hạ trạng thái vì một lần phản hồi thiếu dữ liệu.
 - Chưa có trường `session`: mọi coin giao dịch 24x7. Thêm khi hỗ trợ cổ phiếu. **[r4]**
-- `syncState.lastError` là mã `ErrorCode` (enum), không phải chuỗi tự do. Khi cần ghi chi tiết (ví dụ tên file sai checksum) thì thêm `lastErrorDetail`. **[r4]**
+- `syncState.lastError` lưu chuỗi `TradeBotErrorCode.code()` ổn định, không phải enum hay chuỗi tự do. Khi cần ghi chi tiết (ví dụ tên file sai checksum) thì thêm `lastErrorDetail`. **[r4]**
+- `instruments` kế thừa audit fields `createdAt`, `updatedAt`, `createdBy`, `updatedBy` từ `AuditFields` và có optimistic-lock `version`. Các collection nến là dữ liệu vận hành ghi dày, không dùng audit fields chung: `candles_m15` dùng `rev`/`version`, còn `candles_live` dùng `updatedAt` và bị ghi đè theo document.
+- API `InstrumentResponse` nhóm hai trường phí trong `costs: { feeBps, slippageBps }`; lưu trữ Mongo vẫn giữ `feeBps` và `slippageBps` ở cấp document.
 - `exchange.refreshedAt` là lúc sync ghi lại thông tin sàn; bản `exchangeInfo` dùng có thể đã được cache tới 6 giờ (10.5).
 - Vòng đời của `syncState.status`:
   - `NEW` → `BACKFILLING` → `READY` là luồng bình thường.
@@ -61,7 +65,7 @@
   "o": [96 số hoặc null], "h": [...], "l": [...], "c": [...], "v": [...], "qv": [...],
   "n": 44,
   "rev": 3,
-  "src": "ARCHIVE | API | WS | MIXED",
+  "src": "ARCHIVE | API | WS | IMPORT | MIXED",
   "gapsConfirmed": [37],
   "version": 12
 }
@@ -72,7 +76,7 @@
 - Vị trí `k` trong mảng là nến mở lúc `d 00:00 + k×15 phút` UTC. `null` nghĩa là chưa có hoặc bị thiếu.
 - `n` là số nến đã có trong ngày.
 - `qv` là quote volume (USDT), dùng để lọc thanh khoản về sau.
-- `src` cho biết dữ liệu của ngày đến từ nguồn nào (`ARCHIVE`, `API`, `WS` hoặc `MIXED`).
+- `src` cho biết dữ liệu của ngày đến từ nguồn nào (`ARCHIVE`, `API`, `WS`, `IMPORT` hoặc `MIXED`). `IMPORT` là ngày chỉ có nến nạp bằng `import-csv` (10.2); ngày có nến từ từ hai nguồn trở lên thì là `MIXED`. **[Đã chốt 2026-12-04]**
 - `gapsConfirmed` là các vị trí đã thử tải bù từ cả hai nguồn mà vẫn không có dữ liệu, thường do Binance bảo trì. Validator coi đây là thiếu đã biết và không tải bù lại nữa.
 - Ghi theo kiểu **đọc – sửa – ghi cả document, có optimistic locking** (trường `version`): đọc bucket ngày, gộp nến mới theo vị trí, tính lại `n`, `rev`, `src`, `gapsConfirmed`, rồi ghi khi `version` còn khớp; xung đột thì đọc lại và thử tối đa 3 lần. Lý do không dùng `$set {"o.k":…}`: tính `rev` (chỉ tăng khi giá trị đổi) và chặn ghi đè ngày lấy từ kho file (10.8) đều cần biết dữ liệu cũ. Ghi lặp cùng nến thì không ghi DB. **[r4]**
 - **Ghi lặp lại không tạo dữ liệu trùng.** Đây là lý do không dùng time-series collection: loại collection đó không có unique index.
@@ -105,12 +109,23 @@ Server tradebot phải truy cập được `fapi.binance.com`, `fstream.binance.
   - Tradebot tra `exchangeInfo` để điền `exchange.*`.
   - Nếu symbol không có trong exchangeInfo (coin đã bị gỡ), tradebot tìm trong danh sách file của kho nén. Có file thì nhận với `status = NOT_LISTED`, `historyStart` là tháng đầu tiên có file. Không có file thì trả lỗi `SYMBOL_NOT_FOUND`.
   - Phí mặc định: `feeBps = 5`, `slippageBps = 2`.
+  - Response có `data.costs.feeBps` và `data.costs.slippageBps`.
+  - **[Đã chốt 2026-12-05]** `source`, `symbol` và `active` đều bắt buộc, `active` không có giá trị mặc định. `symbol` chỉ có dấu cách coi như thiếu. Thiếu hoặc sai trả 400 `COMMON_400`, `data.errors[].field` là tên trường. Thành công trả 201.
+- Sau khi chuẩn hoá chữ hoa và bỏ khoảng trắng ở hai đầu, `symbol` phải khớp `[A-Z0-9_]{1,20}` để không phá `_id` hoặc ID bucket nến.
 - `PATCH /v1/admin/instruments/{id}` với body `{ "active": true|false, "feeBps"?, "slippageBps"?, "tags"? }`
-  - Chuyển `false` sang `true`: nếu chưa tải lịch sử thì `syncState.status = NEW`.
+  - Body phải có ít nhất một trường được hỗ trợ. `feeBps` và `slippageBps` nằm trong `0..1000`; mỗi tag không rỗng và dài tối đa 64 ký tự. Giá trị sai trả 400 `COMMON_400` với `data.errors[].field` là tên trường.
+  - Chuyển `false` sang `true`: đặt `syncState.status = NEW` nếu status hiện tại không phải `READY` hoặc `BACKFILLING`; giữ nguyên trạng thái và tiến độ của hai trạng thái này.
   - Chuyển `true` sang `false`: dừng tải, giữ dữ liệu.
-- `POST /v1/admin/instruments/{id}/resync?from=2024-01-01`: tải lại từ ngày chỉ định, ghi đè mà không tạo dữ liệu trùng.
-- `POST /v1/admin/candles/import-csv`: nạp file CSV `time,open,high,low,close,volume` cho môi trường phát triển (xem 10.4).
-- `GET /v1/instruments?source=&active=&status=&tag=`: danh sách coin kèm `syncState`, để xem tiến độ tải lịch sử. Role `TRADE_BOT_AI` đọc được.
+  - **[Đã chốt 2026-12-05]** Thành công trả 200 kèm coin đã cập nhật.
+- `POST /v1/admin/instruments/{id}/resync?from=2024-01-01`: tải lại từ ngày chỉ định, ghi đè mà không tạo dữ liệu trùng. Ngoại lệ của mục này: chỉ cần role `TRADE_BOT_OPERATOR`, theo bảng quyền ở security.md. Ghi audit với action `INSTRUMENT_RESYNC` **[Đã chốt 2026-12-05]**.
+  - **[Đã chốt 2026-12-05]** `from` bắt buộc, dạng `yyyy-MM-dd`. Thiếu, sai định dạng hoặc ngày ở tương lai trả 400 `COMMON_400`, `field = "from"`.
+  - Coin `active = false` hoặc đang `BACKFILLING` trả 409 và không enqueue (tránh treo vì runner chỉ quét coin active, và tránh đặt lại tiến độ đang chạy). Coin `READY`, `ERROR`, `NEW` được nhận, trả 202 và chạy nền. `from` sớm hơn `historyStart` thì cắt về `historyStart`.
+- `POST /v1/admin/candles/import-csv`: nạp file CSV `time,open,high,low,close,volume` cho môi trường phát triển (xem 10.4). Query `force` tùy chọn, mặc định `false`.
+  - Cột `time` là **epoch milliseconds UTC** (cùng quy ước `open_time` của Binance klines) **[Đã chốt 2026-12-04]**. Cũng chấp nhận ISO-8601 UTC có hậu tố `Z`. Giá trị phải là mốc 15 phút; sai mốc, trùng slot trong cùng file hoặc `high < max(open, close)` thì dòng đó lỗi.
+  - Dòng lỗi trả 400 `CSV_INVALID`, `data.errors[].field = "row[N]"` với N đánh số từ 1 tính cả dòng tiêu đề nếu có; không ghi dòng nào của file.
+  - **[Đã chốt 2026-12-05]** Thiếu part `file` trả 400 `COMMON_400`, `field = "file"`. File rỗng trả 400 `CSV_INVALID`, `field = "file"`. Nội dung không phải CSV trả 400 `CSV_INVALID`, `field = "row[1]"`. Kết quả không phụ thuộc `Content-Type` client khai. Không trường hợp nào ghi dữ liệu. Thành công trả 200.
+  - **[Đã chốt 2026-12-06]** Instrument phải tồn tại; nếu không trả 404 `INSTRUMENT_NOT_FOUND` trước khi parse hoặc ghi CSV. Mặc định (`force` thiếu hoặc `false`) chỉ lấp các slot đang trống, giữ nguyên mọi nến đã có, kể cả dữ liệu `ARCHIVE`. Chỉ `force=true` mới ghi đè slot đã có. Import thành công ghi audit `CANDLE_IMPORT_CSV` với actor, instrument, `force`, số nến parse được và số bản ghi insert/change; không ghi nội dung CSV vào audit.
+- `GET /v1/instruments?source=&active=&status=&tag=`: danh sách coin kèm `syncState`, để xem tiến độ tải lịch sử. Role `TRADE_BOT_AI` đọc được. **[Đã chốt 2026-12-05]** Trang bắt đầu từ 0. Tham số sai định dạng (`status`, `active`, `source`) trả 400 `COMMON_400`, `field` là tên tham số.
 
 ### 10.3 API sync: `POST /trade-bot-mcrs/v1/internal/candles/sync` (role `TRADE_BOT_SERVICE` hoặc `TRADE_BOT_ADMIN`)
 Job service **không gọi trực tiếp** API này mà gọi `tick` (mục 11.0). API này giữ lại để gọi tay và để test.
@@ -120,6 +135,7 @@ Request:
 { "source": "BINANCE_UM", "instruments": null }
 ```
 - `instruments` (tuỳ chọn): danh sách id đầy đủ, ví dụ `["BINANCE_UM:BTCUSDT"]` (cùng dạng với `results[].instrument`), mọi id phải cùng `source`. Bỏ trống thì lấy **tất cả coin `active` của nguồn đó**. **[r4]**
+  - **[Đã chốt 2026-12-05]** Bỏ trống hoặc `null` mới là "tất cả"; danh sách rỗng `[]` trả 400 `COMMON_400`, `field = "instruments"` (tránh sync nhầm cả hệ thống). Có ID không tồn tại thì từ chối cả request với 404 `INSTRUMENT_NOT_FOUND`, không trả kết quả một phần. `source` không hỗ trợ trả 400, `field = "source"`. ID khác `source` của request vẫn là 400 `INSTRUMENT_SOURCE_MISMATCH`.
 - ~~`shard`~~: bỏ ở r2. 100 coin chạy một request là đủ. Khi cần chia nhỏ thì tạo nhiều job config với `instruments` khác nhau.
 
 Response (200):
@@ -134,8 +150,10 @@ Các trạng thái có thể trả về: `OK`, `BACKFILL_STARTED`, `BACKFILLING`
 
 `error` của từng coin là tên mã trong `TradeBotErrorCode`: `EXTERNAL_RATE_LIMITED` (429 hoặc tự giới hạn weight), `EXTERNAL_IP_BANNED` (418), `EXTERNAL_SERVICE_FAILED` (lỗi mạng/5xx sau khi thử lại), `SYNC_TIMEOUT` (hết 60 giây), `BACKFILL_FAILED` (coin đang `ERROR` vì tải lịch sử lỗi, không tính vào ngưỡng 20%), `INTERNAL_ERROR`.
 
+**[Đã chốt 2026-12-05]** Lỗi của từng coin trong lúc sync (429, 418, `EXTERNAL_SERVICE_FAILED`, `SYNC_TIMEOUT`) được ghi vào `syncState.lastError` (cùng giá trị `error` trong `results[]`) và `lastSyncAt`; lần sync thành công kế tiếp đặt `lastError = null`. Coin `ERROR` do backfill vẫn giữ `BACKFILL_FAILED`.
+
 **Mã HTTP [r2]** (job-service coi mọi 2xx là thành công và không đọc body, nên lỗi nghiêm trọng phải lộ ra ở mã HTTP):
-- **503 `TRADE_BOT_DEPENDENCY_UNAVAILABLE`** (envelope lỗi của core; ném `ExternalServiceException` với mã riêng có `status() = 503`, ghi lý do trong enum vì khác mặc định 502). Kết quả từng coin không nằm trong body lỗi mà ghi log và metric, vì job-service không đọc body. Trả 503 khi: Binance trả 418 hoặc 429; **hơn 20%** số coin `READY` sync lỗi (ngưỡng cấu hình `tradebot.sync.max-fail-ratio = 0.2`; mẫu số là số coin `READY` đã thử sync); hoặc không ghi được Mongo.
+- Lỗi từng coin lưu ở `syncState.lastError` và `results[].error` bằng mã tương ứng, ví dụ `EXTERNAL_RATE_LIMITED`. Riêng request sync trả **503 `TRADE_BOT_DEPENDENCY_UNAVAILABLE`** (envelope lỗi của core; ném `ExternalServiceException` với mã riêng có `status() = 503`, khác mặc định 502) khi: Binance trả 418 hoặc 429; **hơn 20%** số coin `READY` sync lỗi (ngưỡng cấu hình `trade-bot.sync.max-fail-ratio = 0.2`; mẫu số là số coin `READY` đã thử sync); hoặc không ghi được Mongo. Kết quả từng coin không nằm trong body lỗi mà ghi log và metric, vì job-service không đọc body.
 - **200** trong mọi trường hợp còn lại, kể cả có vài coin lỗi lẻ. Lỗi lẻ nằm trong `results` và được đếm vào metric `tradebot_instrument_sync_error{instrument}`.
 
 ### 10.4 Port tới sàn **[r4]**
@@ -149,7 +167,7 @@ public interface MarketDataProvider {
 ```
 - Port trả cả nến đang chạy; service lọc theo `serverTime` (10.7 bước 2). Như vậy chỉ gọi `/fapi/v1/time` một lần cho cả request, không phải mỗi coin một lần.
 - Lỗi của sàn được dịch thành `ExternalServiceException` với `EXTERNAL_RATE_LIMITED`, `EXTERNAL_IP_BANNED` hoặc `EXTERNAL_SERVICE_FAILED`.
-- Cài đặt REST: `integrations/binance/BinanceKlineProvider` (P1). Kho file nén: `BinanceArchiveProvider` (P2). Nạp CSV cho môi trường phát triển (`POST /v1/admin/candles/import-csv`) đọc file rồi ghi thẳng qua `CandleCommandService`, không cần cài đặt port (P2). Muốn thêm sàn khác hoặc cổ phiếu thì thêm một adapter mới cho port này.
+- Cài đặt REST: `integrations/binance/BinanceKlineProvider` (P1). Kho file nén: `BinanceArchiveProvider` (P2). Nạp CSV cho môi trường phát triển (`POST /v1/admin/candles/import-csv`) đọc file rồi ghi qua `CandleCommandService` với chế độ chỉ lấp slot trống mặc định hoặc ghi đè khi `force=true`, không cần cài đặt port (P2). Muốn thêm sàn khác hoặc cổ phiếu thì thêm một adapter mới cho port này.
 
 ### 10.5 Làm mới exchangeInfo
 - Mỗi lần gọi sync, nếu `exchangeInfo` đã cũ hơn 6 giờ thì tải lại (weight 1) và cache trong bộ nhớ. **[Đề xuất]**
@@ -169,11 +187,12 @@ Xong ba pha thì `status = READY` và cập nhật `lastClosedOpenTime`.
 
 - **Đọc CSV:** chấp nhận file có dòng tiêu đề lẫn không có. Thứ tự cột: `open_time, open, high, low, close, volume, close_time, quote_volume, count, taker_buy_volume, taker_buy_quote_volume, ignore`. Nếu `open_time > 10^15` thì coi là micro giây và chia 1000. **[Đề xuất]**
 - **Kiểm tra từng dòng:** `open_time` chia hết cho 15 phút; high ≥ max(open, close); low ≤ min(open, close); giá > 0. Dòng sai thì bỏ, ghi log, và đánh dấu ngày đó để tải lại qua API.
+- **Kỹ thuật thử nghiệm [Đã chốt 2026-12-05]:** bộ test E2E được phép đặt `syncState.historyStart` trực tiếp trong database E2E riêng để giới hạn backfill (MD-034, khoảng 30 ngày). Đây là bước dựng fixture, không phải API và không đổi hành vi production.
 - **Số tải song song:** tối đa 4 file cùng lúc trên toàn hệ thống, tối đa 2 coin tải lịch sử cùng lúc. **[Đề xuất]**
 - **Lỗi:** pha tải lịch sử lỗi liên tiếp 5 lần thì `status = ERROR` kèm `lastError`. Admin gọi `resync` để thử lại.
 
 ### 10.7 Tải tiếp khi job gọi (coin `READY`)
-Chạy song song theo từng coin trên executor có giới hạn `candleSyncExecutor` (16 thread, hàng đợi 500; quy tắc 8.8 cấm chạy không giới hạn), dùng chung bộ giới hạn weight ở 10.9: **[r4]**
+Chạy song song theo từng coin trên executor có giới hạn `candleSyncExecutor` (mặc định 16 thread, hàng đợi 500; cấu hình qua `trade-bot.sync.executor.threads` và `trade-bot.sync.executor.queue`; quy tắc 8.8 cấm chạy không giới hạn), dùng chung bộ giới hạn weight ở 10.9: **[r4]**
 1. Gọi `/fapi/v1/klines?symbol=…&interval=15m&startTime=<lastClosedOpenTime + 15m>&limit=<n>`, với `n = min(1000, số nến từ startTime tới serverTime + 1)`. Bình thường `n` là 1–3, nên `limit < 100` và tốn **weight 1**; nếu luôn dùng `limit=1000` thì tốn weight 5 (10.9). Sau thời gian dừng lâu thì lấy nhiều trang 1000 nến, tối đa `max-pages-per-instrument` trang (mặc định 10 ≈ 10 ngày); trang không đầy hoặc có nến đang chạy là trang cuối. **[r4]**
 2. **Chỉ nhận nến đã đóng:** bỏ mọi nến có `closeTime >= serverTime`. `serverTime` lấy từ `/fapi/v1/time` một lần cho mỗi request sync.
 3. Ghi bằng upsert theo vị trí, cập nhật `n` và `rev` theo quy tắc idempotent ở 7.2, đặt `src`.
@@ -221,7 +240,7 @@ Backtest **từ chối chạy** nếu dữ liệu có lỗi nghiêm trọng, và
 Cấu hình job config:
 - `auth: { type: "SECRET_REF", secretCode: "<secret Keycloak client-credentials của job-service>" }`.
 - `target.timeoutMs: 90000`, `injectJobContext: true`.
-- `retry: { maxAttempts: 3, backoff: EXPONENTIAL, initialDelayMs: 5000, retryOnStatus: [503] }`.
+- `retry: { maxAttempts: 3, backoff: EXPONENTIAL, initialDelayMs: 5000, retryOnStatusCodes: [503] }`.
 
 Lý do gộp: job-service quét lịch mỗi `JOB_SCHEDULER_PROCESS_EVERY` (30 giây), nên không đảm bảo được hai job lệch nhau 5 và 15 giây chạy đúng thứ tự. Gộp vào một request thì sync luôn xong trước scan. Job có thể chạy trễ tới ~30 giây sau mốc; điều này chấp nhận được vì vẫn nằm trong cùng nến M15.
 
@@ -236,7 +255,7 @@ Websocket thường đã ghi nến đóng trong khoảng 1 giây sau mốc, nên
 **Mục đích:** có nến M15 đang chạy để xem, và để dành cho job đặt lệnh sau này; đồng thời có nến đã đóng trong DB gần như ngay khi đóng. **Rule engine, quét tín hiệu, theo dõi kết quả tín hiệu và backtest không đọc nến đang chạy**, chỉ đọc `candles_m15`.
 
 **Kết nối**
-- Tradebot giữ kết nối tới `wss://fstream.binance.com/stream` và đăng ký stream `<symbol lowercase>@kline_15m` cho mọi coin `active` có `syncState.status ∈ {READY, BACKFILLING}`. Nhiều coin dùng chung một kết nối; vượt giới hạn stream mỗi kết nối của Binance thì tách thành nhiều kết nối. Giới hạn này đặt trong cấu hình, kiểm lại theo tài liệu Binance khi code.
+- Tradebot giữ kết nối tới `wss://fstream.binance.com/market/stream` và gửi lệnh JSON `SUBSCRIBE` cho stream `<symbol lowercase>@kline_15m` của mọi coin `active` có `syncState.status ∈ {READY, BACKFILLING}`. Dùng routed Market endpoint và combined payload; URL lấy nguyên từ cấu hình, không rewrite đường dẫn trong code. Nhiều coin dùng chung một kết nối; vượt giới hạn stream mỗi kết nối của Binance thì tách thành nhiều kết nối. Giới hạn này đặt trong cấu hình. [Binance Connect](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect), [Live Subscribe](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Live-Subscribing-Unsubscribing-to-streams).
 - Bật `active` thì gửi `SUBSCRIBE`, tắt `active` hoặc coin chuyển `DELISTED` thì gửi `UNSUBSCRIBE`, không cần khởi động lại. Các lệnh subscribe được gộp và giãn ra để không vượt giới hạn số message gửi lên.
 - **Tự nối lại** khi rớt kết nối, chờ tăng dần (1 s, 2 s, 4 s… tối đa 60 s). Binance ngắt mọi kết nối sau 24 giờ, nên tradebot **chủ động mở kết nối mới trước mốc 24 giờ** rồi mới đóng kết nối cũ, để không bị hụt. Trả lời ping của server đúng hạn.
 - Chỉ **một tiến trình** giữ websocket, dùng khoá lease trong Mongo (collection `locks`, `_id: "binance-ws"`). Hiện chỉ có một instance; khoá này để an toàn khi sau này chạy nhiều instance.
@@ -259,8 +278,9 @@ Websocket thường đã ghi nến đóng trong khoảng 1 giây sau mốc, nên
 - Coin bị tắt `active` thì xoá document của nó khỏi `candles_live`.
 
 **API**
-- `GET /v1/instruments/{id}/live` (role `TRADE_BOT_AI`, `TRADE_BOT_ADMIN`): trả nến đang chạy kèm `stale: true` nếu `updatedAt` cũ hơn `staleAfter` (mặc định 15 giây).
-- `GET /v1/instruments/live?ids=…`: lấy nhiều coin cùng lúc.
+- `GET /v1/instruments/{id}/live` (role `TRADE_BOT_VIEWER` hoặc `TRADE_BOT_AI`; OPERATOR và ADMIN đọc được vì gồm VIEWER) **[Đã chốt 2026-12-04]**: trả nến đang chạy kèm `stale: true` nếu `updatedAt` cũ hơn `staleAfter` (mặc định 15 giây).
+- `GET /v1/instruments/live?ids=…` (cùng quyền với endpoint trên): lấy nhiều coin cùng lúc. `ids` là danh sách ID phân cách bằng dấu phẩy, mỗi ID có thể URL-encode dấu `:`. **[Đề xuất]**
+  - **[Đã chốt 2026-12-05]** `ids` rỗng hoặc thiếu trả 400 `COMMON_400`, `field = "ids"`. Có ID không tồn tại thì từ chối cả request với 404 `INSTRUMENT_NOT_FOUND`, giống API sync. Coin tồn tại nhưng chưa có `candles_live` thì vẫn có mặt trong kết quả với `stale = true` và không có giá.
 
 **Theo dõi**
 - Metrics: số kết nối đang mở, số stream, số lần nối lại, độ trễ `now − eventTime`, số coin `stale`.

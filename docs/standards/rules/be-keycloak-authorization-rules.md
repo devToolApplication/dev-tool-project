@@ -235,7 +235,8 @@ class SecurityArchitectureTest {
 | `/swagger-ui/**`, `/v3/api-docs/**` | Lập trình viên | Chỉ public ở môi trường dev. Môi trường khác tắt hoặc yêu cầu token |
 
 Cấm:
-- Đưa `/v1/internal/**` hoặc `/actuator/**` vào `PUBLIC_ROUTES`.
+- Khai báo public route ngoài `/v1/public/**`. Mọi pattern trong `PUBLIC_ROUTES` phải bắt đầu bằng literal `/v1/public/`; core từ chối khởi động với pattern ngoài tiền tố này, kể cả `/v1/internal/**`, `/v1/*/tick`, `/actuator/**` và `/**`.
+- Dùng segment `.`/`..`, dấu gạch chéo ngược, `%` hoặc `;` trong pattern public route.
 - Endpoint không có version (`/configs`), hoặc đặt endpoint admin ngoài `/v1/admin/**`.
 
 ---
@@ -508,7 +509,7 @@ Các điểm dưới đây cần có trong `core-starter` (Java) và `core-secur
 
 **Cấu hình**
 - [ ] Có `OAUTH2_ISSUER_URI`, `OAUTH2_AUDIENCE`; CORS liệt kê domain cụ thể
-- [ ] `PUBLIC_ROUTES` không chứa `/actuator/**`, `/v1/internal/**`
+- [ ] Mọi pattern `PUBLIC_ROUTES` bắt đầu bằng `/v1/public/`; không dùng segment `.`/`..`, dấu gạch chéo ngược, `%` hoặc `;`
 
 **Test**
 - [ ] Mỗi endpoint có test 401 / 403 / 2xx

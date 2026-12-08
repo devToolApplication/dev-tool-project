@@ -34,6 +34,9 @@ export interface Auditable {          // dùng trong code, camelCase
   updatedBy: string;
 }
 
+// Entity có _id nghiệp vụ (ví dụ ID ghép dạng chuỗi) dùng audit fields
+// độc lập và khai báo _id riêng; không phụ thuộc ObjectId của AuditableEntity.
+
 export const AUDIT_FIELD_NAMES = {    // tên field trong Mongo, giống Java
   createdAt: 'created_at',
   updatedAt: 'updated_at',

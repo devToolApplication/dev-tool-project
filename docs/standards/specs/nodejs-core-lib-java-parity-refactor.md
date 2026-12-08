@@ -189,7 +189,7 @@ flowchart TD
 Thứ tự đăng ký PHẢI do starter quản lý. Trace/log chạy trước body parser, nên JSON sai vẫn có trace. CORS preflight hợp lệ kết thúc sớm.
 
 - **Public route chỉ đến từ cấu hình** `PUBLIC_ROUTES` (mặc định `/v1/public/**`), giống Java. `AuthenticationFilter` dùng `PublicRouteMatcher` để quyết định bỏ qua xác thực; code service không tự mở route.
-- `PUBLIC_ROUTES` **không** được chứa `/v1/internal/**`, `/actuator/**`. Starter từ chối khởi động nếu cấu hình có các mẫu đó.
+- Mọi pattern trong `PUBLIC_ROUTES` phải bắt đầu bằng literal `/v1/public/`, không có segment `.`/`..`, dấu gạch chéo ngược, `%` hoặc `;`. Starter từ chối khởi động với mọi pattern ngoài tiền tố này, gồm `/v1/internal/**`, `/v1/*/tick`, `/actuator/**` và `/**`.
 - Route không khớp: chưa xác thực trả 401 trước, đã xác thực trả 404 (giống Spring Security `anyRequest().authenticated()`).
 
 `GlobalExceptionHandler` đăng ký cuối, sau `NotFoundHandler`. Không đăng ký route sau `start()`. Không có error middleware thứ hai trong service.
@@ -513,6 +513,7 @@ Bảng đầy đủ (mặc định, ConfigMap hay Secret, property Java tương 
 ### 11.2. Mongo audit (giống `AuditableEntity` Java)
 
 - Tên field trong Mongo: `created_at`, `updated_at`, `created_by`, `updated_by` (giống Java). Model trong code dùng camelCase; mapping tại persistence.
+- `AuditFields` không bao gồm ID. Document có `_id` nghiệp vụ không phải ObjectId dùng các field audit này và tự khai báo `_id`; `AuditableEntity` chỉ dùng khi document theo quy ước ID của core. Cách này tương ứng với `AuditFields` và `AuditableEntity extends AuditFields` ở Java.
 - Thời điểm lưu BSON Date (UTC). `created_*` không đổi khi update. Job nền không có người dùng ghi `service-account-<APP_NAME>`, giống `AuditorAware` của Java (Spec Java 4.4).
 - Field nghiệp vụ khác dùng camelCase (giống Spring Data mặc định). Collection đã do service Java tạo thì theo đúng tên field đang có.
 
@@ -951,7 +952,7 @@ export interface Application {
 export function createApplication(config: CoreProperties): Application;
 ```
 
-- `router` mount dưới `CONTEXT_PATH`, đã qua xác thực. Route anonymous chỉ được bỏ qua xác thực khi khớp `PUBLIC_ROUTES`; `start()` từ chối khởi động nếu có route anonymous không khớp, hoặc `PUBLIC_ROUTES` chứa `/v1/internal/**`, `/actuator/**`.
+- `router` mount dưới `CONTEXT_PATH`, đã qua xác thực. Route anonymous chỉ được bỏ qua xác thực khi khớp `PUBLIC_ROUTES`; mọi pattern trong `PUBLIC_ROUTES` phải bắt đầu bằng literal `/v1/public/`, không có segment `.`/`..`, dấu gạch chéo ngược, `%` hoặc `;`. `start()` từ chối khởi động nếu có route anonymous không khớp hoặc có pattern ngoài tiền tố này.
 - `createApplication` không listen, không mở kết nối ngoài. `start()` finalize middleware, chạy readiness bắt buộc, listen cổng http (`SERVER_PORT`, mặc định 8080) và management (`MANAGEMENT_PORT`, mặc định 8081).
 - `ManagementServer` (cổng 8081, không ra Ingress): `/actuator/health/liveness`, `/actuator/health/readiness` (chỉ trả `{"status":"UP"|"DOWN"}`), `/actuator/prometheus` (`prom-client`). Đường dẫn giống Java để dùng chung mẫu Deployment của Rule Deploy 5.6.
 - OpenAPI `/v3/api-docs`, `/swagger-ui` trên cổng http, chỉ khi `SWAGGER_ENABLED=true`.
@@ -1373,11 +1374,11 @@ Dùng `node:test`, `node:assert/strict`, `tsx`, fixture hoặc fake port. Test H
 | Vấn đề | Trạng thái |
 |---|---|
 | Envelope, `PageResponse`, mã lỗi chung, NON_NULL, thứ tự claim | **Đã chốt** theo Spec Java; chỉ cần fixture để kiểm tra |
-| 201/202, mã cho 413/415/429/503/504, đường dẫn `/v1/internal/**` của `ai-agent-sdk-service`, truy cập DB `ai-agent-mcrs`, bỏ ECB | Còn mở, xem mục 14 |
+| 201/202; mã 413/415/429/503/504; đường dẫn `/v1/internal/ai/tasks/**`; truy cập DB `ai-agent-mcrs`; bỏ ECB | Đã chốt theo README và spec service: API mới trả 200, legacy giữ 202; 413/415 dùng `COMMON_400` với HTTP status gốc; 429/503/504 dùng mã riêng service; DB qua API internal; bỏ ECB cùng đợt Java. Endpoint Java đọc secret còn cần bổ sung trước tích hợp end-to-end |
 | Package names/scope, package access | Scope `@devtoolapplication`; cần kiểm tra quyền GitHub Packages |
 | API bootstrap/logger/client chính xác | Chữ ký minh họa; cần implement và test trước publish |
 | Elasticsearch transport, timeout/pool/default cụ thể | Chọn theo deployment và load test; không hardcode hạ tầng |
-| Task durability, multi-replica event stream, callback ownership | Service chịu trách nhiệm, không chuyển sang core vô điều kiện |
+| Task durability, multi-replica event stream, callback ownership | SDK giữ một replica với Mongo persistence/recovery và bounded in-process queue; scale-out cần task lease và event replay liên replica. Callback policy cụ thể ở SDK migration spec: HTTP-only/no registry theo quyết định người dùng |
 
 **Kết luận:** Core Node.js là monorepo nhiều package, chung tên module và hợp đồng với Java, nhưng runtime dùng cách tự nhiên của Node.js. Mọi HTTP service dùng starter, công nghệ bổ sung cài theo nhu cầu. Chỉ coi kiến trúc 1.0.0 sẵn sàng khi contract Java/Node đã chốt, CI và consumer test pass, các package đã publish đủ và migration không phá client hiện hữu.
 

@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quy Chuẩn Kỹ Thuật Backend - Toàn Bộ Dự Án</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #101623;
+      --surface-card: #172033;
+      --surface-elevated: #1f2b45;
+      --border: #23324d;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-glow: rgba(59, 130, 246, 0.15);
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.1);
+      --warning: #f59e0b;
+      --warning-bg: rgba(245, 158, 11, 0.1);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.1);
+      --code-bg: #060911;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      font-size: 15px;
+      padding-bottom: 80px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+    header {
+      background: linear-gradient(180deg, #152238 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 44px 0 28px 0;
+      margin-bottom: 28px;
+    }
+    .badge-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 4px 10px;
+      border-radius: 9999px; font-size: 12px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .badge-primary { background: var(--accent-glow); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-success { background: var(--success-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-warning { background: var(--warning-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-danger { background: var(--danger-bg); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; color: #ffffff; }
+    .header-desc { color: var(--text-muted); font-size: 15px; max-width: 880px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px; margin-top: 24px;
+    }
+    .stat-card {
+      background: var(--surface-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px 20px; display: flex; flex-direction: column;
+    }
+    .stat-val { font-size: 24px; font-weight: 700; color: #60a5fa; font-family: var(--font-mono); }
+    .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .nav-tabs {
+      display: flex; gap: 8px; border-bottom: 1px solid var(--border);
+      margin-bottom: 28px; overflow-x: auto; padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: transparent; border: 1px solid transparent; color: var(--text-muted);
+      padding: 12px 18px; font-size: 14px; font-weight: 600;
+      border-radius: var(--radius-md) var(--radius-md) 0 0; cursor: pointer;
+      white-space: nowrap; transition: all 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+    .tab-btn.active {
+      color: #60a5fa; background: var(--surface-card);
+      border-color: var(--border) var(--border) transparent var(--border);
+      border-bottom: 2px solid #3b82f6;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.2s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .section-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 26px; margin-bottom: 24px;
+    }
+    .section-title {
+      font-size: 19px; font-weight: 700; margin-bottom: 16px; color: #ffffff;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-title::before {
+      content: ""; display: inline-block; width: 4px; height: 18px;
+      background: #3b82f6; border-radius: 2px;
+    }
+    .data-table-wrapper {
+      overflow-x: auto; border: 1px solid var(--border);
+      border-radius: var(--radius-md); margin: 16px 0;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+    th {
+      background: var(--surface-card); color: #93c5fd; font-weight: 600;
+      padding: 12px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td {
+      padding: 12px 14px; border-bottom: 1px solid rgba(35, 50, 77, 0.5); vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    pre {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px 16px; font-family: var(--font-mono);
+      font-size: 13px; color: #e5e7eb; overflow-x: auto; margin: 12px 0; line-height: 1.5;
+    }
+    code {
+      font-family: var(--font-mono); background: rgba(59, 130, 246, 0.1);
+      color: #93c5fd; padding: 2px 6px; border-radius: 4px; font-size: 0.9em;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+    .do-dont-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0; }
+    @media (max-width: 860px) { .do-dont-grid { grid-template-columns: 1fr; } }
+    .do-card {
+      background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: var(--radius-md); padding: 18px;
+    }
+    .dont-card {
+      background: rgba(239, 68, 68, 0.04); border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: var(--radius-md); padding: 18px;
+    }
+    .do-title { color: #34d399; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+    .dont-title { color: #f87171; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+    .rule-list { list-style: none; padding: 0; }
+    .rule-list li {
+      margin-bottom: 8px; font-size: 13.5px; padding-left: 18px; position: relative;
+    }
+    .do-card .rule-list li::before { content: "✓"; color: #10b981; font-weight: bold; position: absolute; left: 0; }
+    .dont-card .rule-list li::before { content: "✗"; color: #ef4444; font-weight: bold; position: absolute; left: 0; }
+    .callout-warning {
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.12) 0%, rgba(245, 158, 11, 0.08) 100%);
+      border-left: 4px solid #ef4444; border-radius: var(--radius-sm); padding: 14px 18px; margin: 18px 0;
+    }
+    .callout-title { font-weight: 700; color: #fca5a5; margin-bottom: 4px; font-size: 14.5px; }
+    .checklist-item {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+      background: var(--surface-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); margin-bottom: 10px;
+    }
+    .checklist-check { min-width: 18px; height: 18px; margin-top: 2px; accent-color: #3b82f6; cursor: pointer; }
+    .checklist-content h4 { font-size: 14px; font-weight: 600; color: #f3f4f6; }
+    .checklist-content p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <div class="badge-bar">
+        <span class="badge badge-primary">Quy Chuẩn Kỹ Thuật</span>
+        <span class="badge badge-success">Workspace D:\Code</span>
+        <span class="badge badge-warning">Microservices & Multi-Stack</span>
+      </div>
+      <h1>Tổng Hợp Quy Chuẩn Phát Triển Backend (BE)</h1>
+      <p class="header-desc">
+        Tài liệu chuẩn hóa kiến trúc thư mục, quy tắc phân lớp, giao thức liên lạc, xử lý lỗi, logging và tiêu chí nghiệm thu (Gate) trên toàn bộ các dịch vụ Backend trong dự án.
+      </p>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-val">8 Services</span>
+          <span class="stat-label">Dịch vụ phân tán (Java, Node, Python)</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">2 Shared Libs</span>
+          <span class="stat-label">Core framework cho Java & Node.js</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">100% TDD</span>
+          <span class="stat-label">Quy định bắt buộc Unit Test + Gate</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-val">0 Fallback</span>
+          <span class="stat-label">Tuyệt đối không nuốt lỗi / fake mock</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <nav class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('catalog')">1. Bản Đồ Dịch Vụ</button>
+      <button class="tab-btn" onclick="switchTab('java-spring')">2. Chuẩn Java / Spring Boot</button>
+      <button class="tab-btn" onclick="switchTab('nodejs-ts')">3. Chuẩn Node.js / TypeScript</button>
+      <button class="tab-btn" onclick="switchTab('python-fastapi')">4. Chuẩn Python / FastAPI</button>
+      <button class="tab-btn" onclick="switchTab('cross-cutting')">5. Chuẩn API & Dữ Liệu</button>
+      <button class="tab-btn" onclick="switchTab('gates')">6. Checklist Nghiệm Thu (Gates)</button>
+    </nav>
+
+    <!-- TAB 1: Bản Đồ Dịch Vụ -->
+    <div id="tab-catalog" class="tab-content active">
+      <div class="section-card">
+        <h2 class="section-title">Danh Mục Dịch Vụ Backend & Phân Bổ Công Nghệ</h2>
+        <p style="color: var(--text-muted); margin-bottom: 14px;">
+          Hệ sinh thái Backend phân chia rõ ranh giới theo chức năng nghiệp vụ, công nghệ tương ứng và thư viện dùng chung.
+        </p>
+        <div class="data-table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Service / Thư viện</th>
+                <th>Thư mục</th>
+                <th>Công nghệ & Phiên bản</th>
+                <th>Port mặc định</th>
+                <th>Trách nhiệm chính</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>ai-agent-mcrs</strong></td>
+                <td><code>services/ai-agent-mcrs</code></td>
+                <td>Java 21, Spring Boot 3.5, Flowable BPMN</td>
+                <td><code>31001</code></td>
+                <td>AI Workflow Orchestrator, điều phối luồng BPMN, quản lý agent run lifecycle.</td>
+              </tr>
+              <tr>
+                <td><strong>trade-bot-mcrs</strong></td>
+                <td><code>services/trade-bot-mcrs</code></td>
+                <td>Java 21, Spring Boot 3.5, Kafka, Mongo</td>
+                <td><code>31002</code></td>
+                <td>Tính toán chỉ báo kỹ thuật, rule engine, chiến lược giao dịch tự động.</td>
+              </tr>
+              <tr>
+                <td><strong>develop-tool-consumer</strong></td>
+                <td><code>services/develop-tool-consumer</code></td>
+                <td>Java 21, Spring Boot 3.5, Kafka Consumer</td>
+                <td><code>-</code></td>
+                <td>Tiêu thụ sự kiện nền từ Kafka, đồng bộ dữ liệu và background workers.</td>
+              </tr>
+              <tr>
+                <td><strong>file-mcrs</strong></td>
+                <td><code>services/file-mcrs</code></td>
+                <td>Java 21, Spring Boot, MinIO / S3</td>
+                <td><code>31003</code></td>
+                <td>Quản lý lưu trữ, upload, download và phân quyền file/tài liệu số.</td>
+              </tr>
+              <tr>
+                <td><strong>develop-tool-core-lib</strong></td>
+                <td><code>libs/develop-tool-core-lib</code></td>
+                <td>Java 21, Spring Shared Library</td>
+                <td>Shared Lib</td>
+                <td>Framework cơ sở: BaseService, MapperUtil, BusinessException, GlobalExceptionHandler.</td>
+              </tr>
+              <tr>
+                <td><strong>job-service</strong></td>
+                <td><code>services/job-service</code></td>
+                <td>Node.js, Express 5, TypeScript, Agenda, Mongo</td>
+                <td><code>3001</code></td>
+                <td>BFF cho FE, quản lý cấu hình Job, Cron Scheduler, OpenAPI schema tự động.</td>
+              </tr>
+              <tr>
+                <td><strong>ai-agent-sdk-service</strong></td>
+                <td><code>services/ai-agent-sdk-service</code></td>
+                <td>Node.js, TypeScript, Claude/Codex CLI Runner</td>
+                <td><code>-</code></td>
+                <td>Runtime runner thực thi tác vụ AI cục bộ thông qua MCP & CLI processes.</td>
+              </tr>
+              <tr>
+                <td><strong>develop-tool-nodejs-core-lib</strong></td>
+                <td><code>libs/develop-tool-nodejs-core-lib</code></td>
+                <td>TypeScript Shared Library</td>
+                <td>Shared Lib</td>
+                <td>Thư viện dùng chung Node.js: MongoClient, JWT Validator, Logger, RequestContext.</td>
+              </tr>
+              <tr>
+                <td><strong>quant-backtest</strong></td>
+                <td><code>services/quant-backtest</code></td>
+                <td>Python 3.13, FastAPI, Pydantic v2, PyMongo, uv</td>
+                <td><code>8000</code></td>
+                <td>Thu thập dữ liệu nến (OHLCV), backtest định lượng, mô phỏng chiến lược ICT.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Quy Chuẩn Java / Spring Boot -->
+    <div id="tab-java-spring" class="tab-content">
+      <div class="section-card">
+        <h2 class="section-title">Quy Chuẩn Kiến Trúc Java / Spring Boot (Bắt buộc theo be-note.md)</h2>
+        <div class="do-dont-grid">
+          <div class="do-card">
+            <div class="do-title">NÊN LÀM / BẮT BUỘC TUÂN THỦ</div>
+            <ul class="rule-list">
+              <li>Mọi Service class bắt buộc <code>extends BaseService</code> từ <code>vn.devTool.core.base.BaseService</code>.</li>
+              <li>Tận dụng <code>mapperUtil</code> được inject sẵn trong <code>BaseService</code> để map DTO ↔ Entity.</li>
+              <li>Tuân thủ kiến trúc 3 lớp: Service → <strong>Storage Layer</strong> (<code>{Module}Storage.java</code>) → Repository / MongoTemplate.</li>
+              <li>Storage đóng gói toàn bộ logic truy vấn (MongoTemplate criteria, regex, count, pagination).</li>
+              <li>Ngoại lệ chuẩn: Luôn throw <code>BusinessException</code> kèm <code>BusinessErrorCode</code> (VD: <code>DATA_NOT_FOUND</code>).</li>
+              <li>File encoding bắt buộc <strong>UTF-8 No BOM</strong> trên Windows.</li>
+              <li>Bắt buộc viết Unit Test cho Service: <code>{Module}ServiceTest.java</code> dùng Mockito mock Storage.</li>
+              <li><strong>Inter-service Calls:</strong> 100% dùng <code>@FeignClient</code>; xác thực liên dịch vụ qua <strong>Service Account</strong>; cấu hình lấy từ bảng <code>secret</code> trong DB.</li>
+            </ul>
+          </div>
+          <div class="dont-card">
+            <div class="dont-title">TUYỆT ĐỐI CẤM</div>
+            <ul class="rule-list">
+              <li>CẤM tự viết hàm thủ công <code>mapToResponse(...)</code> hoặc dùng <code>BeanUtils.copyProperties</code>.</li>
+              <li>CẤM Service gọi hoặc inject trực tiếp <code>Repository</code> mà bỏ qua tầng <code>Storage</code>.</li>
+              <li>CẤM tự chế Exception class không đồng bộ hoặc import sai package <code>BusinessErrorCode</code>.</li>
+              <li>CẤM nuốt ngoại lệ (catch rồi log hoặc return null). Lỗi phải throw để ControllerAdvice bắt.</li>
+              <li>CẤM logic fallback ngầm: Không trả dữ liệu mock/cached giả lập khi dependency thất bại.</li>
+              <li>CẤM lưu file có UTF-8 BOM gây lỗi compile Java <code>illegal character: '\ufeff'</code>.</li>
+              <li>CẤM gán trực tiếp <code>SubmitAiTaskDelegate</code> vào serviceTask chính của BPMN (bắt buộc qua <code>&lt;callActivity&gt;</code>).</li>
+              <li>CẤM dùng RestTemplate thô hoặc hardcode token/secret key để gọi liên dịch vụ; CẤM dùng user token cá nhân cho inter-service calls.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 style="font-size: 15px; margin: 20px 0 8px 0; color: #93c5fd;">Cấu Trúc Module Phân Lớp Chuẩn (Spring Boot)</h3>
+        <pre><code>services/ai-agent-mcrs/src/main/java/com/lamld/aiagent/
+├── api/                       # REST Controllers, Transport mapping, Input validation
+│   ├── controller/            # Endpoints (@RestController, @RequestMapping)
+│   ├── dto/request/           # Strongly-typed Request DTOs
+│   └── dto/response/          # Strongly-typed Response DTOs
+├── application/               # Application Services, Orchestration
+│   └── service/               # Class extends BaseService
+├── domain/                    # Business rules, Domain Services, Enums
+├── infrastructure/            # Data Access & External Integrations
+│   ├── entity/                # MongoDB @Document entities
+│   ├── repository/            # MongoRepository interfaces
+│   ├── storage/               # Storage Layer ({Module}Storage.java đóng gói MongoTemplate)
+│   └── client/                # FeignClient, WebClient external API adapters
+└── config/                    # Module Spring configuration & constants</code></pre>
+
+        <h3 style="font-size: 15px; margin: 20px 0 8px 0; color: #93c5fd;">Minh Họa Code Mẫu Chuẩn</h3>
+        <pre><code>// 1. Storage Layer đóng gói Data Access
+@Component
+@RequiredArgsConstructor
+public class AccountStorage {
+    private final AccountRepository accountRepository;
+    private final MongoTemplate mongoTemplate;
+
+    public Optional&lt;Account&gt; findById(String id) {
+        return accountRepository.findById(id);
+    }
+
+    public Page&lt;Account&gt; search(String keyword, Pageable pageable) {
+        Query query = new Query();
+        if (StringUtils.isNotBlank(keyword)) {
+            query.addCriteria(Criteria.where("username").regex(keyword, "i"));
+        }
+        long total = mongoTemplate.count(query, Account.class);
+        List&lt;Account&gt; list = mongoTemplate.find(query.with(pageable), Account.class);
+        return new PageImpl&lt;&gt;(list, pageable, total);
+    }
+}
+
+// 2. Service Layer kế thừa BaseService & dùng MapperUtil
+@Service
+@RequiredArgsConstructor
+public class AccountService extends BaseService {
+    private final AccountStorage accountStorage; // CHỈ inject Storage, KHÔNG inject Repository!
+
+    public AccountResponse getAccount(String id) {
+        Account entity = accountStorage.findById(id)
+            .orElseThrow(() -&gt; new BusinessException(BusinessErrorCode.DATA_NOT_FOUND, "Không tìm thấy account"));
+        
+        return mapperUtil.map(entity, AccountResponse.class); // Chuẩn mapperUtil
+    }
+}</code></pre>
+
+        
+        <h3 style="font-size: 15px; margin: 20px 0 8px 0; color: #93c5fd;">Quy Chuẩn FeignClient & Xác Thực Service Account Từ Bảng Secret</h3>
+        <pre><code>// 1. Định nghĩa FeignClient với Configuration riêng
+@FeignClient(
+    name = "trade-bot-client",
+    url = "${trade-bot.api.url:http://localhost:31002}",
+    configuration = TradeBotFeignConfig.class
+)
+public interface TradeBotFeignClient {
+    @GetMapping("/v1/internal/strategies")
+    BaseResponse&lt;List&lt;StrategyDto&gt;&gt; getStrategies();
+}
+
+// 2. Feign Interceptor lấy Service Account Credentials từ bảng Secret trong DB
+@Configuration
+@RequiredArgsConstructor
+public class TradeBotFeignConfig {
+    private final AiAgentSecretService secretService; // Service đọc bảng secret từ DB
+    private final KeycloakTokenService tokenService;  // Token cache service
+
+    @Bean
+    public RequestInterceptor serviceAccountInterceptor() {
+        return requestTemplate -&gt; {
+            if (!requestTemplate.headers().containsKey("Authorization")) {
+                // Đọc thông tin Service Account từ bảng secret trong DB của service
+                String secretValue = secretService.resolveSecretValueByIdOrCode("TRADE_BOT_SERVICE_ACCOUNT");
+                JsonNode credentials = JsonUtils.readTree(secretValue);
+                String clientId = credentials.get("clientId").asText();
+                String clientSecret = credentials.get("clientSecret").asText();
+
+                // Lấy Token M2M của Service Account từ Keycloak và gắn vào Header
+                String token = tokenService.getServiceAccountToken(clientId, clientSecret);
+                requestTemplate.header("Authorization", "Bearer " + token);
+            }
+        };
+    }
+}</code></pre>
+
+        <div class="callout-warning">
+          <div class="callout-title">⚠️ Quy chuẩn Flowable BPMN (BẮT BUỘC)</div>
+          <p style="font-size: 13.5px; color: #fecaca;">
+            Mọi quy trình có gọi AI Agent bắt buộc phải đi qua Sub-process bằng <code>&lt;callActivity calledElement="callAiSdkSubProcess"&gt;</code>. Khi xử lý thất bại trong delegate, bắt buộc gán <code>aiStatus = FAILED</code>, <code>finalOutcome = FAIL</code> và ghi rõ <code>errorMessage</code> để Gateway rẽ nhánh chính xác. Tuyệt đối không tự ý nuốt lỗi trong JavaDelegate.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Quy Chuẩn Node.js / TypeScript -->
+    <div id="tab-nodejs-ts" class="tab-content">
+      <div class="section-card">
+        <h2 class="section-title">Quy Chuẩn Node.js / TypeScript (job-service & nodejs-core-lib)</h2>
+        <div class="do-dont-grid">
+          <div class="do-card">
+            <div class="do-title">NÊN LÀM / BẮT BUỘC TUÂN THỦ</div>
+            <ul class="rule-list">
+              <li>Tuân thủ <strong>Module Layout v5</strong>: tách biệt <code>src/modules/{module}/</code> gồm controllers, services, repositories, schemas.</li>
+              <li>TypeScript Strict Mode (<code>"strict": true</code>, <code>"noImplicitAny": true</code>).</li>
+              <li>Xác thực toàn bộ Request (Params, Query, Body) bằng <strong>Zod schemas</strong>.</li>
+              <li>OpenAPI/Swagger tự động sinh từ Zod route schemas (Truy cập qua <code>/docs</code>, <code>/openapi.json</code>).</li>
+              <li>Quản lý runtime qua <code>APP_MODE</code> (<code>api</code>, <code>worker</code>, <code>all</code>).</li>
+              <li>Xác thực token JWT qua Keycloak hoặc shared lib <code>develop-tool-nodejs-core-lib</code> (<code>jwtValidator</code>).</li>
+              <li>Chạy <code>npm run typecheck</code> và <code>npm test</code> trước khi hoàn tất task.</li>
+            </ul>
+          </div>
+          <div class="dont-card">
+            <div class="dont-title">TUYỆT ĐỐI CẤM</div>
+            <ul class="rule-list">
+              <li>CẤM duy trì file tài liệu Swagger / OpenAPI dạng JSON/YAML tĩnh viết tay.</li>
+              <li>CẤM bỏ qua bước validate dữ liệu đầu vào bằng Zod.</li>
+              <li>CẤM dùng kiểu <code>any</code> bừa bãi hoặc tắt typecheck khi build.</li>
+              <li>CẤM commit secrets, private keys, database passwords trực tiếp vào repo.</li>
+              <li>CẤM API-only process khởi chạy Agenda scheduler gây duplicate job execution.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 style="font-size: 15px; margin: 20px 0 8px 0; color: #93c5fd;">Cấu Trúc Thư Mục Chuẩn (job-service)</h3>
+        <pre><code>services/job-service/src/
+├── config/                    # Environment variables, database config, redis setup
+├── infrastructure/            # Kết nối hạ tầng
+│   ├── database/              # MongoDB connection & client
+│   └── queue/                 # Agenda queue init & worker definition
+├── shared/                    # Middleware, OpenAPI generator, utils
+│   ├── middleware/            # Auth, ErrorHandler, RequestLogger, RateLimiter
+│   ├── openapi/               # Zod-to-OpenAPI registry & swagger UI route
+│   └── utils/                 # Formatters, cron helpers
+└── modules/                   # Phân rã theo nghiệp vụ
+    ├── job-config/            # Quản lý cấu hình Job (Controller, Service, Schema, Model)
+    ├── job-run/               # Lịch sử chạy Job, logs, execution tracking
+    ├── job-execution/         # Bộ thực thi HTTP/Internal dispatch
+    └── outbound-auth/         # Quản lý secret & auth type gọi ra ngoài</code></pre>
+      </div>
+    </div>
+
+    <!-- TAB 4: Quy Chuẩn Python / FastAPI -->
+    <div id="tab-python-fastapi" class="tab-content">
+      <div class="section-card">
+        <h2 class="section-title">Quy Chuẩn Python / FastAPI (quant-backtest)</h2>
+        <div class="do-dont-grid">
+          <div class="do-card">
+            <div class="do-title">NÊN LÀM / BẮT BUỘC TUÂN THỦ</div>
+            <ul class="rule-list">
+              <li>Quản lý môi trường và dependencies bằng <strong>uv</strong> (Python 3.13).</li>
+              <li>Sử dụng <strong>FastAPI</strong> kết hợp <strong>Pydantic v2</strong> và <code>pydantic-settings</code>.</li>
+              <li>Kiểm tra kiểu dữ liệu nghiêm ngặt: <code>uv run mypy app tests</code> với <code>strict = true</code>.</li>
+              <li>Format và Lint code qua <strong>Ruff</strong>: <code>uv run ruff check .</code>.</li>
+              <li>Tách biệt cấu hình: Giá trị nhạy cảm (<code>MONGO_URI</code>, <code>INTERNAL_SERVICE_TOKEN</code>) lấy từ Kubernetes Secret.</li>
+              <li>Kiểm thử đa tầng: Viết cả Unit tests và Contract tests với <code>pytest</code>.</li>
+              <li>Đảm bảo API Health check trả về trạng thái phụ thuộc: <code>GET /api/v1/health</code>.</li>
+            </ul>
+          </div>
+          <div class="dont-card">
+            <div class="dont-title">TUYỆT ĐỐI CẤM</div>
+            <ul class="rule-list">
+              <li>CẤM dùng pip/conda tự do làm sai lệch file khóa <code>uv.lock</code>.</li>
+              <li>CẤM bỏ qua type annotation cho hàm và API response models.</li>
+              <li>CẤM hardcode thông tin kết nối database trong code hoặc file compose.</li>
+              <li>CẤM dùng dữ liệu tương lai (Lookahead bias) trong các thuật toán phân tích backtest.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 style="font-size: 15px; margin: 20px 0 8px 0; color: #93c5fd;">Cấu Trúc Thư Mục Chuẩn (quant-backtest)</h3>
+        <pre><code>services/quant-backtest/
+├── app/
+│   ├── api/v1/                # Routers, API endpoints, dependencies
+│   ├── core/                  # App Settings (Pydantic), logging, security
+│   ├── domain/                # Backtest models, ICT strategy rules, Candle models
+│   ├── services/              # Ingestion engine, Backtest executor, Data calculator
+│   ├── infrastructure/        # PyMongo connection, External HTTP client (httpx)
+│   └── main.py                # FastAPI factory & lifespan startup
+├── tests/
+│   ├── unit/                  # Strategy & Math calculations tests
+│   └── contract/              # API schemas & validation tests
+├── pyproject.toml             # uv dependencies, ruff, mypy configuration
+└── uv.lock                    # Dependency lockfile</code></pre>
+      </div>
+    </div>
+
+    <!-- TAB 5: Chuẩn API & Dữ Liệu Chung -->
+    <div id="tab-cross-cutting" class="tab-content">
+      <div class="section-card">
+        <h2 class="section-title">Quy Chuẩn Thiết Kế API, Dữ Liệu & Giao Tiếp Phân Tán</h2>
+        <h3 style="font-size: 15px; margin: 16px 0 8px 0; color: #93c5fd;">1. Chuẩn Hóa Response Envelope Format</h3>
+        <pre><code>// Success Response (HTTP 200 / 201)
+{
+  "code": 200,
+  "message": "Thao tác thành công",
+  "data": {
+    "id": "67501a9f...",
+    "name": "ICT Reversal Strategy",
+    "status": "ACTIVE"
+  },
+  "error": null
+}
+
+// Error Response (HTTP 400 / 404 / 500)
+{
+  "code": 404,
+  "message": "Không tìm thấy tài nguyên yêu cầu",
+  "data": null,
+  "error": {
+    "errorCode": "DATA_NOT_FOUND",
+    "details": "Không tồn tại job với mã JOB_001",
+    "timestamp": "2026-09-11T04:15:20Z"
+  }
+}</code></pre>
+
+        <h3 style="font-size: 15px; margin: 20px 0 8px 0; color: #93c5fd;">2. Quy Định HTTP Status Codes</h3>
+        <div class="data-table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã HTTP</th>
+                <th>Tên trạng thái</th>
+                <th>Trường hợp áp dụng</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>200 OK</code></td>
+                <td>Success</td>
+                <td>Thao tác GET, PUT, PATCH thành công và có dữ liệu trả về.</td>
+              </tr>
+              <tr>
+                <td><code>201 Created</code></td>
+                <td>Resource Created</td>
+                <td>Thao tác POST tạo mới thành công bản ghi trong cơ sở dữ liệu.</td>
+              </tr>
+              <tr>
+                <td><code>202 Accepted</code></td>
+                <td>Asynchronous Processing</td>
+                <td>Tác vụ dài hạn (Backtest run, AI agent execution) đã được tiếp nhận vào queue.</td>
+              </tr>
+              <tr>
+                <td><code>400 Bad Request</code></td>
+                <td>Validation Error</td>
+                <td>Dữ liệu đầu vào không hợp lệ (sai type, thiếu trường bắt buộc).</td>
+              </tr>
+              <tr>
+                <td><code>401 Unauthorized</code></td>
+                <td>Missing / Invalid Auth</td>
+                <td>Chưa đăng nhập, thiếu JWT token hoặc Bearer token hết hạn.</td>
+              </tr>
+              <tr>
+                <td><code>403 Forbidden</code></td>
+                <td>Permission Denied</td>
+                <td>Đã đăng nhập nhưng không có quyền thực hiện hành động này.</td>
+              </tr>
+              <tr>
+                <td><code>404 Not Found</code></td>
+                <td>Resource Not Found</td>
+                <td>Không tìm thấy bản ghi theo ID hoặc URL không tồn tại.</td>
+              </tr>
+              <tr>
+                <td><code>409 Conflict</code></td>
+                <td>State Conflict</td>
+                <td>Trùng lặp mã (unique constraint), deadlock hoặc concurrency conflict.</td>
+              </tr>
+              <tr>
+                <td><code>500 Internal Error</code></td>
+                <td>Server Failure</td>
+                <td>Lỗi hệ thống không mong muốn (kết nối DB chết, NullPointerException).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 style="font-size: 15px; margin: 20px 0 8px 0; color: #93c5fd;">3. Distributed Tracing & Logging</h3>
+        <ul class="rule-list" style="color: var(--text-muted); margin-left: 10px;">
+          <li>Luôn truyền và ghi nhận <code>requestId</code> / <code>traceId</code> trong request header (<code>X-Request-Id</code>).</li>
+          <li>Java: Sử dụng <code>requestFilter.get()</code> để lấy thông tin phiên làm việc, không dùng raw MDC trực tiếp.</li>
+          <li>Node.js: Sử dụng <code>requestContext</code> từ <code>develop-tool-nodejs-core-lib</code> để bind logging ngữ cảnh.</li>
+          <li>TUYỆT ĐỐI KHÔNG ghi log các thông tin nhạy cảm: Mật khẩu, Token bí mật, Khóa API, Thông tin thẻ/PII.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- TAB 6: Checklist Nghiệm Thu -->
+    <div id="tab-gates" class="tab-content">
+      <div class="section-card">
+        <h2 class="section-title">Checklist Nghiệm Thu Backend (Pre-CD Gate)</h2>
+        <p style="color: var(--text-muted); margin-bottom: 18px;">
+          Trước khi tạo Pull Request hoặc hoàn tất bàn giao một task Backend, Developer BẮT BUỘC phải tự kiểm tra và tích đủ các mục sau:
+        </p>
+        <div class="checklist-item">
+          <input type="checkbox" class="checklist-check" id="chk1">
+          <div class="checklist-content">
+            <h4>1. Tuân thủ kiến trúc phân lớp (Storage Layer & BaseService)</h4>
+            <p>Đối với Java: Service extends BaseService, không inject trực tiếp Repository, tương tác qua Storage Layer.</p>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <input type="checkbox" class="checklist-check" id="chk2">
+          <div class="checklist-content">
+            <h4>2. Không vi phạm No-Fallback Rule</h4>
+            <p>Đã loại bỏ hoàn toàn code swallow ngoại lệ, không trả dữ liệu mock giả lập ngầm khi dependency gặp sự cố.</p>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <input type="checkbox" class="checklist-check" id="chk3">
+          <div class="checklist-content">
+            <h4>3. Xóa sạch code thừa & Không lưu file BOM</h4>
+            <p>Đã xóa sạch các import thừa, code comment cũ, file Java được lưu dưới chuẩn UTF-8 No BOM.</p>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <input type="checkbox" class="checklist-check" id="chk4">
+          <div class="checklist-content">
+            <h4>4. Kiểm thử đơn vị & Tích hợp đạt 100% PASS</h4>
+            <p>Chạy lệnh kiểm thử tương ứng của dịch vụ: <code>mvn test</code> (Java), <code>npm test</code> (Node), hoặc <code>pytest</code> (Python) hoàn toàn xanh.</p>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <input type="checkbox" class="checklist-check" id="chk5">
+          <div class="checklist-content">
+            <h4>5. Typecheck & Linter đạt chuẩn</h4>
+            <p>Đã chạy kiểm tra kiểu và linting: <code>npm run typecheck</code> (TS) hoặc <code>uv run ruff check . && uv run mypy</code> (Python) không có lỗi.</p>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <input type="checkbox" class="checklist-check" id="chk6">
+          <div class="checklist-content">
+            <h4>6. Xác minh Local Live Test với Frontend</h4>
+            <p>Khởi chạy service thật tại local, tương tác từ giao diện hoặc gọi API test và xác nhận log Backend sạch hoàn toàn không có exception/error.</p>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <input type="checkbox" class="checklist-check" id="chk7">
+          <div class="checklist-content">
+            <h4>7. Inter-service dùng FeignClient & Service Account từ bảng Secret</h4>
+            <p>Mọi call API liên dịch vụ dùng FeignClient, xác thực bằng Service Account với thông tin lấy từ bảng secret trong DB, không hardcode credentials.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      const targetContent = document.getElementById('tab-' + tabId);
+      if (targetContent) targetContent.classList.add('active');
+      const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+      if (targetBtn) targetBtn.classList.add('active');
+    }
+  </script>
+</body>
+</html>
