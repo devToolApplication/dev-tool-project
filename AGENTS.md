@@ -4,10 +4,10 @@
 
 Trước khi thực hiện bất kỳ task nào liên quan đến Backend hoặc Frontend, AI Agent **BẮT BUỘC PHẢI ĐỌC KỸ** các file hướng dẫn chuẩn hóa:
 
-- **Frontend Development:** Đọc `web/dev-tool-web/CLAUDE.md`
+- **Frontend Development:** Đọc `docs/standards/rules/fe-code-structure-rules.md` (rule chi tiết, gồm quy tắc chia component) và `web/dev-tool-web/CLAUDE.md`
   - **100% Shared UI Components:** Dùng `app-*` trong `src/app/shared/ui/` (layout, table, drawer, dialog). CẤM viết `<table>` thô, cấm import trực tiếp `primeng/*`, cấm dùng `::ng-deep` hay `:host-context`.
   - **Angular 21 Standards:** Bắt buộc dùng Angular Signals và Modern Control Flow (`@if`, `@for (track ...)`, `@switch`).
-  - **Design Tokens & Taste Skill:** Dùng 100% biến `var(--app-*)` (`tokens.css`, `dark.css`). Anti-slop: không dùng AI purple, không dùng pure black `#000000`, font `tabular-nums`.
+  - **Design Tokens & Taste Skill:** Dùng 100% biến `var(--app-*)` (`tokens.css`, `dark.css`). Anti-slop: không dùng AI purple (trừ variant `ai` cho hành động AI, xem rule FE mục 11.2), không dùng pure black `#000000`, font `tabular-nums`.
   - **Mobile-First & Responsive:** Form grid `grid-cols-1 sm:grid-cols-2`, modal footer `flex-col-reverse sm:flex-row`, drawer co giãn full-width trên mobile.
   - **Đa ngôn ngữ i18n:** Không hardcode text, file i18n đủ 2 key `"vi"` và `"en"` đăng ký vào `I18nService`.
   - **Testing Bắt buộc (Unit Test + Playwright E2E):** Unit test `npm test` 100% PASS và bắt buộc có Playwright E2E (`e2e/*.spec.ts`) chạy trên Chromium thật với Keycloak auth. Tài khoản test lấy từ biến môi trường `E2E_KEYCLOAK_USERNAME` / `E2E_KEYCLOAK_PASSWORD` (tên biến trong `web/dev-tool-web/.env.example`; giá trị thật để ở file `.env` cục bộ, không commit).
@@ -55,3 +55,14 @@ Repository sử dụng git submodules. Luôn đảm bảo submodules được sy
 git submodule sync --recursive
 git submodule update --init --recursive
 ```
+
+---
+
+## Sổ tay team (basic-memory)
+
+`docs/standards/` là **bắt buộc**; `docs/memory/` là **sổ tay kinh nghiệm**, tra khi cần (xem `docs/memory/README.md`). Truy cập qua basic-memory MCP, project `code`.
+- **Đọc:** trước khi làm việc trên một service hoặc khi gỡ lỗi, gọi `bm_search(project="code", ...)` tìm ghi chú liên quan.
+- **Ghi:** gặp bẫy, sự cố, quyết định hoặc trạng thái đáng giữ thì `bm_write`/`bm_edit` vào đúng thư mục nhóm (`services/<svc>/`, `flows/`, `incidents/`, `environment/`, `infra/`, `decisions/`, `work/`), rồi báo người dùng một dòng.
+- **Giới hạn:** không ghi mật khẩu/token/chuỗi kết nối (chỉ tên secret); không lưu rule (thứ bắt buộc thì đề xuất đưa vào `docs/standards/`); không tự commit.
+- Cài trên máy mới: `powershell -File tools/basic-memory/setup.ps1`.
+

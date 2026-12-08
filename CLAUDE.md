@@ -4,7 +4,7 @@
 
 Trước khi bắt tay vào code hoặc sửa đổi bất kỳ phần nào trên hệ thống, AI **BẮT BUỘC PHẢI ĐỌC KỸ** các tài liệu sau:
 
-1. **Frontend (FE):**
+1. **Frontend (FE):** Bắt buộc đọc `docs/standards/rules/fe-code-structure-rules.md` (cấu trúc feature, chia component nhỏ, mở rộng shared, checklist review).
    - Dùng 100% Shared UI Components của dự án (`app-page-shell`, `app-action-toolbar`, `app-filter-panel`, `app-table`, `app-drawer`, `app-dialog`, `app-button`, `app-copyable-text`). Tuyệt đối không tự viết UI thô hay import `primeng/*` bên ngoài.
    - Bắt buộc kiểm tra & tuân thủ tiêu chuẩn **UI/UX Pro Max** và **Taste Skill** trước khi code giao diện.
    - Tuân thủ interface `TableConfig<T>`.
@@ -35,6 +35,17 @@ Repository sử dụng git submodules. Luôn đảm bảo submodules được sy
 git submodule sync --recursive
 git submodule update --init --recursive
 ```
+
+---
+
+## Sổ tay team (basic-memory)
+
+`docs/standards/` là **bắt buộc**; `docs/memory/` là **sổ tay kinh nghiệm**, tra khi cần (xem `docs/memory/README.md`). Truy cập qua basic-memory MCP, project `code`.
+- **Đọc:** trước khi làm việc trên một service hoặc khi gỡ lỗi, gọi `bm_search(project="code", ...)` tìm ghi chú liên quan.
+- **Ghi:** gặp bẫy, sự cố, quyết định hoặc trạng thái đáng giữ thì `bm_write`/`bm_edit` vào đúng thư mục nhóm (`services/<svc>/`, `flows/`, `incidents/`, `environment/`, `infra/`, `decisions/`, `work/`), rồi báo người dùng một dòng.
+- **Giới hạn:** không ghi mật khẩu/token/chuỗi kết nối (chỉ tên secret); không lưu rule (thứ bắt buộc thì đề xuất đưa vào `docs/standards/`); không tự commit.
+- Cài trên máy mới: `powershell -File tools/basic-memory/setup.ps1`.
+
 
 ---
 
