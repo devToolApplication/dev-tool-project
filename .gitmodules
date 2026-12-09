@@ -1,4 +1,4 @@
-﻿[submodule "libs/develop-tool-core-lib"]
+[submodule "libs/develop-tool-core-lib"]
 	path = libs/develop-tool-core-lib
 	url = https://github.com/devToolApplication/develop-tool-core-lib
 [submodule "services/ai-agent-mcrs"]
