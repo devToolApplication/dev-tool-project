@@ -146,7 +146,7 @@ Giao diện không chat với AI. Mỗi nút tạo một AI job; tradebot giao j
 
 **Endpoint**
 - `POST /v1/ai-jobs`, `GET /v1/ai-jobs`, `GET /v1/ai-jobs/{id}`, `POST /v1/ai-jobs/{id}/stop`, `GET /v1/ai-jobs/{id}/log`: hợp đồng ở API-013 đến API-016 cuối file này.
-- `POST /v1/internal/ai-jobs/{id}/callback`: chỉ nhận token client `ai-agent-mcrs` (role `TRADE_BOT_SERVICE`, kiểm `azp`). Không có chữ ký riêng. Không nằm trong `public-routes`.
+- `POST /v1/internal/ai-jobs/{id}/callback`: chỉ nhận token client `ai-agent-mcrs` (role `TRADE_BOT_SERVICE`, kiểm `azp`); client khác trả `403 AI_JOB_CALLBACK_FORBIDDEN`. Không có chữ ký riêng. Không nằm trong `public-routes`.
 - STOMP `/topic/ai-jobs` và `/topic/ai-jobs.{jobId}` (API-017).
 - Run backtest và setup/rule nháp do agent tạo lưu `aiJobId` để truy ngược.
 
@@ -169,10 +169,10 @@ Lỗi: `409 AI_JOB_ALREADY_RUNNING` (kèm `jobId` đang chạy), `422 AI_JOB_TAR
 
 ### API-014 Xem AI job
 - `GET /v1/ai-jobs?type=&status=&targetRef=&from=&to=&page=&size=`
-- `GET /v1/ai-jobs/{id}`: như API-013, thêm `startedAt`, `finishedAt`, `lastStep`, `result` (theo `outputSchema` của loại job), `resultLinks` (`[{ kind: REVIEW|THREAD|EXPERIMENT|RULE|SETUP|RUN, ref }]`), `errorCode`, `errorMessage`, `playbook: { code, version }`.
+- `GET /v1/ai-jobs/{id}`: như API-013, thêm `startedAt`, `finishedAt`, `lastStep`, `result` (theo `outputSchema` của loại job), `resultLinks` (`[{ kind: REVIEW|THREAD|EXPERIMENT|RULE|SETUP|RUN|REPORT, ref }]`), `errorCode`, `errorMessage`, `playbook: { code, version }`.
 
 ### API-015 Dừng AI job
-`POST /v1/ai-jobs/{id}/stop` (`TRADE_BOT_OPERATOR`). Server huỷ task bên `ai-agent-mcrs`, huỷ các backtest `QUEUED` do job tạo, chặn mọi lời gọi tiếp theo mang `X-AI-Job-Id` này, rồi chuyển job sang `STOPPED`. Gọi trên job đã kết thúc thì trả `409`.
+`POST /v1/ai-jobs/{id}/stop` (`TRADE_BOT_OPERATOR`). Server huỷ task bên `ai-agent-mcrs`, huỷ các backtest `QUEUED` do job tạo, chặn mọi lời gọi tiếp theo mang `X-AI-Job-Id` này, rồi chuyển job sang `STOPPED`. Gọi trên job đã kết thúc thì trả `409 AI_JOB_ALREADY_FINISHED`.
 
 ### API-016 Nhật ký AI job
 `GET /v1/ai-jobs/{id}/log?page=&size=` trả theo thứ tự thời gian:

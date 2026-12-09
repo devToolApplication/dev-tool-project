@@ -41,3 +41,9 @@ trade-bot-mcrs/
 agent-skill/
 
 .github/settings.xml
+
+# Local agent installs, caches and QA run output
+.agent/
+cache/
+qa-artifacts/
+/package-lock.json

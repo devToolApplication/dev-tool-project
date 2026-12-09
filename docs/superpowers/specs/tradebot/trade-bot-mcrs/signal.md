@@ -7,6 +7,10 @@
 - Quy ước: **[Đã chốt]** chủ dự án đã quyết; **[Đề xuất]** người thiết kế tự quyết.
 - Số mục giữ nguyên để tham chiếu `§` không đổi.
 
+### Lọc theo outcome trong API đọc signals
+
+`GET /v1/signals` hỗ trợ query `outcome=WAITING|OPEN|WIN|LOSS|TIME_EXIT` cùng các bộ lọc hiện có (`setup`, `instrument`, `status`, `from`, `to`, `page`, `size`, `sort`). Bộ lọc outcome áp dụng lên `outcome.state`; giá trị không thuộc enum trả 400. Endpoint và `GET /v1/signals/{id}` yêu cầu quyền `TRADE_BOT_READ`.
+
 ---
 
 ### 7.5 `signals`

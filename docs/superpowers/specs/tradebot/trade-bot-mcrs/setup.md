@@ -78,3 +78,7 @@ Hợp đồng dưới đây chuyển từ spec giao diện (mã API giữ nguyê
   "threadsAwaitingAi": 2 }
 ```
 
+### Lịch sử phiên bản setup
+
+`GET /v1/setups/{code}/versions` (role có `TRADE_BOT_READ`) trả mảng phiên bản theo thứ tự `version DESC`; mỗi phần tử gồm `version`, `status`, `createdAt`, `createdBy` và `approvedRunId` (null nếu chưa có approval). Code không tồn tại trả 404 `SETUP_NOT_FOUND`. Endpoint dùng response rút gọn để hiển thị lịch sử, không thay thế API lấy đầy đủ một phiên bản `GET /v1/setups/{code}/versions/{version}`.
+

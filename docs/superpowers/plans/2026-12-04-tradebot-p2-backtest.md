@@ -193,7 +193,7 @@
   - `BacktestRunner`: `@Scheduled(fixedDelay=5s)` claim tới khi đầy `workerSlots`; mỗi job: `ForkJoinPool(max(1, cores−2))`, gia hạn lease 30 s, cập nhật `progress`, timeout `runTimeout` (60 m) → FAILED `RUN_TIMEOUT`, huỷ → CANCELLED; xong → ghi `result`, `backtest_trades` (mỗi mã một document, `_id = "<runId>|<instrumentId>"`), `DONE`; cập nhật `experiments.variantsTried`.
   - `TradeBotErrorCode` thêm: `EXPERIMENT_NOT_FOUND` 404, `RUN_NOT_FOUND` 404, `BUDGET_EXCEEDED` 429, `RUN_ALREADY_FINISHED` 409, `RUN_TIMEOUT` 504, `NO_ELIGIBLE_WINDOW` 422, `SEARCH_SPACE_INVALID` 400.
 
-- [ ] **Step 1: Test repository** — hai `claim` song song chỉ một thắng; `requeueExpired` tăng attempts, lần 3 FAILED.
+- [x] **Step 1: Test repository** — hai `claim` song song chỉ một thắng; `requeueExpired` tăng attempts, lần 3 FAILED. Mongo-backed repositories đã chạy trên DB K8s riêng; targeted rerun sau verify pass.
 - [x] **Step 2: Test service** — run thứ 201 → 429; run thứ 5 khi 4 đang chờ → 429; 50 request tạo song song với `maxRuns` 10 → đúng 10 run; huỷ QUEUED/RUNNING/DONE.
 - [x] **Step 3: Test runner** — job xong ghi result + trades; huỷ giữa pha tài khoản chung → CANCELLED, không có `backtest_trades`; timeout (đặt `runTimeout` 1 s với engine giả chậm) → FAILED `RUN_TIMEOUT`.
 - [x] **Step 4:** FAIL → cài đặt → PASS.
@@ -305,9 +305,9 @@
 **Files:**
 - Create: `src/test/java/.../e2e/ScanBacktestParityTest.java`, `src/test/java/.../e2e/BacktestE2ETest.java`
 
-- [ ] **Step 1: Parity** (README §15): phát lại fixture từng nến qua `SignalScanCommandService` (Clock dời mỗi 15 phút, `SeriesCache` nạp dần) → tập (barTime, mã) của signal == tập tín hiệu vào lệnh của backtest QUICK cùng setup (trước khi áp "một vị thế mỗi mã" — so cả danh sách tín hiệu thô).
-- [ ] **Step 2: E2E** — tạo experiment → run WALK_FORWARD (fixture 5 mã × 4 năm, `maxCandidates` 20) → đợi DONE → leaderboard → loss-analysis → report HTML 200 → approve (ADMIN) → `@N+1` APPROVED → tick (P1) dùng bản mới.
-- [x] **Step 3:** `mvn -B verify` → PASS.
+- [x] **Step 1: Parity** (README §15): phát lại fixture từng nến qua `SignalScanCommandService` (Clock dời mỗi 15 phút, `SeriesCache` nạp dần) → tập (barTime, mã) của signal == tập tín hiệu vào lệnh của backtest QUICK cùng setup (trước khi áp "một vị thế mỗi mã" — so cả danh sách tín hiệu thô). Pass trên Mongo K8s, 1 test.
+- [x] **Step 2: E2E** — `BacktestE2ETest` pass 2/2 trên Mongo K8s replica set riêng: WALK_FORWARD DONE/pass; leaderboard, loss-analysis, report HTML 200; approve 200; đọc version `@N+1`; tick sinh signal `PENDING_ENTRY`.
+- [ ] **Step 3:** `mvn -B verify` → PASS. Chưa chạy `verify` không lọc; suite `test` có exclusions pass 600 tests, xem kết quả bên dưới.
 - [ ] **Step 4: Commit** — `git commit -m "test(backtest): scan-backtest parity and end-to-end flow"`
 
 ### Task 13: Đo trên dev
@@ -333,12 +333,16 @@
 - aijob §13.3 → Task 10; §13.4 → Task 6, 7, 8; §13.5 → Task 7, 8; §13.6 → Task 9; criteria-defaults → Task 1.
 - setup API-001 → Task 11. README §15 parity → Task 12. §21 mục 3 → Task 5 (sensitivity, baseline, holdout), Task 6 (variants).
 
-## Verification and remaining gates (2026-12-08)
+## Verification and remaining gates (updated 2026-12-09)
 
-- `services/trade-bot-mcrs/.\mvnw.cmd -B verify`: **BUILD SUCCESS**, 577 tests, 0 failures, 0 errors, 1 skipped (`BinanceKlineProviderLiveTest`).
-- Task 10 targeted verification: `-Dtest=ApprovalGuardTest,SetupApprovalCommandServiceTest,SetupApprovalControllerTest,LiveVsBacktestQueryServiceTest` — **29 tests passed**, 0 failures/errors/skips.
-- Task 6 local verification: `-Dtest=BacktestRunRepositoryClaimTest,BacktestRunRepositoryImplTest,RunCommandServiceTest,BacktestRunnerTest,ExperimentRepositoryReservationTest,ExperimentCommandServiceTest` — **19 tests passed**, 0 failures/errors; `BacktestRunRepositoryImplTest` executed 0 tests because Testcontainers could not reach Docker. Task 6 repository concurrency remains unverified.
-- Docker was unavailable. Surefire reported 0 executed tests for Mongo-backed `BacktestRunRepositoryImplTest`, `BacktestWorkerSlotRepositoryTest`, `ExperimentRepositoryImplTest`, and `SetupApprovalClaimRepositoryMongoTest`; `BacktestE2ETest` and `ScanBacktestParityTest` also reported 0 executed tests. Mongo-backed repository/claim concurrency and the parity/HTTP E2E runtime checklist items remain unchecked.
-- Confirmed 2026-12-08: Docker CLI is installed but its daemon is unavailable; no `MD_E2E_MONGODB_URI`/`MD_E2E_MONGODB_DB` is configured, and no local Mongo listener exists. MongoDB NodePort `169.58.153.62:32017` is TCP-reachable, but K8s URI secrets resolve to the Mongo `root` account; no E2E-scoped identity is configured. E2E tests still require a loopback URI and isolated database. Task 12 source tests compile but remain unexecuted.
-- Provisioning a temporary Mongo test identity on K8s was blocked by automatic review because it required using the pod's Mongo root credential to create/drop a user. No K8s resources were changed.
-- Task 13 benchmark remains unrun because dev has no verified five-year dataset for 20 instruments or service-scoped Mongo identity. Plan/spec memory sizing now follows `deployment-k8s-rules.md` §5.3; no manifest sizing change is justified before measurement. Evidence: `services/trade-bot-mcrs/docs/backtest-benchmark.md`.
+- Historical baseline `mvn -B verify`: **BUILD SUCCESS**, 577 tests, 0 failures/errors, 1 skipped (`BinanceKlineProviderLiveTest`). It ran before the current K8s-backed E2E/repository verification.
+- Task 10 targeted verification: `-Dtest=ApprovalGuardTest,SetupApprovalCommandServiceTest,SetupApprovalControllerTest,LiveVsBacktestQueryServiceTest` — 29 tests passed, 0 failures/errors/skips.
+- Task 6 local verification: 19 unit/service tests passed. The external-Mongo test helper now derives a deterministic isolated DB per repository test class under the configured `trade-bot-mcrs-e2e-*` prefix, preventing one class from dropping another class's database. Mongo test credentials remain scoped to the listed E2E databases.
+- Task 6 Mongo-backed tests on NodePort: `BacktestRunRepositoryImplTest` (2/2), `BacktestWorkerSlotRepositoryTest` (2/2), `ExperimentRepositoryImplTest` (3/3), and `SetupApprovalClaimRepositoryMongoTest` (2/2) passed. The external-Mongo WorkerSlot deadlock guard is 60 seconds (10 seconds for local Mongo); slot-count assertions are unchanged. `SignalScanMongoPerformanceTest` executed but measured 17,031 ms against its 5,000 ms target on NodePort, so its local-Mongo performance threshold remains unverified in this network environment.
+- Task 12 parity: `ScanBacktestParityTest` passed on K8s Mongo (1 test; 557.2 seconds). Map-key regressions also passed: ArchUnit + `RunResultJsonRoundTripTest` (2 tests), and Spring ObjectMapper/Mongo regression `BacktestE2ETest#persistsSearchSpaceKeysContainingDotsAndReadsTheirOriginalNames` (1 test).
+- Full Backtest E2E passed 2/2 on a dedicated NodePort database after Mongo was confirmed as single-member replica set `rs0`: WALK_FORWARD reached DONE with four windows and a passing verdict; leaderboard, loss analysis, HTML report, approval, `@N+1` read, and pipeline tick all succeeded. The generated signal was `PENDING_ENTRY` at the expected bar time.
+- Signal pipeline E2E passed 4/4 over NodePort using a dedicated `trade-bot-mcrs-e2e-*` database. The test now requires that DB name for external Mongo and validates loopback or explicitly enabled NodePort endpoints.
+- Broad `mvn test` verification excluding `BacktestE2ETest`, `MarketDataE2ETest`, `ScanBacktestParityTest`, `SignalScanMongoPerformanceTest`, and `SignalPipelineE2ETest` executed 600 tests: 0 failures, 0 errors, 1 skipped (`BinanceKlineProviderLiveTest`); BUILD SUCCESS. Separately run: Backtest E2E, parity, and SignalPipeline E2E passed; MarketData E2E is limited by actuator 401, and the scan performance test missed its NodePort budget as noted above.
+- `MarketDataE2ETest` was separately rerun: backfill and subsequent sync checks progressed, then actuator health returned 401 where the test expects 200 (the known actuator authorization issue). This remains outside the P2 plan and prevents a clean unfiltered suite.
+- Read-only inventory through the K8s URI confirmed `trade-bot-mcrs.instruments` has 0 documents and `candles_m15` has 0 documents. A real five-year × 20-instrument benchmark cannot run on this data. No experiment/run was written to the shared `trade-bot-mcrs` database.
+- Task 13 remains incomplete. Keep JVM sizing at `-XX:MaxRAMPercentage=75`; do not change manifest memory requests/limits without a measured workload. Evidence: `services/trade-bot-mcrs/docs/backtest-benchmark.md`.

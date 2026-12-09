@@ -160,3 +160,16 @@ Trả về:
 - Tối đa 5000 nến khung kích hoạt mỗi lần gọi; timeout 10 giây; spec sai trả RFC 7807 như `POST /rules/validate`.
 - Không ghi gì vào DB.
 
+## API đọc chi tiết rule
+
+`GET /v1/rules/{code}` (role có `TRADE_BOT_READ`) trả thông tin phiên bản mới nhất của rule cùng lịch sử và các setup đang tham chiếu rule đó:
+
+```json
+{ "code": "RS_BEAR_ENGULFING", "name": "RS bearish engulfing",
+  "concepts": ["reversal_bearish"], "evaluator": "CANDLE_ENGULFING", "description": "...",
+  "versions": [{ "version": 2, "status": "ACTIVE", "createdAt": "..." }],
+  "usedBySetups": [{ "code": "SELL_RES_REJECT", "version": 4, "status": "APPROVED" }] }
+```
+
+`concepts` là danh sách concept của rule mới nhất; `evaluator` là evaluator gốc với rule atomic, hoặc loại node gốc (`GROUP`, `NOT`, `SEQUENCE`, `REF`) với rule composite. `usedBySetups` gồm mọi phiên bản setup có tham chiếu tới code này, kể cả tham chiếu nằm trong node lồng nhau. Code không tồn tại trả 404 `RULE_NOT_FOUND`.
+

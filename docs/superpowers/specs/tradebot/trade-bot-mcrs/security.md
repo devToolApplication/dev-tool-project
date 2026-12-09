@@ -24,7 +24,7 @@ Quy ước role ([be-keycloak-authorization-rules.md](../../../../standards/rule
 | Role | Permission FE | Ai giữ | Được phép |
 |---|---|---|---|
 | `TRADE_BOT_VIEWER` | `TRADE_BOT_READ` | group `trade-bot-viewers` | Đọc mọi thứ, xem nhật ký AI job, xem trước rule |
-| `TRADE_BOT_OPERATOR` (gồm VIEWER) | `TRADE_BOT_RUNTIME_OPERATE` | group `trade-bot-operators` | Comment, chốt luồng, sửa/xoá ghi chú của mình, tạo và dừng AI job `REVIEW_RUN`/`REPLY_THREADS`/`COMPARE_RUNS`, huỷ run, resync coin |
+| `TRADE_BOT_OPERATOR` (gồm VIEWER) | `TRADE_BOT_RUNTIME_OPERATE` | group `trade-bot-operators` | Comment, chốt luồng, sửa/xoá ghi chú của mình, tạo và dừng AI job `REVIEW_RUN`/`REPLY_THREADS`/`COMPARE_RUNS`, huỷ run, resync coin, xem `GET /v1/admin/ops/overview` |
 | `TRADE_BOT_ADMIN` (gồm OPERATOR) | `TRADE_BOT_CONFIG_WRITE` | group `trade-bot-admins` | Tạo rule/setup nháp, kích hoạt rule, AI job `DRAFT_RULE`/`EXPLORE_IDEA`, duyệt/tắt setup (kể cả `force`), thêm/bật/tắt/sửa coin, nạp CSV, ghi đè ngân sách, sửa/xoá mọi ghi chú |
 | `TRADE_BOT_AI` | — | client `trade-bot-ai` (service account, secret do MCP server `tradebot-mcp` giữ) | Catalog; đọc mọi thứ; tạo rule và setup nháp; kích hoạt rule; experiment, run, báo cáo; review, thảo luận, ghi chú. Luôn kèm `X-AI-Job-Id` và trong phạm vi `allowedEndpoints` của playbook (§13.8). **Không** duyệt, tắt setup, sửa instrument hay tạo AI job |
 | `TRADE_BOT_SERVICE` | — | client của job-service; client `ai-agent-mcrs` | `/v1/internal/pipeline/tick`, `/v1/internal/candles/sync`, `/v1/internal/signals/scan` (job-service); `/v1/internal/ai-jobs/{id}/callback` (callback do `ai-agent-sdk-service` gửi bằng credentials của client `ai-agent-mcrs`) |

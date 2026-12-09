@@ -19,7 +19,7 @@
 - Loại job và quyền tạo: `REVIEW_RUN`, `REPLY_THREADS`, `COMPARE_RUNS` → `TRADE_BOT_OPERATOR`; `DRAFT_RULE`, `EXPLORE_IDEA` → `TRADE_BOT_ADMIN`.
 - Giới hạn mặc định (apiCalls/backtests/timeoutMinutes): REVIEW_RUN 60/0/15; REPLY_THREADS 80/0/15; EXPLORE_IDEA 300/`budget` (≤ 200)/30; DRAFT_RULE 40/0/10; COMPARE_RUNS 60/0/15.
 - Trạng thái job: `QUEUED → RUNNING → SUCCEEDED | FAILED | STOPPED | TIMED_OUT`; một job đang chạy mỗi `targetKey` (unique partial index `status ∈ {QUEUED, RUNNING}`) → `409 AI_JOB_ALREADY_RUNNING` kèm `jobId`.
-- Guard: thiếu/sai `X-AI-Job-Id` hoặc job không `RUNNING` → `403 AI_JOB_NOT_RUNNING`; ngoài `allowedEndpoints` hoặc thuộc danh sách đen (approve, disable, `force`, `/v1/admin/**`, `/v1/ai-jobs/**`) → `403 AI_JOB_FORBIDDEN_ENDPOINT`; target ngoài phạm vi → `403 AI_JOB_TARGET_MISMATCH`; `usage.apiCalls ≥ limits.apiCalls` → `429 AI_JOB_LIMIT_EXCEEDED`; tạo run khi hết `backtests` hoặc ngân sách → 429. Mọi lời gọi (kể cả bị từ chối) ghi một dòng `ai_job_logs` và tăng `usage` atomic.
+- Guard: thiếu/sai `X-AI-Job-Id` hoặc job không `RUNNING` → `403 AI_JOB_NOT_RUNNING`; ngoài `allowedEndpoints` hoặc thuộc danh sách đen (approve, disable, `force`, `/v1/admin/**`, `/v1/ai-jobs/**`) → `403 AI_JOB_FORBIDDEN_ENDPOINT`; target ngoài phạm vi → `403 AI_JOB_TARGET_MISMATCH`; `usage.apiCalls ≥ limits.apiCalls` → `429 AI_JOB_LIMIT_EXCEEDED`; tạo run khi hết `backtests` hoặc ngân sách → 429. Chỉ lời gọi qua job, endpoint/target và quota mới tăng `usage.apiCalls`; request bị từ chối có job hợp lệ vẫn được log với `rejected`, còn thiếu/không tồn tại job chỉ ghi WARN ứng dụng theo AGT-Q1/Q2.
 - Token `trade-bot-ai` không bao giờ gọi được `/v1/internal/**` (role); callback chỉ nhận token có `TRADE_BOT_SERVICE` **và** `azp == ai-agent-mcrs`.
 - Callback tới job đã `STOPPED`/`TIMED_OUT` → chỉ lưu `result`, không đổi trạng thái.
 - `ai_job_logs` giữ 180 ngày (TTL index trên `at`); không lưu nguyên body.
@@ -89,9 +89,9 @@
   - Endpoint: `POST /v1/runs/{runId}/reviews` (`hasRole('TRADE_BOT_AI')`, hằng `Permissions.AI`), `GET /v1/runs/{runId}/reviews`, `GET /v1/runs/{runId}/reviews/latest` (READ; chưa có → 404 `REVIEW_NOT_FOUND`).
   - `TradeBotErrorCode` thêm: `EVIDENCE_INVALID` 400, `REVIEW_NOT_FOUND` 404, `THREAD_NOT_FOUND` 404, `THREAD_INVALID_STATE` 409, `NOTE_NOT_FOUND` 404, `NOTE_FORBIDDEN` 403, `RUN_NOT_DONE` 422 (nếu P2 chưa thêm).
 
-- [ ] **Step 1: Test validator** — mỗi `type` một ca hợp lệ, một ca sai (`bucket` không có, `tradeNo` 999, `windowIndex` = windowCount, mã ngoài universe, `count` lệch); nhiều lỗi trả cùng lúc với đường dẫn đúng.
-- [ ] **Step 2: Test service/controller** — review hợp lệ lưu version 1 rồi 2; một bằng chứng sai → 400 và không lưu; VIEWER POST → 403; AI POST → 201; latest trả bản mới nhất.
-- [ ] **Step 3:** FAIL → cài đặt → PASS.
+- [x] **Step 1: Test validator** — mỗi `type` một ca hợp lệ, một ca sai (`bucket` không có, `tradeNo` 999, `windowIndex` = windowCount, mã ngoài universe, `count` lệch); nhiều lỗi trả cùng lúc với đường dẫn đúng.
+- [x] **Step 2: Test service/controller** — review hợp lệ lưu version 1 rồi 2; một bằng chứng sai → 400 và không lưu; VIEWER POST → 403; AI POST → 201; latest trả bản mới nhất.
+- [x] **Step 3:** FAIL → cài đặt → PASS.
 - [ ] **Step 4: Commit** — `git commit -m "feat(discussion): ai run reviews with validated evidence"`
 
 ### Task 2: Luồng thảo luận (API-003)
@@ -116,8 +116,8 @@
   - `ThreadQueryService.awaitingAi(Collection<String> threadIds | null)` — trả luồng `AWAITING_AI` kèm ngữ cảnh: `run` (setup, mode, verdict tóm tắt), anchor đã giải (ý review, nhóm lệnh…), toàn bộ tin nhắn, ghi chú setup mới nhất (10).
   - Endpoint: `GET /v1/threads?runId=&setupCode=&status=&page=&size=` (READ), `GET /v1/threads/{id}` (READ), `POST /v1/threads` (OPERATE, 201), `POST /v1/threads/{id}/messages` (`hasAnyRole('TRADE_BOT_OPERATOR','TRADE_BOT_AI')`), `POST /v1/threads/{id}/resolve` (OPERATE), `POST /v1/threads/{id}/reopen` (OPERATE), `GET /v1/threads/awaiting-ai` (`hasAnyRole('TRADE_BOT_VIEWER','TRADE_BOT_AI')`).
 
-- [ ] **Step 1: Test** — chuyển trạng thái đúng bảng; tin USER vào RESOLVED → 409; USER gửi `assessment` → 400; AI trả lời → `AI_REPLIED`; resolve tạo note; awaiting-ai chỉ trả luồng chờ, kèm ngữ cảnh; `ThreadAwaitingCounter` đếm theo setup; 401/403/2xx từng endpoint.
-- [ ] **Step 2:** FAIL → cài đặt → PASS.
+- [x] **Step 1: Test** — chuyển trạng thái đúng bảng; tin USER vào RESOLVED → 409; USER gửi `assessment` → 400; AI trả lời → `AI_REPLIED`; resolve tạo note; awaiting-ai chỉ trả luồng chờ, kèm ngữ cảnh; `ThreadAwaitingCounter` đếm theo setup; 401/403/2xx từng endpoint.
+- [x] **Step 2:** FAIL → cài đặt → PASS.
 - [ ] **Step 3: Commit** — `git commit -m "feat(discussion): discussion threads with ai and user messages"`
 
 ### Task 3: Ghi chú setup (API-004)
@@ -134,8 +134,8 @@
   - `update(code, noteId, conclusion, Actor)`, `delete(code, noteId, Actor)` — OPERATOR chỉ ghi chú của mình (`createdBy.id == actor.id`), ADMIN mọi ghi chú; sai → `403 NOTE_FORBIDDEN`. Ghi `audit_log` khi ADMIN sửa/xoá ghi chú người khác.
   - Endpoint: `GET /v1/setups/{code}/notes` (READ; AI đọc được), `PATCH /v1/setups/{code}/notes/{id}` (OPERATE), `DELETE /v1/setups/{code}/notes/{id}` (OPERATE).
 
-- [ ] **Step 1: Test** — OPERATOR A sửa note của B → 403; ADMIN sửa được + audit; xoá trả 204; note của code khác → 404.
-- [ ] **Step 2:** FAIL → cài đặt → PASS.
+- [x] **Step 1: Test** — OPERATOR A sửa note của B → 403; ADMIN sửa được + audit; xoá trả 204; note của code khác → 404.
+- [x] **Step 2:** FAIL → cài đặt → PASS.
 - [ ] **Step 3: Commit** — `git commit -m "feat(discussion): setup notes with ownership rules"`
 
 ### Task 4: Mô hình AI job và playbook
@@ -225,9 +225,10 @@
 **Files:**
 - Create: `common/security/AiJobGuardFilter.java` (`OncePerRequestFilter`, đăng ký sau filter xác thực của core-starter)
 - Create: `modules/aijob/application/{AiJobGuardService,AiJobCallLogger,RequestSummaryBuilder}.java`
-- Modify: `modules/backtest/application/RunCommandService.java` (khi role AI: `incrementBacktests` trước khi tạo run, hết → 429 `AI_JOB_LIMIT_EXCEEDED`; ghi `aiJobId`; bắt buộc `hypothesis`)
-- Modify: các service tạo đối tượng (rule, setup, experiment, report, review, thread message) gọi `AiJobLinkPort.record(jobId, kind, ref)` khi có `X-AI-Job-Id`
-- Test: `AiJobGuardFilterTest` (MockMvc + security thật), `AiJobGuardServiceTest`, `RequestSummaryBuilderTest`
+- Create: `modules/aijob/application/AiBacktestRunService.java` (kiểm `hypothesis` 10–1000 trước quota; transaction giữ quota, tạo run, note experiment và result link RUN; hết quota → 429 `AI_JOB_LIMIT_EXCEEDED`)
+- Modify: `modules/backtest/{api/request/RunCreateRequest,application/command/RunCreateCommand,domain/model/BacktestJob,infrastructure/persistence/BacktestRunEntity}.java` (nhận/lưu `hypothesis` và `aiJobId`; `RunCommandService` giữ trách nhiệm tạo run)
+- Modify: các service tạo đối tượng (rule, setup, experiment, report, review, thread message) gọi `AiJobLinkPort.record(jobId, kind, ref)` khi có `X-AI-Job-Id`; `REPORT` được bổ sung vào `ResultLinkKind` và API-014 vì report là output do agent có thể tạo.
+- Test: `AiJobGuardFilterTest` (MockMvc + security thật), `AiJobGuardServiceTest`, `AiBacktestRunServiceTest`, `RunCommandServiceTest`, `RequestSummaryBuilderTest`
 
 **Interfaces:**
 - Produces:
@@ -236,7 +237,7 @@
   - `RequestSummaryBuilder.summarize(method, path, query, status): String` — ví dụ `loss-analysis 2 chiều`, `tạo review`; không chứa body.
   - Người dùng thường gửi `X-AI-Job-Id`: filter bỏ qua header.
 
-- [ ] **Step 1: Test** — thiếu header → 403 `AI_JOB_NOT_RUNNING` + 1 dòng log `rejected`; job STOPPED → 403; `POST /v1/setups/X/versions/6/approve` → 403 `AI_JOB_FORBIDDEN_ENDPOINT` (và log đúng như ví dụ API-016); review cho run khác target → 403 `AI_JOB_TARGET_MISMATCH`; lời gọi thứ 61 → 429; tạo run khi `backtests` hết → 429; token AI gọi `/v1/internal/candles/sync` → 403 (role, không tới guard); USER có header giả → bỏ qua; log `seq` tăng liên tục khi 20 lời gọi song song.
+- [ ] **Step 1: Test** — thiếu header/job không tồn tại → 403 `AI_JOB_NOT_RUNNING`, WARN `azp/path`, không tạo `ai_job_logs`; job STOPPED → 403; `POST /v1/setups/X/versions/6/approve` → 403 `AI_JOB_FORBIDDEN_ENDPOINT` (và log đúng như ví dụ API-016); review cho run khác target → 403 `AI_JOB_TARGET_MISMATCH`; lời gọi thứ 61 → 429; AGT-037: hypothesis thiếu/ngoài 10–1000 → 400 trước khi tăng backtests; hai run hợp lệ lưu hypothesis/aiJobId, note và result link; lần thứ ba → 429; ADMIN tạo run không hypothesis vẫn được; token AI gọi `/v1/internal/candles/sync` → 403 (role, không tới guard); USER có header giả → bỏ qua; log `seq` tăng liên tục khi 20 lời gọi song song.
 - [ ] **Step 2:** FAIL → cài đặt → PASS.
 - [ ] **Step 3: Commit** — `git commit -m "feat(aijob): guard filter, usage limits and call log"`
 

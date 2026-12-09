@@ -468,7 +468,7 @@
 - Ưu tiên: P0 · Loại: Bnd · Chạy với: Mongo thật, P2
 - Loại chạy: local
 - Spec: `aijob.md` §13.3 guard (backtests); P3 "Giả thuyết trước mỗi lần chạy" · Plan: P3 Task 7 (sửa `RunCommandService`)
-- Vai trò: `TRADE_BOT_AI`, `TRADE_BOT_OPERATOR`
+- Vai trò: `TRADE_BOT_AI`, `TRADE_BOT_ADMIN` (ADMIN là vai trò người dùng có quyền tạo run theo P2; OPERATOR không có `DRAFT_WRITE`)
 - Điều kiện trước: `New-AgtRunningJob aij_agt_bt EXPLORE_IDEA @{idea='agt bt';budget=2} 300` với `limits.backtests = 2`, `experimentId` `exp_agt_1` cho phép; body run nhanh `QUICK` của `AGT_SELL@1` (`Get-AgtFx 'run-quick.json'`).
 - Bước:
   1. AI `POST /v1/experiments/exp_agt_1/runs` với body không có `hypothesis`.
@@ -479,11 +479,11 @@
      → Mong đợi: hai run được tạo (`202`/`201` theo P2); mỗi run có `aiJobId = "aij_agt_bt"`, `hypothesis` lưu đúng; experiment `exp_agt_1` có thêm note chứa hypothesis; `usage.backtests = 2`; `resultLinks` của job có 2 phần tử `kind = "RUN"`.
   4. AI tạo run lần thứ 3.
      → Mong đợi: 429 `AI_JOB_LIMIT_EXCEEDED`; không có run mới.
-  5. OPERATOR tạo run (không header, không `hypothesis`).
+  5. ADMIN tạo run (không header, không `hypothesis`).
      → Mong đợi: tạo được; `aiJobId = null`.
 - Không được xảy ra: AI tạo run không có giả thuyết; vượt `limits.backtests`.
 - Dọn dẹp: huỷ các run vừa tạo; `Reset-AgtJobs`.
-- Tự động hoá: JUnit E2E — `AGT037_backtestLimitAndHypothesis` | đã có trong plan: `AiJobGuardFilterTest` (tạo run khi `backtests` hết → 429); **Agent phải viết trước** `RunCommandServiceTest#aiRunRequiresHypothesis`.
+- Tự động hoá: JUnit E2E — `AGT037_backtestLimitAndHypothesis` | đã có trong plan: `AiBacktestRunServiceTest` (validation trước quota, quota 429, note/link); `RunCommandServiceTest` lưu `aiJobId` và hypothesis.
 
 ### AGT-038 Người dùng gửi `X-AI-Job-Id` giả bị bỏ qua
 - Ưu tiên: P0 · Loại: Sec · Chạy với: Mongo thật
@@ -569,6 +569,20 @@
 - Không được xảy ra: log ghi `status = 200` cho lời gọi lỗi.
 - Dọn dẹp: `Reset-AgtJobs`.
 - Tự động hoá: JUnit E2E — `AGT042_logRecordsServiceErrorStatus`.
+
+### AGT-043 Report do AI tạo được liên kết với job
+- Ưu tiên: P1 · Loại: Int · Chạy với: Mongo thật
+- Loại chạy: local
+- Spec: `aijob.md` API-014 (`resultLinks.REPORT`), P3 Task 7
+- Vai trò: AI, ADMIN
+- Điều kiện trước: run `run_agt_wf` ở trạng thái `DONE`; job `REVIEW_RUN` ở trạng thái `RUNNING`, target trỏ tới run đó.
+- Bước:
+  1. AI `POST /v1/runs/run_agt_wf/report` với `X-AI-Job-Id`.
+     → Mong đợi: 200; report được lưu với `aiJobId` của job.
+  2. ADMIN `GET /v1/ai-jobs/{id}`.
+     → Mong đợi: `resultLinks` có `{kind:"REPORT", ref:<reportId>}`; call log có `createdRefs` là `REPORT:<reportId>`.
+- Không được xảy ra: report được lưu nhưng thiếu result link.
+- Tự động hoá: JUnit service test — `ReportCommandServiceTest.linksAiCreatedReportToItsJob`.
 
 ## 4. Callback, dừng và quá giờ
 

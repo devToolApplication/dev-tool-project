@@ -127,3 +127,13 @@ Tất cả được chấm trên **kết quả ngoài mẫu**:
   3. Ước lượng pha 2 (**giả định, cần đo khi code**): 200 ứng viên × khoảng 6 cửa sổ = 1.200 lần giả lập; mỗi lần vài nghìn lệnh và vài chục nghìn mốc nến H1, khoảng 10–50 ms, tổng **dưới 1 phút trên 8 nhân**. Bộ nhớ cho danh sách lệnh gọn: 200 × 100 mã × ~100 lệnh ≈ 2 triệu bản ghi, khoảng vài trăm MB. Đo peak heap và thời gian thực tế; nếu peak vượt 2 GB thì giảm `maxCandidates` hoặc ghi danh sách lệnh tạm ra đĩa. Khi triển khai, sizing `requests.memory = limits.memory` theo peak đã đo và giữ `-XX:MaxRAMPercentage=75` theo chuẩn K8s; không đặt `-Xmx` cứng.
 - Ước lượng với khung kích hoạt H1, 5 năm, 100 mã, 200 bộ ứng viên, 6 cửa sổ: khoảng 2 tỷ lượt đánh giá nến, tức vài phút trên máy 8 nhân. Với khung kích hoạt M15 thì lâu hơn khoảng 4 lần. Vì vậy **AI nên dò trên một nhóm khoảng 20 mã, rồi chạy kiểm chứng cuối trên toàn bộ universe**. Điều kiện duyệt bắt buộc lần chạy phải phủ đủ universe của setup (xem 13.3).
 - **Tính tất định:** cùng `setup@version`, search space, seed, `engineVersion` và `dataFingerprint` thì phải ra cùng kết quả.
+
+## 13. API đọc runs
+
+### 13.4 Danh sách và chi tiết run
+
+`GET /v1/runs?setupCode=&version=&mode=&status=&pass=&experimentId=&page=&size=` (role có `TRADE_BOT_READ`) trả danh sách run mới nhất trước, theo `createdAt DESC` rồi `_id ASC`. Bộ lọc đều tùy chọn; `pass` lọc theo `result.verdict.pass`. `page` mặc định 0, `size` mặc định 20 và tối đa 500; giá trị ngoài giới hạn trả 400. Response dùng page envelope chuẩn và mỗi dòng có `runId`, `setupCode`, `version`, `mode`, `status`, `pass`, `failedChecks`, `cagrPct`, `maxDrawdownPct`, `profitableInstrumentsPct`, `stability`, `threadCount`, `createdAt`, `finishedAt`. Với run chưa có kết quả, các chỉ số và `pass` là `null`, còn `failedChecks` rỗng.
+
+`GET /v1/runs/{id}` (cùng quyền) trả thông tin run và khối `result` dùng cho báo cáo. Ngoài các trường kết quả đang có, khối này cung cấp `checks[{code,label,op,threshold,actual,pass}]`, `metrics`, `yearly[]`, `windows[{index,trainFrom,trainTo,testFrom,testTo,params,trainMetrics,testMetrics}]`, `stability[{param,values[],cv}]`, `exitReasons{SL,TP,TIME}`, và `instruments[{instrumentId,trades,winRate,totalR,avgR,windows}]`. Run không tồn tại trả 404 `RUN_NOT_FOUND`.
+
+`trainMetrics` là bộ chỉ số của ứng viên tốt nhất trên tập huấn luyện; `testMetrics` là bộ chỉ số ngoài mẫu sau khi chọn ứng viên. `perWindow` cũng giữ `trainObjective` và `candidatesTried` để giải thích kết quả tìm kiếm.
