@@ -11,6 +11,71 @@
       "env": {
         "EXCEL_MCP_PAGING_CELLS_LIMIT": "4000"
       }
+    },
+    "basic-memory": {
+      "command": "C:/Users/Hello/.basic-memory-venv-py312/Scripts/basic-memory.exe",
+      "args": [
+        "mcp"
+      ]
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-p",
+        "claude-talk-to-figma-mcp@latest",
+        "claude-talk-to-figma-mcp-server"
+      ]
+    },
+    "kubernetes": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-server-kubernetes"
+      ],
+      "env": {
+        "KUBECONFIG": "C:\\Users\\Hello\\.kube\\config"
+      }
+    },
+    "mongodb": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mongodb-mcp-server",
+        "--connectionString",
+        "${MONGODB_URI}",
+        "--readOnly"
+      ]
+    },
+    "elasticsearch": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@awesome-ai/elasticsearch-mcp"
+      ],
+      "env": {
+        "ES_HOST": "https://elasticsearch.169.58.153.62.nip.io",
+        "ES_USERNAME": "elastic",
+        "ES_PASSWORD": "${ES_PASSWORD}",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "jenkins": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@kud/mcp-jenkins"
+      ],
+      "env": {
+        "MCP_JENKINS_URL": "https://jenkins.169.58.153.62.nip.io",
+        "MCP_JENKINS_USER": "admin",
+        "MCP_JENKINS_API_TOKEN": "${MCP_JENKINS_API_TOKEN}"
+      }
+    },
+    "gitnexus": {
+      "command": "C:\\Users\\Hello\\AppData\\Roaming\\npm\\gitnexus.cmd",
+      "args": [
+        "mcp"
+      ]
     }
   }
 }

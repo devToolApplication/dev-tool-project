@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: DevTool V1 Common Profile
+  version: 1.0.0
+  description: Canonical reusable schemas and security components for backend services
+servers:
+  - url: https://api.devtool.local
+    description: API Gateway
+components:
+  securitySchemes:
+    UserBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ServiceBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    CorrelationIdHeader:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: Correlation ID for request tracing
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Unique key for idempotent state mutation requests
+  schemas:
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance, errorCode, correlationId]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+        correlationId:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    PageMeta:
+      type: object
+      required: [number, size, totalElements, totalPages]
+      properties:
+        number:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    SingleResourceEnvelope:
+      type: object
+      required: [data, correlationId]
+      properties:
+        data:
+          type: object
+        correlationId:
+          type: string
+    CollectionEnvelope:
+      type: object
+      required: [data, page, correlationId]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+        page:
+          $ref: '#/components/schemas/PageMeta'
+        correlationId:
+          type: string
