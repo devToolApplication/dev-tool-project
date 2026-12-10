@@ -41,7 +41,7 @@
 
 1. **PHẢI** dùng `flowable-spring-boot-starter-process` thông qua `core-flowable`; phiên bản Flowable khóa một chỗ trong `core-parent`. Service không tự khai báo version.
 2. **PHẢI** bật bằng **một** cờ `workflow.flowable.enabled`. Cấm giữ thêm cờ thứ hai cho cùng việc (hiện `ai-agent-mcrs` có cả `flowable.process.enabled` và `workflow.flowable.enabled`, cùng đọc `WORKFLOW_FLOWABLE_ENABLED`).
-3. **PHẢI** dùng DB Flowable **riêng của service** (không dùng chung schema giữa các service). Khai báo bằng `workflow.flowable.datasource.*` (host, port, database, username, password, pool). `core-flowable` dựng bean `@FlowableDataSource`; service không tự dựng pool Hikari.
+3. **PHẢI** dùng DB Flowable **riêng của service** (không dùng chung schema giữa các service). Khai báo bằng `workflow.flowable.datasource.*` (host, port, database, username, password, pool). `core-flowable` dựng bean `DataSource` đánh `@Primary` (Flowable 7 không có `@FlowableDataSource`, engine lấy DataSource primary), nên service bật Flowable không dùng thêm DataSource JDBC khác; service không tự dựng pool Hikari.
 4. **PHẢI** để mật khẩu DB ở Secret của service (`<service>-secret`), không commit (xem `deployment-k8s-rules.md`).
 5. **PHẢI** tắt module Flowable không dùng (`cmmn`, `dmn`, `eventregistry`, `idm`) mặc định; chỉ bật khi có lý do ghi trong PR. Nối quyền người dùng với Keycloak, không dùng IDM của Flowable.
 6. **NÊN** `database-schema-update=true` ở dev; môi trường chạy thật dùng chiến lược migrate đã chốt trong rule deploy. Cấu hình qua `flowable.*`, không qua thuộc tính tự đặt.
@@ -219,7 +219,7 @@ Module `core-flowable` trong `develop-tool-core-lib`, package `vn.devTool.core.f
 
 | Thành phần | Nội dung |
 |---|---|
-| `config` | Dependency Flowable, bean `@FlowableDataSource` bind từ `workflow.flowable.datasource.*`, `EngineConfigurationConfigurer`, một cờ `workflow.flowable.enabled`, auto-config |
+| `config` | Dependency Flowable, bean `DataSource` `@Primary` bind từ `workflow.flowable.datasource.*`, `EngineConfigurationConfigurer`, một cờ `workflow.flowable.enabled`, auto-config |
 | `model` | `FlowData<T>`, `CommonFlowData`, `BaseVariableData` |
 | `delegate` | `AbstractWorkflowDelegate<T>`, helper đọc `Expression` (thay `FlowableExpressionUtil`) |
 | `error` | `WorkflowException`, ánh xạ sang `BpmnError` |
