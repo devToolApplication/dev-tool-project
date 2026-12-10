@@ -1,3 +1,5 @@
+> **ĐÃ THAY THẾ (2026-12-09):** plan này viết trên nền code trước commit `86cba5c` (còn `app-table`, PrimeNG, `lightweight-charts`). Dùng `2026-12-09-tradebot-web-foundation.md` và `2026-12-09-tradebot-web-p4.md`.
+
 # Trade Bot Web — Đợt 1 (P4) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
