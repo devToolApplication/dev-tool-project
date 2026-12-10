@@ -13,10 +13,11 @@ Bản đóng gói ngày 2026-12-03. Thư mục bên trong giống hệt Project 
 | 7 | Rule phân quyền Keycloak | `rules/be-keycloak-authorization-rules.md` |
 | 8 | Rule deploy trên K8s | `rules/deployment-k8s-rules.md` |
 | 9 | Rule cấu trúc code Frontend (Angular) | `rules/fe-code-structure-rules.md` |
+| 10 | Rule thiết kế flow Flowable | `rules/be-flowable-rules.md` |
 
 ## Đọc theo thứ tự nào
 
-- Viết service Java: 1 → 7 → 8. Viết service Node.js: 2 (mục 2.6 là chỗ khác Java) → 7 → 8.
+- Viết service Java: 1 → 7 → 8; service có flow Flowable thì đọc thêm 10. Viết service Node.js: 2 (mục 2.6 là chỗ khác Java) → 7 → 8.
 - Làm Frontend (`web/dev-tool-web`): 9, kèm `web/dev-tool-web/CLAUDE.md`.
 - Làm core lib: 3 cho Java, 4 cho Node.js. Hợp đồng HTTP chung (envelope, `PageResponse`, mã lỗi) chuẩn ở file 3 mục 5; đổi thì sửa cả hai core trong cùng release.
 - Chuyển từng service: 5 cho tradebot, 6 cho `ai-agent-sdk-service`. Hai file này gom mọi việc riêng của service (code, dữ liệu, Keycloak, Secret, deploy, thứ tự làm).
