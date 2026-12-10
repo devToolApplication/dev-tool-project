@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Danh sách setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 980px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a class="on" href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<h1 style="margin: 0; font-size: 24px">Setup</h1>
+<p class="muted" style="margin: 4px 0 0; font-size: 14px">Kết luận lần chạy mới nhất của từng setup. Bấm vào ô lần chạy để mở thẳng báo cáo.</p>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span class="tag" style="background: #dcfce7; color: #166534; align-self: center">2 đang chạy thật</span>
+<span class="tag" style="background: #fef3c7; color: #854d0e; align-self: center">3 luồng chờ AI</span>
+<button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ AI trả lời các luồng chờ (3)</button>
+</div>
+</div>
+<div class="card" style="padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600" class="muted">Tìm mã<input class="inp" type="text" placeholder="VD: SELL_RES" style="width: 200px"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600" class="muted">Trạng thái<select class="inp" style="width: 150px"><option>Tất cả</option><option>Nháp</option><option>Đã duyệt</option><option>Đã tắt</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600" class="muted">Kết luận<select class="inp" style="width: 150px"><option>Tất cả</option><option>Đạt</option><option>Không đạt</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600" class="muted">Hướng<select class="inp" style="width: 120px"><option>Cả hai</option><option>BUY</option><option>SELL</option></select></label>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; align-self: flex-end; min-height: 40px"><input type="checkbox"> Có luồng chờ AI</label>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="tbl">
+<thead><tr><th>Setup</th><th>Trạng thái</th><th>Lần chạy mới nhất</th><th style="text-align: right">CAGR</th><th style="text-align: right">Thụt vốn</th><th style="text-align: right">Coin có lãi</th><th style="text-align: right">Lệnh</th><th>Tín hiệu 30 ngày</th><th>Chờ AI</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<tr>
+<td><a href="SetupDetail.dc.html" style="font-weight: 600">{{r.code}}</a><div class="muted" style="font-size: 12px; margin-top: 2px">{{r.side}} · v{{r.ver}}</div></td>
+<td><span class="tag" style="{{r.statusStyle}}">{{r.status}}</span></td>
+<td><a href="RunReport.dc.html" style="display: block"><span class="tag" style="{{r.verdictStyle}}">{{r.verdict}}</span> <span class="muted" style="font-size: 12px">{{r.run}}</span></a><div style="font-size: 12px; color: #b91c1c; margin-top: 4px">{{r.failed}}</div></td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{r.cagr}}</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{r.dd}}</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{r.prof}}</td>
+<td style="text-align: right; font-variant-numeric: tabular-nums">{{r.trades}}</td>
+<td style="font-variant-numeric: tabular-nums">{{r.live}}</td>
+<td>{{r.ai}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div class="muted" style="display: flex; justify-content: space-between; font-size: 13px"><span>6 setup</span><span>Trang 1 / 1</span></div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = 'background:#dcfce7;color:#166534', bad = 'background:#fee2e2;color:#991b1b', run = 'background:#e0e7ff;color:#3730a3';
+    const st = { 'Đã duyệt': 'background:#dcfce7;color:#166534', 'Nháp': 'background:#f4f4f5;color:#3f3f46', 'Đã tắt': 'background:#e4e4e7;color:#52525b' };
+    const rows = [
+      ['SELL_RES_REJECT','SELL',6,'Đã duyệt','Không đạt','run_8f2 · 2 giờ trước','Thụt vốn 24.3% > 20%','18.2%','24.3%','74%','312','14 · +3.2R','2 chờ'],
+      ['BUY_SUP_BOUNCE','BUY',3,'Đã duyệt','Đạt','run_71c · hôm qua','','21.5%','14.8%','78%','268','9 · +4.1R','—'],
+      ['SELL_RES_REJECT_RSI','SELL',2,'Nháp','Không đạt','run_90a · 3 giờ trước','Coin có lãi 61% < 70% · CAGR 9.8% < 15%','9.8%','16.1%','61%','198','—','1 chờ'],
+      ['BUY_MA20_CROSS','BUY',1,'Nháp','Đang chạy','run_93d · 41%','','—','—','—','—','—','—'],
+      ['SELL_PIN_D1TREND','SELL',4,'Nháp','Không đạt','run_66b · 2 ngày trước','Lệnh 74 < 100','16.0%','11.2%','72%','74','—','—'],
+      ['BUY_ENGULF_SUP','BUY',2,'Đã tắt','Đạt','run_41e · 12 ngày trước','','15.9%','18.7%','71%','140','0','—']
+    ];
+    return { rows: rows.map(r => ({ code:r[0], side:r[1], ver:r[2], status:r[3], statusStyle: st[r[3]], verdict:r[4],
+      verdictStyle: r[4]==='Đạt'?ok:(r[4]==='Đang chạy'?run:bad), run:r[5], failed:r[6], cagr:r[7], dd:r[8], prof:r[9], trades:r[10], live:r[11], ai:r[12] })) };
+  }
+}
+</script>
+</body>
+</html>

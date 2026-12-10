@@ -1,0 +1,201 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Main.dc.html": {
+   "expand": "fill",
+   "h": 980,
+   "is_interactive": true,
+   "page": "dot1",
+   "title": "1. Danh sách setup",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "SetupDetail.dc.html": {
+   "expand": "fill",
+   "h": 1160,
+   "is_interactive": true,
+   "page": "dot1",
+   "title": "2. Chi tiết setup",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "RunReport.dc.html": {
+   "expand": "fill",
+   "h": 1360,
+   "is_interactive": true,
+   "page": "dot1",
+   "title": "3. Báo cáo lần chạy",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "TradeDrawer.dc.html": {
+   "expand": "fill",
+   "h": 1000,
+   "is_interactive": true,
+   "page": "dot1",
+   "title": "3b. Lệnh + ngăn chart lệnh",
+   "w": 1440,
+   "x": 0,
+   "y": 1460
+  },
+  "Discussions.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "dot1",
+   "title": "5. Hộp thảo luận",
+   "w": 1440,
+   "x": 1520,
+   "y": 1460
+  },
+  "Instruments.dc.html": {
+   "expand": "fill",
+   "h": 960,
+   "is_interactive": true,
+   "page": "dot1",
+   "title": "9. Coin và dữ liệu",
+   "w": 1440,
+   "x": 3040,
+   "y": 1460
+  },
+  "Chart.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "dot2",
+   "title": "11. Chart",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Compare.dc.html": {
+   "expand": "fill",
+   "h": 1240,
+   "is_interactive": true,
+   "page": "dot2",
+   "title": "4. So sánh lần chạy",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Signals.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "page": "dot2",
+   "title": "8. Tín hiệu",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "Rules.dc.html": {
+   "expand": "fill",
+   "h": 1000,
+   "is_interactive": true,
+   "page": "dot2",
+   "title": "7. Thư viện rule + sửa JSON",
+   "w": 1440,
+   "x": 0,
+   "y": 1320
+  },
+  "Experiments.dc.html": {
+   "expand": "fill",
+   "h": 960,
+   "is_interactive": true,
+   "page": "dot2",
+   "title": "6. Phiên thử nghiệm",
+   "w": 1440,
+   "x": 1520,
+   "y": 1320
+  },
+  "Operations.dc.html": {
+   "expand": "fill",
+   "h": 1060,
+   "is_interactive": true,
+   "page": "dot2",
+   "title": "10. Vận hành",
+   "w": 1440,
+   "x": 3040,
+   "y": 1320
+  },
+  "RulePreview.dc.html": {
+   "expand": "fill",
+   "h": 980,
+   "is_interactive": true,
+   "page": "dot2",
+   "title": "7b. Xem rule trên chart",
+   "w": 1440,
+   "x": 0,
+   "y": 2440
+  },
+  "AiJobLog.dc.html": {
+   "expand": "fill",
+   "h": 1100,
+   "is_interactive": true,
+   "page": "dot1",
+   "title": "12. Xem agent đã làm gì (AI job)",
+   "w": 1440,
+   "x": 4560,
+   "y": 0
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-12-03T02:41:46Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "page": "dot1",
+  "view": "canvas"
+ },
+ "notes": {
+  "t1": {
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "dot1",
+   "text": "Đợt 1 — xem báo cáo AI theo setup",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t2": {
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "dot2",
+   "text": "Đợt 2 — chart, so sánh, cấu hình, vận hành",
+   "x": 0,
+   "y": -300
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "SetupDetail.dc.html",
+  "RunReport.dc.html",
+  "TradeDrawer.dc.html",
+  "Discussions.dc.html",
+  "Instruments.dc.html",
+  "AiJobLog.dc.html",
+  "Chart.dc.html",
+  "Compare.dc.html",
+  "Signals.dc.html",
+  "Rules.dc.html",
+  "Experiments.dc.html",
+  "Operations.dc.html",
+  "RulePreview.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "dot1",
+   "name": "Đợt 1"
+  },
+  {
+   "id": "dot2",
+   "name": "Đợt 2"
+  }
+ ],
+ "title": "Trade Bot Admin – mockup màn hình"
+}

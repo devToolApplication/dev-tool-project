@@ -17,9 +17,13 @@ __pycache__/
 # Claude & Codex local runtime
 .claude/
 .codex/
+.codex-live-secret-code
+.superpowers/brainstorm/
 .tool/
 .ua/
 .worktrees/
+cookies.txt
+test-results/
 
 # Legacy root workspace copies (now managed under submodules: services/, libs/, web/, infra/, tools/)
 ai-agent-mcrs/
@@ -37,3 +41,9 @@ trade-bot-mcrs/
 agent-skill/
 
 .github/settings.xml
+
+# Local agent installs, caches and QA run output
+.agent/
+cache/
+qa-artifacts/
+/package-lock.json

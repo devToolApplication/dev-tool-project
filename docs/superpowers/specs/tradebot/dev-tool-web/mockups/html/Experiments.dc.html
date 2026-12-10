@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Phiên thử nghiệm</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a class="on" href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><nav aria-label="Breadcrumb" class="muted" style="font-size: 13px"><a href="Experiments.dc.html">Phiên thử nghiệm</a> / exp_42</nav><button class="btn" type="button" style="border-color: #a5b4fc; background: #eef2ff; color: #3730a3">✦ Tạo phiên từ ý tưởng</button></div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px">
+<div><div style="display: flex; gap: 10px; align-items: center"><h1 style="margin: 0; font-size: 24px">Bán tại kháng cự có đảo chiều</h1><span class="tag" style="background: #e0e7ff; color: #3730a3">Đang mở</span></div>
+<blockquote style="margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid #c7d2fe; background: #fff; font-size: 14px; line-height: 1.5; max-width: 760px">“Nếu giá chạm kháng cự và có dấu hiệu đảo chiều thì bán. Thử nhiều kiểu kháng cự và nhiều kiểu nến đảo chiều, xem cái nào ổn định trên 100 coin.”</blockquote></div>
+<div class="card" style="padding: 12px; min-width: 240px"><div class="muted" style="font-size: 12px; font-weight: 600">Ngân sách</div><div style="font-size: 20px; font-weight: 700; margin-top: 4px">37 / 200 lần chạy</div><div style="height: 8px; background: #f4f4f5; border-radius: 4px; margin-top: 8px"><div style="height: 8px; width: 18%; background: #4f46e5; border-radius: 4px"></div></div>
+<div style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px"><span class="tag" style="background: #e0e7ff; color: #3730a3; padding: 5px 10px">● AI đang dò · 18 phút</span><div style="display: flex; gap: 8px; align-items: center"><button class="btn" type="button" style="min-height: 32px; padding: 0 10px; font-size: 12px; color: #b91c1c; border-color: #fecaca">Dừng</button><a href="AiJobLog.dc.html" style="font-size: 12px; font-weight: 600">Xem agent đã làm gì</a></div></div><div class="muted" style="font-size: 12px; margin-top: 6px">3 run đạt · 1 đang chạy</div></div>
+</div>
+<div class="muted" style="font-size: 13px">Ngưỡng: ≥3 năm · ≥100 lệnh · ≥70% coin có lãi · thụt vốn ≤20% · CAGR ≥15% · năm tệ nhất ≥ −10% · Walk-forward 24/6/6 lăn · 200 bộ tham số/cửa sổ</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" style="flex: 999 1 600px; min-width: 0; padding: 16px">
+<h2 style="margin: 0 0 10px; font-size: 16px">Bảng xếp hạng</h2>
+<div style="overflow-x: auto"><table class="tbl">
+<thead><tr><th>#</th><th>Run · setup</th><th>Kết luận</th><th style="text-align: right">Calmar</th><th style="text-align: right">CAGR</th><th style="text-align: right">Thụt vốn</th><th>Check trượt</th></tr></thead>
+<tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr><td>{{r.i}}</td><td><a href="RunReport.dc.html" style="font-weight: 600">{{r.run}}</a><div class="muted" style="font-size: 12px">{{r.setup}}</div></td><td><span class="tag" style="{{r.vs}}">{{r.v}}</span></td><td style="text-align: right">{{r.cal}}</td><td style="text-align: right">{{r.cagr}}</td><td style="text-align: right">{{r.dd}}</td><td style="font-size: 12px; color: #b91c1c">{{r.f}}</td></tr></sc-for></tbody>
+</table></div>
+</section>
+<section class="card" style="flex: 1 1 320px; min-width: 0; padding: 16px">
+<h2 style="margin: 0 0 10px; font-size: 16px">Ghi chú của AI</h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{notes}}" as="n" hint-placeholder-count="4"><li style="border-left: 2px solid #c7d2fe; padding-left: 10px"><div class="muted" style="font-size: 12px">{{n.t}}</div><div style="font-size: 13px; line-height: 1.5">{{n.x}}</div></li></sc-for>
+</ol>
+</section>
+</div>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ok = 'background:#dcfce7;color:#166534', bad = 'background:#fee2e2;color:#991b1b';
+    const rows = [
+      [1, 'run_3ac', 'SELL_RES_REJECT v5', 'Đạt', ok, '1.21', '21.0%', '17.4%', ''],
+      [2, 'run_77f', 'SELL_RES_ENGULF v2', 'Đạt', ok, '1.08', '17.9%', '16.6%', ''],
+      [3, 'run_5d0', 'SELL_RES_REJECT v4', 'Đạt', ok, '1.02', '16.3%', '16.0%', ''],
+      [4, 'run_8f2', 'SELL_RES_REJECT v6', 'Không đạt', bad, '0.75', '18.2%', '24.3%', 'Thụt vốn'],
+      [5, 'run_90a', 'SELL_RES_REJECT_RSI v2', 'Không đạt', bad, '0.61', '9.8%', '16.1%', 'Coin có lãi · CAGR'],
+      [6, 'run_66b', 'SELL_PIN_D1TREND v4', 'Không đạt', bad, '1.43', '16.0%', '11.2%', 'Số lệnh']
+    ];
+    return {
+      rows: rows.map(r => ({ i: r[0], run: r[1], setup: r[2], v: r[3], vs: r[4], cal: r[5], cagr: r[6], dd: r[7], f: r[8] || '—' })),
+      notes: [
+        { t: '2 giờ trước', x: 'v6 tăng tp.ratio lên 2.5 làm thụt vốn vượt ngưỡng; sẽ thử lại với buffer SL 0.5 ATR.' },
+        { t: 'hôm qua', x: 'Kháng cự kiểu đỉnh N nến kém hơn pivot ở mọi cửa sổ; dừng nhánh này.' },
+        { t: '14/11', x: 'Engulfing + pivot cho kết quả gần với pin bar + pivot, giữ cả hai trong nhóm OR.' },
+        { t: '12/11', x: 'Theo ghi chú của chủ dự án, tất cả phương án sau dùng minTouches ≥ 2.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lệnh và ngăn chart lệnh</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#fafafa}
+a{color:#4338ca;text-decoration:none}a:hover{color:#312e81}
+.card{background:#fff;border:1px solid #e4e4e7;border-radius:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#52525b;padding:10px;border-bottom:1px solid #e4e4e7;background:#f4f4f5;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #f4f4f5;vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d8;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#18181b}
+.btn.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.nav a{display:block;padding:9px 12px;border-radius:6px;color:#3f3f46;font-size:14px}
+.nav a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+.muted{color:#52525b}
+.inp{min-height:40px;box-sizing:border-box;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;font:inherit;font-size:13px;background:#fff}
+</style>
+</helmet>
+<div style="min-height: 1000px; display: flex; flex-direction: column">
+<header style="height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; border-bottom: 1px solid #e4e4e7">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 6px; background: #4f46e5; display: inline-block"></span>Dev Tool</div>
+<div class="muted" style="font-size: 13px">chủ dự án · TRADE_BOT_ADMIN</div>
+</header>
+<div style="display: flex; flex-wrap: wrap; flex: 1">
+<nav class="nav" aria-label="Trade bot" style="flex: 1 1 220px; max-width: 240px; padding: 16px 12px; background: #fff; border-right: 1px solid #e4e4e7; box-sizing: border-box">
+<div class="muted" style="font-size: 12px; font-weight: 600; padding: 0 12px 8px; letter-spacing: .04em">TRADE BOT</div>
+<a class="on" href="Main.dc.html">Setup</a>
+<a href="Discussions.dc.html">Thảo luận <span class="tag" style="background: #fef3c7; color: #854d0e">3</span></a>
+<a href="Chart.dc.html">Chart</a>
+<a href="Signals.dc.html">Tín hiệu</a>
+<a href="Experiments.dc.html">Phiên thử nghiệm</a>
+<a href="Rules.dc.html">Thư viện rule</a>
+<a href="Instruments.dc.html">Coin và dữ liệu</a>
+<a href="Operations.dc.html">Vận hành</a>
+<a href="AiJobLog.dc.html">AI job <span class="tag" style="background: #e0e7ff; color: #3730a3">2</span></a>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; background: #f4f4f5">
+<section class="card" style="flex: 1 1 360px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<nav aria-label="Breadcrumb" class="muted" style="font-size: 13px"><a href="RunReport.dc.html">run_8f2</a> / Lệnh</nav>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><span class="tag" style="background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe">Lọc: mfeBeforeLoss ≥ 0.5R ✕</span><span class="tag" style="background: #f4f4f5; color: #3f3f46">64 lệnh</span></div>
+<div style="overflow-x: auto"><table class="tbl">
+<thead><tr><th>#</th><th>Coin</th><th>Tín hiệu</th><th style="text-align: right">R</th><th style="text-align: right">MFE</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr style="background: {{r.bg}}"><td>{{r.n}}</td><td style="font-weight: 600">{{r.coin}}</td><td class="muted">{{r.t}}</td><td style="text-align: right; color: #b91c1c">{{r.r}}</td><td style="text-align: right">{{r.mfe}}</td></tr>
+</sc-for>
+</tbody></table></div>
+</section>
+<section class="card" aria-label="Chart lệnh" style="flex: 999 1 640px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+<div><h2 style="margin: 0; font-size: 18px">Lệnh #142 · SOLUSDT · SELL</h2><div class="muted" style="font-size: 13px; margin-top: 2px">Cửa sổ 5 · tín hiệu 14/03/2025 09:00 · thua −1.00R · giữ 14 nến H1</div></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><button class="btn" type="button" aria-label="Lệnh trước">← Trước</button><button class="btn" type="button" aria-label="Lệnh sau">Sau →</button><button class="btn pri" type="button">Comment lệnh này</button><button class="btn" type="button" aria-label="Đóng">✕</button></div>
+</div>
+<div role="group" aria-label="Khung" style="display: flex; gap: 4px"><button class="btn" type="button">M15</button><button class="btn pri" type="button">H1</button><button class="btn" type="button">H4</button><button class="btn" type="button">D1</button></div>
+<svg viewBox="0 0 760 300" role="img" aria-label="Chart nến H1 của lệnh 142 với vùng kháng cự, giá vào, SL, TP và điểm thoát" style="width: 100%; height: auto; background: #fff; border: 1px solid #f4f4f5; border-radius: 6px">
+<rect x="0" y="70" width="760" height="12" fill="#fde68a" opacity=".55"></rect>
+<text x="6" y="66" font-size="11" fill="#854d0e">rej.touch: vùng kháng cự H4 (2 lần chạm)</text>
+<rect x="436" y="88" width="160" height="26" fill="#bbf7d0" opacity=".5"></rect>
+<line x1="0" y1="62" x2="760" y2="62" stroke="#b91c1c" stroke-dasharray="6 4"></line><text x="700" y="58" font-size="11" fill="#b91c1c">SL</text>
+<line x1="0" y1="148" x2="760" y2="148" stroke="#15803d" stroke-dasharray="6 4"></line><text x="700" y="144" font-size="11" fill="#15803d">TP 2R</text>
+<line x1="0" y1="88" x2="760" y2="88" stroke="#4f46e5" stroke-width="1"></line><text x="6" y="100" font-size="11" fill="#3730a3">Vào lệnh</text>
+<polyline fill="none" stroke="#7c3aed" stroke-width="1.5" points="0,250 120,220 240,170 360,120 480,100 600,92 760,80"></polyline><text x="6" y="244" font-size="11" fill="#6d28d9">trend.ma (EMA50 D1)</text>
+<line x1="9.3" y1="226" x2="9.3" y2="237" stroke="#15803d" stroke-width="1"></line><rect x="3.3" y="230" width="11.9" height="4" fill="#15803d"></rect><line x1="27.8" y1="220" x2="27.8" y2="237" stroke="#15803d" stroke-width="1"></line><rect x="21.9" y="225" width="11.9" height="5" fill="#15803d"></rect><line x1="46.3" y1="218" x2="46.3" y2="227" stroke="#15803d" stroke-width="1"></line><rect x="40.4" y="220" width="11.9" height="5" fill="#15803d"></rect><line x1="64.9" y1="208" x2="64.9" y2="222" stroke="#15803d" stroke-width="1"></line><rect x="58.9" y="214" width="11.9" height="6" fill="#15803d"></rect><line x1="83.4" y1="206" x2="83.4" y2="220" stroke="#15803d" stroke-width="1"></line><rect x="77.5" y="210" width="11.9" height="4" fill="#15803d"></rect><line x1="102.0" y1="202" x2="102.0" y2="216" stroke="#15803d" stroke-width="1"></line><rect x="96.0" y="204" width="11.9" height="6" fill="#15803d"></rect><line x1="120.5" y1="197" x2="120.5" y2="206" stroke="#15803d" stroke-width="1"></line><rect x="114.6" y="200" width="11.9" height="4" fill="#15803d"></rect><line x1="139.0" y1="190" x2="139.0" y2="205" stroke="#15803d" stroke-width="1"></line><rect x="133.1" y="192" width="11.9" height="8" fill="#15803d"></rect><line x1="157.6" y1="181" x2="157.6" y2="194" stroke="#15803d" stroke-width="1"></line><rect x="151.6" y="186" width="11.9" height="6" fill="#15803d"></rect><line x1="176.1" y1="177" x2="176.1" y2="188" stroke="#15803d" stroke-width="1"></line><rect x="170.2" y="180" width="11.9" height="6" fill="#15803d"></rect><line x1="194.6" y1="166" x2="194.6" y2="185" stroke="#15803d" stroke-width="1"></line><rect x="188.7" y="172" width="11.9" height="8" fill="#15803d"></rect><line x1="213.2" y1="163" x2="213.2" y2="178" stroke="#15803d" stroke-width="1"></line><rect x="207.2" y="165" width="11.9" height="7" fill="#15803d"></rect><line x1="231.7" y1="156" x2="231.7" y2="168" stroke="#15803d" stroke-width="1"></line><rect x="225.8" y="158" width="11.9" height="7" fill="#15803d"></rect><line x1="250.2" y1="143" x2="250.2" y2="165" stroke="#15803d" stroke-width="1"></line><rect x="244.3" y="150" width="11.9" height="8" fill="#15803d"></rect><line x1="268.8" y1="134" x2="268.8" y2="152" stroke="#15803d" stroke-width="1"></line><rect x="262.8" y="140" width="11.9" height="10" fill="#15803d"></rect><line x1="287.3" y1="126" x2="287.3" y2="146" stroke="#15803d" stroke-width="1"></line><rect x="281.4" y="132" width="11.9" height="8" fill="#15803d"></rect><line x1="305.9" y1="119" x2="305.9" y2="134" stroke="#15803d" stroke-width="1"></line><rect x="299.9" y="124" width="11.9" height="8" fill="#15803d"></rect><line x1="324.4" y1="113" x2="324.4" y2="126" stroke="#15803d" stroke-width="1"></line><rect x="318.5" y="116" width="11.9" height="8" fill="#15803d"></rect><line x1="342.9" y1="102" x2="342.9" y2="119" stroke="#15803d" stroke-width="1"></line><rect x="337.0" y="108" width="11.9" height="8" fill="#15803d"></rect><line x1="361.5" y1="96" x2="361.5" y2="113" stroke="#15803d" stroke-width="1"></line><rect x="355.5" y="100" width="11.9" height="8" fill="#15803d"></rect><line x1="380.0" y1="89" x2="380.0" y2="106" stroke="#15803d" stroke-width="1"></line><rect x="374.1" y="92" width="11.9" height="8" fill="#15803d"></rect><line x1="398.5" y1="84" x2="398.5" y2="98" stroke="#15803d" stroke-width="1"></line><rect x="392.6" y="86" width="11.9" height="6" fill="#15803d"></rect><line x1="417.1" y1="66" x2="417.1" y2="92" stroke="#b91c1c" stroke-width="1"></line><rect x="411.1" y="86" width="11.9" height="2" fill="#b91c1c"></rect><line x1="435.6" y1="73" x2="435.6" y2="87" stroke="#b91c1c" stroke-width="1"></line><rect x="429.7" y="80" width="11.9" height="4" fill="#b91c1c"></rect><line x1="454.1" y1="82" x2="454.1" y2="96" stroke="#b91c1c" stroke-width="1"></line><rect x="448.2" y="84" width="11.9" height="6" fill="#b91c1c"></rect><line x1="472.7" y1="82" x2="472.7" y2="97" stroke="#15803d" stroke-width="1"></line><rect x="466.8" y="88" width="11.9" height="2" fill="#15803d"></rect><line x1="491.2" y1="85" x2="491.2" y2="100" stroke="#b91c1c" stroke-width="1"></line><rect x="485.3" y="88" width="11.9" height="8" fill="#b91c1c"></rect><line x1="509.8" y1="94" x2="509.8" y2="110" stroke="#b91c1c" stroke-width="1"></line><rect x="503.8" y="96" width="11.9" height="8" fill="#b91c1c"></rect><line x1="528.3" y1="97" x2="528.3" y2="112" stroke="#b91c1c" stroke-width="1"></line><rect x="522.4" y="104" width="11.9" height="6" fill="#b91c1c"></rect><line x1="546.8" y1="104" x2="546.8" y2="116" stroke="#b91c1c" stroke-width="1"></line><rect x="540.9" y="110" width="11.9" height="4" fill="#b91c1c"></rect><line x1="565.4" y1="102" x2="565.4" y2="117" stroke="#15803d" stroke-width="1"></line><rect x="559.4" y="108" width="11.9" height="6" fill="#15803d"></rect><line x1="583.9" y1="95" x2="583.9" y2="115" stroke="#15803d" stroke-width="1"></line><rect x="578.0" y="100" width="11.9" height="8" fill="#15803d"></rect><line x1="602.4" y1="88" x2="602.4" y2="105" stroke="#15803d" stroke-width="1"></line><rect x="596.5" y="94" width="11.9" height="6" fill="#15803d"></rect><line x1="621.0" y1="82" x2="621.0" y2="99" stroke="#15803d" stroke-width="1"></line><rect x="615.0" y="86" width="11.9" height="8" fill="#15803d"></rect><line x1="639.5" y1="72" x2="639.5" y2="91" stroke="#15803d" stroke-width="1"></line><rect x="633.6" y="78" width="11.9" height="8" fill="#15803d"></rect><line x1="658.0" y1="66" x2="658.0" y2="82" stroke="#15803d" stroke-width="1"></line><rect x="652.1" y="70" width="11.9" height="8" fill="#15803d"></rect><line x1="676.6" y1="61" x2="676.6" y2="73" stroke="#15803d" stroke-width="1"></line><rect x="670.7" y="64" width="11.9" height="6" fill="#15803d"></rect><line x1="695.1" y1="51" x2="695.1" y2="67" stroke="#15803d" stroke-width="1"></line><rect x="689.2" y="58" width="11.9" height="6" fill="#15803d"></rect><line x1="713.7" y1="50" x2="713.7" y2="64" stroke="#15803d" stroke-width="1"></line><rect x="707.7" y="52" width="11.9" height="6" fill="#15803d"></rect><line x1="732.2" y1="48" x2="732.2" y2="62" stroke="#b91c1c" stroke-width="1"></line><rect x="726.3" y="52" width="11.9" height="4" fill="#b91c1c"></rect><line x1="750.7" y1="51" x2="750.7" y2="64" stroke="#b91c1c" stroke-width="1"></line><rect x="744.8" y="56" width="11.9" height="4" fill="#b91c1c"></rect>
+<path d="M 426 52 l 8 -10 l 8 10 z" fill="#4f46e5"></path><text x="404" y="36" font-size="11" fill="#3730a3">pin bar</text>
+<circle cx="695" cy="62" r="6" fill="none" stroke="#b91c1c" stroke-width="2"></circle>
+</svg>
+<div class="muted" style="font-size: 12px; display: flex; flex-wrap: wrap; gap: 14px"><span>Vùng vàng: kháng cự</span><span>Vùng xanh: MFE +0.87R</span><span>Vòng đỏ: thoát ở SL</span><span>Tím: EMA50 D1</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="border: 1px solid #f4f4f5; border-radius: 6px; padding: 12px"><div class="muted" style="font-size: 12px; font-weight: 600; margin-bottom: 6px">FACTS LÚC VÀO LỆNH</div>
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0"><span class="muted">{{f.k}}</span><span style="font-variant-numeric: tabular-nums">{{f.v}}</span></div></sc-for></div>
+<div style="border: 1px solid #f4f4f5; border-radius: 6px; padding: 12px"><div class="muted" style="font-size: 12px; font-weight: 600; margin-bottom: 6px">BỐI CẢNH VÀ KẾT QUẢ</div>
+<sc-for list="{{ctx}}" as="f" hint-placeholder-count="5"><div style="display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0"><span class="muted">{{f.k}}</span><span>{{f.v}}</span></div></sc-for></div>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [[139,'BTCUSDT','11/03 14:00','−1.00R','+0.62R'],[140,'ETHUSDT','12/03 02:00','−1.00R','+0.55R'],[142,'SOLUSDT','14/03 09:00','−1.00R','+0.87R'],[147,'AVAXUSDT','15/03 21:00','−1.00R','+0.71R'],[151,'LINKUSDT','18/03 06:00','−1.00R','+0.50R'],[156,'DOGEUSDT','19/03 11:00','−1.00R','+0.93R'],[160,'ADAUSDT','21/03 04:00','−1.00R','+0.58R'],[163,'XRPUSDT','22/03 17:00','−1.00R','+0.66R']];
+    return {
+      rows: rows.map(r => ({ n: r[0], coin: r[1], t: r[2], r: r[3], mfe: r[4], bg: r[0] === 142 ? '#eef2ff' : 'transparent' })),
+      facts: [{k:'rej.touch.level',v:'186.40'},{k:'rej.touch.zoneTop',v:'187.10'},{k:'rej.touch.touches',v:'2'},{k:'rej.rev.pin.high',v:'187.35'},{k:'trend.ma',v:'179.80'}],
+      ctx: [{k:'Xu hướng khung lớn',v:'UP (H4)'},{k:'Biến động',v:'HIGH (phân vị 81%)'},{k:'Khoảng SL',v:'0.9 ATR'},{k:'Lý do thoát',v:'SL'},{k:'MFE / MAE',v:'+0.87R / −1.00R'}]
+    };
+  }
+}
+</script>
+</body>
+</html>
