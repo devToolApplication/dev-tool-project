@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0f172a;background:#f8fafc;font-size:14px}
+a{color:#4338ca;text-decoration:none}a:hover{color:#3730a3}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:8px}
+.muted{color:#475569}.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-ok{background:#dcfce7;color:#166534}.t-bad{background:#fee2e2;color:#991b1b}.t-run{background:#e0e7ff;color:#3730a3}
+.t-warn{background:#fef3c7;color:#92400e}.t-neu{background:#f1f5f9;color:#334155}.t-ai{background:#ede9fe;color:#5b21b6}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#0f172a}
+.btn.pri{background:#4338ca;border-color:#4338ca;color:#fff}
+.inp{min-height:40px;padding:0 12px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;background:#fff;min-width:0}
+.shell{min-height:100vh;display:flex;flex-direction:column}
+header.top{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#fff;border-bottom:1px solid #e2e8f0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}.brand i{width:28px;height:28px;border-radius:6px;background:#4338ca;display:inline-block}
+.body{display:flex;flex-wrap:wrap;flex:1}
+nav.side{flex:1 1 220px;max-width:240px;padding:16px 12px;background:#fff;border-right:1px solid #e2e8f0}
+nav.side .grp{font-size:12px;font-weight:600;padding:0 12px 8px;letter-spacing:.04em;color:#475569}
+nav.side a{display:block;padding:9px 12px;border-radius:6px;color:#334155;margin-bottom:2px}
+nav.side a.on{background:#eef2ff;color:#3730a3;font-weight:600}
+main{flex:999 1 560px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:22px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#475569;padding:10px;border-bottom:1px solid #e2e8f0;background:#f8fafc;white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #eef2f6;vertical-align:top}
+.tbl tr:hover td{background:#f8fafc}
+@media(max-width:760px){nav.side{max-width:none;flex-basis:100%;border-right:0;border-bottom:1px solid #e2e8f0}main{padding:12px}.hide-sm{display:none}}

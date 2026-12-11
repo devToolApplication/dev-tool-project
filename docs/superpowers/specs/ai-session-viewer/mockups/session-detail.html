@@ -1,0 +1,56 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Sessions – Chi tiết</title><link rel="stylesheet" href="common.css">
+<style>
+.wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.chat{flex:999 1 520px;min-width:0;padding:16px;display:flex;flex-direction:column;gap:14px}.aside{flex:1 1 260px;max-width:320px;padding:14px;position:sticky;top:12px}
+.sep{display:flex;align-items:center;gap:10px;color:#475569;font-size:12px}.sep:before,.sep:after{content:"";flex:1;border-top:1px dashed #cbd5e1}
+.row{display:flex;gap:10px}.row.user{justify-content:flex-end}
+.av{width:28px;height:28px;border-radius:50%;background:#ede9fe;color:#5b21b6;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.bub{max-width:min(760px,88%);padding:10px 14px;border-radius:12px;line-height:1.55}
+.bub.u{background:#4338ca;color:#fff;border-bottom-right-radius:4px}.bub.a{background:#f1f5f9;border-bottom-left-radius:4px}
+.bub code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:12px}
+.bub pre{white-space:pre-wrap;margin:8px 0 0;background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:8px;overflow:auto;font-size:12px}
+.meta{font-size:11px;color:#64748b;margin-top:4px}
+.tool{border:1px solid #e2e8f0;border-radius:8px;background:#fff;margin:6px 0 6px 38px;max-width:min(760px,88%)}
+.tool summary{cursor:pointer;padding:8px 12px;display:flex;gap:8px;align-items:center;font-size:12px;list-style:none}
+.tool pre{margin:0;padding:10px 12px;border-top:1px solid #e2e8f0;background:#0f172a;color:#cbd5e1;font-size:12px;overflow:auto;max-height:140px}
+.banner{background:#fef3c7;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:8px 12px;font-size:12px;margin-left:38px}
+.runi{display:flex;gap:8px;align-items:flex-start;padding:8px;border-radius:6px}.runi:hover{background:#f8fafc}.runi.on{background:#eef2ff}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:#94a3b8;display:inline-block}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}dt{color:#475569}dd{margin:0;word-break:break-all}
+</style></head><body><div class="shell"><header class="top"><div class="brand"><i></i>Dev Tool</div><div class="muted">người dùng · AI_AGENT_SESSION_READ</div></header><div class="body"><nav class="side" aria-label="Menu"><div class="grp">TRADE BOT</div><a href="#">Setup</a><a href="#">AI job</a><a href="#">Vận hành</a><div class="grp" style="margin-top:12px">AI AGENT</div><a class="on" href="sessions-list.html">AI Sessions</a></nav>
+<main>
+<nav class="muted" aria-label="Breadcrumb"><a href="sessions-list.html">AI Sessions</a> / <span class="mono">019b0f3a-7c21…e4</span></nav>
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;align-items:center"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1>facebook-agent</h1><span class="tag t-ai">codex</span><span class="tag t-run">● Đang chạy</span></div><div><button class="btn">↻ Làm mới</button> <button class="btn">⇩ Sao chép threadId</button></div></div>
+<div class="wrap">
+<section class="card chat" aria-label="Hội thoại">
+
+<div class="sep">Run 1 · hoàn tất · 12,4s · 14:02:11</div>
+<div class="row user"><div><div class="bub u">Đánh giá bài đăng #8841 theo rule KOC-12. Trả về điểm và lý do.</div><div class="meta" style="text-align:right">14:02:11</div></div></div>
+<div class="row"><span class="av">AI</span><div><div class="bub a">Mình sẽ lấy nội dung bài đăng rồi đối chiếu rule <code>KOC-12</code>.</div></div></div>
+<details class="tool"><summary><span class="tag t-neu">tool</span><b>facebook.get_post</b><span class="muted mono">{ "id": 8841 }</span><span style="margin-left:auto" class="muted">▾ xem kết quả</span></summary><pre>{ "id": 8841, "author": "…", "text": "Review serum vitamin C sau 2 tuần dùng…", "likes": 1240, "comments": 86 }</pre></details>
+<div class="row"><span class="av">AI</span><div><div class="bub a"><b>Kết quả: 82/100</b><ul style="margin:6px 0 0;padding-left:18px"><li>Nội dung có trải nghiệm thật, ảnh trước/sau rõ.</li><li>Thiếu disclaimer quảng cáo.</li></ul></div><div class="meta">codex · 14:02:23</div></div></div>
+
+<div class="sep">Run 2 · hoàn tất · 6,1s · 14:05:40</div>
+<div class="row user"><div><div class="bub u">Tóm tắt lại trong 1 câu và liệt kê rủi ro.</div></div></div>
+<div class="row"><span class="av">AI</span><div><div class="bub a">Bài có độ tin cậy cao nhưng thiếu disclaimer. Rủi ro:<pre>1. Vi phạm quy định quảng cáo
+2. Link affiliate không gắn nhãn</pre></div><div class="meta">codex · 14:05:46</div></div></div>
+
+<div class="sep">Run 3 · hoàn tất (chế độ schema) · 3,0s · 14:20:02</div>
+<div class="banner">Run này chạy ở chế độ <code>outputSchema</code> nên chỉ có prompt và kết quả cuối, không có tool call.</div>
+<div class="row user"><div><div class="bub u">Xuất kết quả theo schema verdict.</div></div></div>
+<div class="row"><span class="av">AI</span><div><div class="bub a"><pre style="margin:0">{ "verdict": "PASS", "score": 82 }</pre></div></div></div>
+
+<div class="sep">Run 4 · <span class="tag t-run">● đang chạy</span> · 14:32:05</div>
+<div class="row user"><div><div class="bub u">Kiểm tra thêm bài #8842 cùng tác giả.</div></div></div>
+<details class="tool" open><summary><span class="tag t-neu">tool</span><b>facebook.get_post</b><span class="muted mono">{ "id": 8842 }</span><span style="margin-left:auto" class="muted">▴ thu gọn</span></summary><pre>{ "id": 8842, "text": "… (đã rút gọn 3.200 ký tự) …" }</pre><div style="padding:6px 12px;font-size:12px"><a href="#">Hiện toàn bộ</a></div></details>
+<div class="row"><span class="av">AI</span><div class="bub a"><span class="typing"><i></i><i></i><i></i></span> <span class="muted" style="font-size:12px">tự làm mới mỗi 5 giây</span></div></div>
+</section>
+<aside class="card aside" aria-label="Thông tin session">
+<h2 style="margin:0 0 10px;font-size:14px">Thông tin</h2>
+<dl><dt>threadId</dt><dd class="mono">019b0f3a-7c21-7e4d-9a10-…e4</dd><dt>Agent</dt><dd>facebook-agent</dd><dt>Provider</dt><dd>codex</dd><dt>Model</dt><dd>gpt-5-codex</dd><dt>Bắt đầu</dt><dd>14:02:11</dd><dt>Tổng run</dt><dd>4</dd></dl>
+<h2 style="margin:16px 0 6px;font-size:14px">Các run</h2>
+<a class="runi" href="#"><span class="tag t-ok">1</span><div>Hoàn tất<div class="meta">12,4s · 14:02</div></div></a>
+<a class="runi" href="#"><span class="tag t-ok">2</span><div>Hoàn tất<div class="meta">6,1s · 14:05</div></div></a>
+<a class="runi" href="#"><span class="tag t-ok">3</span><div>Hoàn tất · schema<div class="meta">3,0s · 14:20</div></div></a>
+<a class="runi on" href="#"><span class="tag t-run">4</span><div>Đang chạy<div class="meta">14:32</div></div></a>
+</aside>
+</div></main></div></div></body></html>
