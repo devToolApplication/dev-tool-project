@@ -1,0 +1,26 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI session – Danh sách</title><link rel="stylesheet" href="common.css"></head><body>
+<div style="min-height:1000px;display:flex;flex-direction:column"><header style="height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#fff;border-bottom:1px solid #e4e4e7"><div style="display:flex;align-items:center;gap:10px;font-weight:700"><button class="burger" aria-label="Mở menu">☰</button><span style="width:28px;height:28px;border-radius:6px;background:#4f46e5;display:inline-block"></span>Dev Tool</div><div class="muted" style="font-size:13px">chủ dự án · AI_AGENT_SESSION_READ</div></header>
+<div style="display:flex;flex-wrap:wrap;flex:1"><aside class="rail" aria-label="Module"><a href="#" class="rb"><span class="ri">↗</span>Trade Bot</a><a href="sessions-list.html" class="rb on"><span class="ri">✦</span>AI Agent</a></aside>
+<nav class="nav nav-col" aria-label="AI Agent" style="flex:1 1 200px;max-width:220px;padding:16px 12px;background:#fff;border-right:1px solid #e4e4e7">
+<div class="muted" style="font-size:12px;font-weight:600;padding:0 12px 8px;letter-spacing:.04em">AI AGENT</div>
+<div class="muted" style="font-size:11px;padding:4px 12px;font-weight:600">HỘI THOẠI</div>
+<a class="on" href="sessions-list.html">AI session</a></nav>
+<main style="flex:999 1 560px;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end"><div><h1>AI session</h1><div class="muted">Xem lại nội dung hội thoại giữa hệ thống và AI agent. Bấm vào session để mở khung chat.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="tag run" style="padding:6px 10px">1 đang chạy</span><span class="tag bad" style="padding:6px 10px">1 lỗi hôm nay</span><button class="btn">↻ Làm mới</button></div></div>
+<section class="card" style="padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+<label class="lbl" style="flex:1 1 220px">Tìm<input class="inp" placeholder="threadId hoặc nội dung prompt"></label>
+<label class="lbl">Agent<select class="inp"><option>Tất cả</option><option>facebook-agent</option><option>playwright-agent</option></select></label>
+<label class="lbl">Provider<select class="inp"><option>Tất cả</option><option>codex</option><option>claude</option></select></label>
+<label class="lbl">Trạng thái<select class="inp"><option>Tất cả</option><option>Đang chạy</option><option>Xong</option><option>Lỗi</option></select></label>
+<label class="lbl">Từ ngày<input class="inp" value="11/12/2026" style="width:130px"></label>
+<label class="lbl">Đến ngày<input class="inp" value="11/12/2026" style="width:130px"></label>
+<button class="btn pri">Lọc</button></section>
+<section class="card" style="overflow:auto"><table class="tbl"><thead><tr><th>Session</th><th>Agent</th><th>Prompt đầu tiên</th><th>Số run</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead><tbody>
+<tr><td><a class="mono" href="session-detail.html">019b0f3a…e4</a><div class="muted" style="font-size:12px"><span class="tag ai">codex</span></div></td><td>facebook-agent</td><td>Đánh giá bài đăng #8841 theo rule KOC-12…</td><td>4</td><td><span class="tag run">Đang chạy</span></td><td>14:32 · vừa xong</td></tr>
+<tr><td><a class="mono" href="session-detail.html">5d1c8e92…71</a><div><span class="tag ai">claude</span></div></td><td>facebook-agent</td><td>Tìm ứng viên KOC theo từ khoá "mỹ phẩm hữu cơ"…</td><td>2</td><td><span class="tag ok">Xong</span></td><td>14:10 · 22 phút trước</td></tr>
+<tr><td><a class="mono" href="session-detail.html">a7e20b13…c0</a><div><span class="tag ai">codex</span></div></td><td>playwright-agent</td><td>Mở trang đăng nhập và chụp màn hình lỗi 500…</td><td>1</td><td><span class="tag bad">Lỗi</span><div style="font-size:12px;color:#991b1b">TASK_ERROR</div></td><td>13:55 · 37 phút trước</td></tr>
+<tr><td><a class="mono" href="session-detail.html">task_01HZX…b2</a><div class="muted" style="font-size:12px">chưa có threadId</div></td><td>facebook-agent</td><td>Trích xuất DOM nhóm "Review mỹ phẩm"…</td><td>1</td><td><span class="tag warn">Quá giờ</span></td><td>12:03 · 2 giờ trước</td></tr>
+<tr><td><a class="mono" href="session-detail.html">c3b94410…8d</a><div><span class="tag ai">codex</span></div></td><td>facebook-agent</td><td>Đánh giá bằng chứng Facebook cho ứng viên #302…</td><td>7</td><td><span class="tag ok">Xong</span></td><td>10/12 21:47 · hôm qua</td></tr>
+</tbody></table></section>
+<div class="muted" style="display:flex;justify-content:space-between;font-size:13px"><span>128 session</span><span>Trang 1 / 26</span></div>
+</main></div></div></body></html>
