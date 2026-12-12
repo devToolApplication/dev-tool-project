@@ -34,7 +34,7 @@ Dùng cơ chế sẵn có (`McpConfigResolver`, `RuntimeConfigLoader`, `AgentPre
 - Codex `config.toml`:
   ```toml
   [mcp_servers.tradebot]
-  url = "http://tradebot-mcp.<ns>.svc.cluster.local:8080/mcp"
+  url = "http://trade-bot-mcrs.<ns>.svc.cluster.local:8080/trade-bot-mcrs/mcp"
   headers = { Authorization = "Bearer ${TRADEBOT_MCP_TOKEN}" }
   ```
   Claude `settings.json`: mục `mcpServers.tradebot` tương ứng.
@@ -45,6 +45,7 @@ Dùng cơ chế sẵn có (`McpConfigResolver`, `RuntimeConfigLoader`, `AgentPre
   required_tools = ["tradebot_list_rule_types", "tradebot_get_run", "tradebot_list_trades", "tradebot_get_loss_analysis", "tradebot_create_review", "tradebot_list_awaiting_threads", "tradebot_post_thread_message", "tradebot_create_rule", "tradebot_create_setup", "tradebot_preview_rule", "tradebot_create_run"]
   ```
   MCP không lên hoặc thiếu tool thì preflight trả `BLOCKED_MCP`, task thất bại ngay và callback báo lỗi về tradebot.
+- MCP nằm trong `trade-bot-mcrs` (không còn server riêng `tradebot-mcp`); token là access token của service account `trade-bot-ai`, mỗi lời gọi kèm header `X-AI-Job-Id` của job đang chạy. Xem `services/trade-bot-mcrs/docs/mcp.md`.
 - `TRADEBOT_MCP_TOKEN` lấy từ Secret của service (không ghi vào repo). Kiểm tra `expandEnv` có mở rộng biến trong `headers`; chưa có thì bổ sung, kèm test.
 - `execution_timeout_ms` của agent không nhỏ hơn thời gian tối đa của job tradebot (30 phút).
 
