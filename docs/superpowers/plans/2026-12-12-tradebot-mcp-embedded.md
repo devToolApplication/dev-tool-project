@@ -78,7 +78,7 @@ Mỗi package trên thuộc đúng tầng ở bảng 2.2; `modules/mcp` không c
 public interface ToolHandler<I, O> {
     ToolDescriptor descriptor();                              // name, description, inputType
     ToolEndpoint endpoint(I input);                           // endpoint REST tương đương, đã điền giá trị
-    O call(I input);                                          // @PreAuthorize đặt trên method này ở mỗi implementation
+    O call(I input, ToolCallContext context);                 // context.jobId() cho tool cần X-AI-Job-Id; @PreAuthorize đặt trên method này ở mỗi implementation
 }
 public record ToolDescriptor(String name, String description, Class<?> inputType) {}
 public record ToolEndpoint(String method, String path, String query) {}   // query có thể null
@@ -230,7 +230,7 @@ Không có tool cho `approve`/`disable` (cùng controller `SetupApprovalControll
 | `tradebot_create_experiment_report` | `POST /v1/experiments/{id}/report` | `DRAFT_WRITE` |
 | `tradebot_get_report` | `GET /v1/reports/{id}.json` | `READ` |
 
-`create_run`, `cancel_run`, `create_*_report`: thân controller có `X-AI-Job-Id` → truyền `ToolCallContext.jobId()` vào chỗ `aiJobId` (qua `ToolHandler` cần context: thêm tham số `ToolCallContext` vào `call` nếu controller cần; cập nhật interface ở Task 1 trước khi làm task này và ghi `Ruling:`).
+`create_run`, `cancel_run`, `create_*_report`: thân controller có `X-AI-Job-Id` → truyền `context.jobId()` vào chỗ `aiJobId` của controller.
 - [ ] Làm đủ chu trình, commit `feat(mcp): tool experiment, run, phân tích và báo cáo`.
 
 ### Task 9: Signal, chart, review, thảo luận (`modules/mcp/api/signal`, `api/thread`) và hợp đồng chung
