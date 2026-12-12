@@ -1,5 +1,7 @@
 # MCP server `tradebot-mcp` — Implementation Plan
 
+> **SUPERSEDED (2026-12-12):** hướng server Node riêng đã bỏ; MCP nay nằm trong `trade-bot-mcrs`. Xem `2026-12-12-tradebot-mcp-embedded.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** MCP server chuyển tiếp mỗi tool `tradebot_*` thành một lời gọi REST tới `trade-bot-mcrs` bằng token client `trade-bot-ai`, gắn `X-AI-Job-Id`.
