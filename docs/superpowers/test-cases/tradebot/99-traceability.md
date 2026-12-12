@@ -328,3 +328,22 @@ Các mã sau hiện có trong spec. Mã TC để trống cho prompt tương ứn
 | `SEC-001` — SEC-001 Danh tính | |
 | `SEC-002` — - Giao diện: REQ-060 đến REQ-065, API-013 đến API-017, SEC-002 trong spec giao diện; mockup có các nút AI và màn hình `AiJobLog`. | |
 | `SEC-003` — SEC-003 Nội dung từ AI | |
+
+## Giao diện web (đợt 1 và 2)
+
+| REQ | TC |
+|---|---|
+| REQ-010, REQ-062 Danh sách setup | WEB4-001..WEB4-005 |
+| REQ-011, REQ-024, REQ-030 Chi tiết setup | WEB4-010..WEB4-014 |
+| REQ-012, REQ-013, REQ-020..023, REQ-061..063 Báo cáo lần chạy, Lệnh | WEB4-020..WEB4-028 |
+| REQ-015 Hộp thảo luận | WEB4-030..WEB4-034 |
+| REQ-063, REQ-064 AI job | WEB4-040..WEB4-042 |
+| REQ-025 Chart | WEB5-001..WEB5-005 |
+| REQ-014, REQ-065 So sánh lần chạy | WEB5-010..WEB5-013 |
+| REQ-017 Tín hiệu | WEB5-020..WEB5-024 |
+| REQ-018, REQ-040 Thư viện rule | WEB5-030..WEB5-033 |
+| REQ-027, API-012 Xem rule trên chart | WEB5-040..WEB5-044 |
+| REQ-016 Phiên thử nghiệm | WEB5-050..WEB5-053 |
+| REQ-019 Coin và dữ liệu | WEB5-060..WEB5-064 |
+| REQ-026, REQ-064 Vận hành | WEB5-070..WEB5-073 |
+| Chung: không cuộn ngang, i18n, quyền, CORS, test tự động | WEB4-090..WEB4-094, WEB5-090..WEB5-093 |
