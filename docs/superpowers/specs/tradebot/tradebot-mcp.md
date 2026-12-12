@@ -72,9 +72,17 @@ Tiền tố `tradebot_`. Nhóm và tên giữ như bản 2026-12-04 §4 (catalog
 - `ThirdPartyIsolationTest` (ArchUnit) vẫn pass: Spring AI không lọt vào `domain`.
 - `mvn test` 100% pass trước khi báo xong.
 
-## 9. Việc để builder quyết
+## 9. Quyết định đã chốt (2026-12-12, chủ dự án)
 
-- Spring AI MCP server dạng WebMVC hay WebFlux, tương thích Spring Boot/`core-starter` của service (`ai-agent-mcrs` dùng WebFlux; trade-bot-mcrs là servlet).
+- **WebMVC**: dùng Spring AI MCP server dạng WebMVC (starter `spring-ai-starter-mcp-server-webmvc`), khớp việc trade-bot-mcrs chạy servlet; không kéo WebFlux vào service.
+- **Stateful**: phiên MCP có trạng thái (Streamable HTTP có `Mcp-Session-Id`). Hệ quả cần xử lý:
+  - Phiên giữ trong bộ nhớ của từng pod, nên khi chạy nhiều replica phải có sticky session (theo `Mcp-Session-Id`) ở Service/Ingress nội bộ; chưa có thì chạy một replica như spec cũ. Pod restart làm mất phiên, client phải khởi tạo lại.
+  - Đặt thời gian sống và số phiên tối đa của phiên (cấu hình ConfigMap) để không rò bộ nhớ; phiên hết hạn trả lỗi rõ để client khởi tạo lại.
+  - Danh tính người gọi **không** lưu theo phiên: mỗi request vẫn mang JWT và được kiểm tra lại, để token hết hạn hoặc bị thu hồi có hiệu lực ngay. Phiên chỉ giữ trạng thái giao thức (và `jobId` nếu lấy từ lúc khởi tạo, khi đó phải kiểm lại bằng `AiJobGuard` ở mỗi lời gọi tool).
+  - Test thêm: khởi tạo phiên → gọi tool → đóng phiên; phiên hết hạn; token đổi giữa phiên không mượn quyền của token cũ.
+
+## 10. Việc để builder quyết
+
+- Kiểm tra bản Spring AI MCP server (WebMVC) tương thích Spring Boot/`core-starter` của service.
 - Cách lấy `jobId` và danh tính người gọi trong ngữ cảnh tool.
 - Vị trí đặt Spring AI theo quy tắc `integrations/`.
-- Phiên (session) MCP: stateless hay có trạng thái, ảnh hưởng tới số replica.
