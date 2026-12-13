@@ -141,10 +141,10 @@ LOG_LEVEL=INFO
 LOG_CORE_LEVEL=INFO
 
 # --- Bảo mật (rules/be-keycloak-authorization-rules.md, mục 9) ---
-OAUTH2_ISSUER_URI=https://keycloak.103.77.243.66.nip.io/realms/develop_tool_realm
+OAUTH2_ISSUER_URI=https://keycloak.169.58.153.62.nip.io/realms/develop_tool_realm
 OAUTH2_AUDIENCE=trade-bot-mcrs
 PUBLIC_ROUTES=/v1/public/**
-CORS_ALLOWED_ORIGINS=https://devtool.103.77.243.66.nip.io
+CORS_ALLOWED_ORIGINS=https://devtool.169.58.153.62.nip.io
 
 # --- MongoDB (URI có mật khẩu nằm trong Secret) ---
 MONGODB_DB=trade-bot-mcrs
@@ -573,7 +573,7 @@ environment {
     NAMESPACE       = "dev-tool-application"
     DOCKER_REGISTRY = "docker.io"
     IMAGE_NAME      = "lamld2510/trade-bot-mcrs"
-    INGRESS_HOST    = "api.103.77.243.66.nip.io"
+    INGRESS_HOST    = "api.169.58.153.62.nip.io"
     REPLICAS        = "1"
 }
 …

@@ -45,7 +45,7 @@ Không đổi âm thầm: endpoint cũ, cấu trúc NDJSON, callback payload, pa
 | `src/shared/http/basePath.ts` | Xóa; starter mount theo `CONTEXT_PATH`, `path` giữ tiền tố |
 | `src/shared/auth/authMiddleware.ts` | Thay bằng `AuthenticationFilter`; bỏ static API token; bỏ nhánh "không cấu hình Keycloak thì cho qua"; role chỉ từ `realm_access` |
 | `src/shared/logging/requestContextMiddleware.ts`, `src/shared/requestContext.ts` | Thay bằng `RequestContextFilter`; bỏ decode JWT chưa verify và fallback header `userId`; mọi chỗ gọi logger bỏ tham số `request.logContext` |
-| `src/shared/logging/logger.ts`, `elasticsearchLogTransport.ts`, `time.ts` | Thay bằng core-logging (`_bulk`, data stream); bỏ URL mặc định `elasticsearch.103.77.243.66.nip.io` |
+| `src/shared/logging/logger.ts`, `elasticsearchLogTransport.ts`, `time.ts` | Thay bằng core-logging (`_bulk`, data stream); bỏ URL mặc định `elasticsearch.169.58.153.62.nip.io` |
 | `src/shared/database/mongoClient.ts` | Dùng core-mongo; không fallback khi thiếu `MONGODB_URI` |
 | `src/modules/runtime/health.routes.ts`, `runtimeSupervisor.ts` | `/health` public đang lộ `codexHome`, `homeRoot`, model, cấu hình auth: bỏ; chuyển trạng thái runtime vào readiness check; thông tin chi tiết chỉ qua endpoint admin có quyền |
 | `src/modules/openapi/*` | Chỉ phục vụ khi `SWAGGER_ENABLED=true`; cập nhật model theo envelope |
