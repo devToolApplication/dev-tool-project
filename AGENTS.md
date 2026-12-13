@@ -6,7 +6,7 @@
 
 Trước khi thực hiện bất kỳ task nào liên quan đến Backend hoặc Frontend, AI Agent **BẮT BUỘC PHẢI ĐỌC KỸ** các file hướng dẫn chuẩn hóa:
 
-- **Frontend Development:** Đọc `docs/standards/rules/fe-code-structure-rules.md` (rule chi tiết, gồm quy tắc chia component) và `web/dev-tool-web/CLAUDE.md`
+- **Frontend Development:** Đọc `docs/standards/rules/fe-code-structure-rules.md` (rule chi tiết, gồm quy tắc chia component) và `web/dev-tool-web/AGENTS.md`
   - **100% Shared UI Components:** Dùng `app-*` trong `src/app/shared/ui/` (layout, table, drawer, dialog). CẤM viết `<table>` thô, cấm import trực tiếp `primeng/*`, cấm dùng `::ng-deep` hay `:host-context`.
   - **Angular 21 Standards:** Bắt buộc dùng Angular Signals và Modern Control Flow (`@if`, `@for (track ...)`, `@switch`).
   - **Design Tokens & Taste Skill:** Dùng 100% biến `var(--app-*)` (`tokens.css`, `dark.css`). Anti-slop: không dùng AI purple (trừ variant `ai` cho hành động AI, xem rule FE mục 11.2), không dùng pure black `#000000`, font `tabular-nums`.
@@ -38,7 +38,7 @@ Trước khi thực hiện bất kỳ task nào liên quan đến Backend hoặc
 
 ## Trước khi viết plan
 
-Bắt buộc đọc file quy tắc ở trên và file hướng dẫn của service liên quan (ví dụ `services/trade-bot-mcrs/CLAUDE.md`). Plan phải ghi package cho từng task và kết thúc bằng đối chiếu checklist review (mục 12 của file quy tắc).
+Bắt buộc đọc file quy tắc ở trên và file hướng dẫn của service liên quan (ví dụ `services/trade-bot-mcrs/AGENTS.md`). Plan phải ghi package cho từng task và kết thúc bằng đối chiếu checklist review (mục 12 của file quy tắc).
 
 ## Định tuyến skill (Claude Code)
 
