@@ -153,7 +153,11 @@ Feature mới `src/app/features/job-scheduler/` theo `docs/standards/rules/fe-co
 - Chỉ dùng shared `app-*`, token `--app-*`, i18n đầy đủ (vi, en như các feature khác), responsive mobile-first. Gọi API qua `environment.jobSchedulerAdminUrl`.
 - Ẩn nút ghi với người không có quyền admin, theo cách các feature hiện có đang làm.
 - Phải chạy skill UI/UX Pro Max và Taste trước khi code giao diện (theo `dev-tool-web/AGENTS.md`).
-- Bước 3 sẽ thêm ô chọn service vào form job từ `GET /options`; bước này chưa làm.
+- Mockup đã duyệt (2026-12-14): https://claude.ai/artifact/KA22MzEbdMa6TzErEvFq83 (6 màn: Job, Chi tiết job, Chi tiết lần chạy, Form job, Danh mục service, Secret). Bám phong cách mockup tradebot (`specs/tradebot/dev-tool-web/mockups`).
+- **Phạm vi bước này chỉ gồm màn Danh mục service.** Bốn màn còn lại (Job, Chi tiết job, Chi tiết lần chạy, Form job) và màn Secret đã được duyệt hình, thuộc bước 3, làm kế hoạch riêng sau khi bước này xong. Ghi lại để bước 3 không phải thiết kế lại:
+  - Form job chọn service từ `GET /service-targets/options`, xem trước URL ghép, có chế độ "URL tùy chọn" cho job cũ.
+  - Backend cần thêm cho bước 3 (chưa có hôm nay): endpoint **chạy thử** job không lưu lịch sử, số liệu **tỷ lệ thành công 7 ngày** cho chi tiết job.
+  - Không làm lịch sử chạy toàn cục (API hiện chỉ có `/:code/runs`); nếu cần thì là API mới.
 
 ## 9. Thứ tự các bước
 
