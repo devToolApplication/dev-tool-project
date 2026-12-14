@@ -50,9 +50,9 @@ Anti-goal: không chèn nến giả (nến phẳng) vào cuối tuần để cho
 
 ### 2. Adapter OANDA (`integrations/oanda/`)
 
-- Gọi REST v20: `GET /v3/instruments/{instrument}/candles` (`granularity=M15`, `price=M`, giá mid, tối đa 5000 nến mỗi lần, chỉ lấy `complete=true`) và `GET /v3/accounts/{accountId}/instruments` cho danh sách mã.
+- Gọi REST v20: `GET /v3/instruments/{instrument}/candles` (`granularity=M15`, `price=M`, giá mid, mỗi lần tối đa 1000 nến (giới hạn của port `CandleQuery`, thấp hơn mức 5000 của OANDA nên không cần phân trang), chỉ lấy `complete=true`) và `GET /v3/accounts/{accountId}/instruments` cho danh sách mã.
 - Thời gian server: lấy từ giờ hệ thống (OANDA không có endpoint giờ riêng cần thiết); không tự bịa.
-- Ánh xạ sang model có sẵn: `Candle(openTime, o, h, l, c, volume, quoteVolume)`. `volume` là số tick OANDA báo (không phải khối lượng giao dịch), `quoteVolume = 0`. `ExchangeSymbol`: `perpetual = true`, `onboardDate` = thời điểm bắt đầu cho phép (mặc định đủ xa để qua kiểm tra hiện có), `tickSize` từ `pipLocation`/`displayPrecision`, `stepSize` từ `minimumTradeSize`.
+- Ánh xạ sang model có sẵn: `Candle(openTime, o, h, l, c, volume, quoteVolume)`. `volume` là số tick OANDA báo (không phải khối lượng giao dịch), `quoteVolume = 0`. `ExchangeSymbol`: `perpetual = true`, `onboardDate` = `oanda.history-start` trong cấu hình (mặc định `2022-01-01T00:00:00Z`; hệ thống lấy mốc này làm `historyStart` khi thêm instrument, nên không để quá xa), `tickSize` từ `pipLocation`/`displayPrecision`, `stepSize` từ `minimumTradeSize`.
 - Cấu hình `oanda.*` trong `application.yml`: `enabled` (mặc định `false`), `rest-base-url` (demo `https://api-fxpractice.oanda.com`, thật `https://api-fxtrade.oanda.com`), `account-id`, `api-token`, retry và giới hạn tốc độ nhẹ. Token và account id lấy từ Secret K8s của service (`<service>-secret`), không đặt trong repo. `enabled=false` thì không tạo bean adapter.
 - Lỗi 401/403/429/5xx của OANDA chuyển thành `ExternalServiceException` kèm mã lỗi riêng, giống cách Binance đang làm. Không retry vòng ngoài giới hạn đã cấu hình; không đổi cấu hình để lách giới hạn tốc độ.
 
@@ -67,7 +67,7 @@ Anti-goal: không chèn nến giả (nến phẳng) vào cuối tuần để cho
 ### 4. Đồng bộ
 
 - Đồng bộ định kỳ (`CandleIncrementalSyncService`/`CandleReadySyncService`) và backfill chạy cho mọi nguồn đã bật, mỗi nguồn dùng provider và lịch của nó.
-- Backfill lịch sử: mặc định lùi về ngày `from` người dùng chọn (resync dialog đợt 1); OANDA giới hạn số nến mỗi request nên chia theo trang 5000 nến.
+- Backfill lịch sử: OANDA không có kho archive như Binance, nên bỏ qua hai pha archive và chạy thẳng pha API từ `historyStart` hoặc ngày `from` người dùng chọn (resync dialog đợt 1), mỗi ngày một request tối đa 1000 nến.
 - Không có luồng live cho `OANDA`: `LiveStreamRunner` chỉ đăng ký instrument Binance; instrument OANDA bị bỏ qua có log `LIVE_STREAM_SKIPPED source=OANDA`.
 
 ### 5. API và UI
@@ -98,4 +98,5 @@ Tạo tài khoản demo OANDA, lấy account id và API token, đưa vào Secret
 ## Rủi ro và điểm chưa chắc
 
 - Chưa kiểm chứng với OANDA thật (chưa có tài khoản): chi tiết định dạng phản hồi lấy từ tài liệu; sẽ cần một lần chạy thật để xác nhận số nến mỗi trang, `pipLocation` và hành vi ngày lễ.
-- Sửa `SLOTS_PER_DAY`-theo-lịch chạm nhiều lớp (bucket, gap, backfill, stale, chất lượng chuỗi); kế hoạch phải có test hồi quy riêng cho coin.
+- Cơ chế `confirmedGaps` sẵn có đã tự xác nhận các ô cuối tuần sau một lần sửa gap, nên lịch giao dịch chỉ cần dùng ở bốn chỗ: gap detector, backfill, chất lượng chuỗi và dữ liệu cũ. Bucket 96 ô và `CandleDayEntity` không đổi. Kế hoạch phải có test hồi quy riêng cho coin.
+- Màn "Khám phá ý tưởng" và xem trước rule đang coi mã ngắn là Binance; instrument forex có thể chưa dùng được ở đó trong đợt này.
