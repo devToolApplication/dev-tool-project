@@ -128,13 +128,12 @@ Theo `docs/standards/rules/be-keycloak-authorization-rules.md`. Hiện trạng c
 - Thiếu token 401, thiếu role 403.
 - Môi trường dev và test dùng JWKS và token giả của test; không có cờ tắt xác thực.
 
-### 7.4. Chuyển dần role cũ (Rule 3.2, `trade-bot-mcrs-migration.md` mục 4.3)
+### 7.4. Chuyển role cũ sang role chuẩn (không để role song song; **quyết định của người dùng 2026-12-14**)
 
 1. Áp cấu hình Keycloak mới (`./install.sh <cụm> keycloak`): role, group, client.
 2. Đưa người đang có `scheduler_job_viewer|operator|admin` vào group `job-viewers|operators|admins`. **Làm xong bước này mới được deploy**, nếu không họ nhận 403.
-3. Trong thời gian chuyển, đặt `scheduler_job_*` làm role con của role mới tương ứng.
-4. Deploy job-service dùng `Permissions` mới.
-5. Kiểm tra không còn nơi nào dùng role cũ (web hiện không kiểm tra `scheduler_job_*`; nếu có service khác gọi bằng role cũ thì chuyển), rồi gỡ role cũ khỏi người dùng và xóa role.
+3. Deploy job-service dùng `Permissions` mới. Không khai báo role cũ làm role con của role mới và không giữ tên role cũ trong code.
+4. Xóa role cũ `scheduler_job_*` khỏi Keycloak và khỏi người dùng. Web đã bỏ hẳn `JOB_SCHEDULER_VIEWER|OPERATOR|ADMIN`, chỉ còn `JOB_VIEWER|OPERATOR|ADMIN`.
 
 ### 7.5. Bảo mật danh mục service
 
