@@ -60,6 +60,7 @@ Tiền tố `tradebot_`. Nhóm và tên giữ như bản 2026-12-04 §4 (catalog
 - Tool **đọc** mở cho `VIEWER` và `AI`; tool **ghi nháp** (tạo rule/setup/experiment/run, báo cáo, review) theo `DRAFT_WRITE`; không tool nào cho duyệt/tắt/admin.
 - Đầu vào/ra là `record`; đầu ra là DTO `Response` đã có (`RunResponse`, `SetupResponse`…), không phải envelope.
 - Lỗi: `ValidationException`, `NotFoundException`… của service được đổi sang MCP tool error gồm `status`, `errorCode`, `errorMessage`, `errors[]` để AI tự sửa (ví dụ `RULE_VALIDATION_FAILED`, `AI_JOB_FORBIDDEN_ENDPOINT`).
+- **Phiên chat [Đã chốt 2026-12-15]:** tool thứ 43 `tradebot_start_ai_session { budget 1..200, note? }` ↔ `POST /v1/ai-jobs/sessions` (quyền `AI`) mở job `CHAT_SESSION` đã `RUNNING`, không gọi SDK, trả `{ jobId, alreadyRunning, limits, deadlineAt }`. Dùng `jobId` đó làm `X-AI-Job-Id` (hoặc đối số `jobId`) cho các tool sau để có hạn mức và vết như mọi AI job; hết hạn/bị dừng thì mở phiên mới. Đây là ngoại lệ duy nhất với quy tắc "không tool nào chạm `/v1/ai-jobs`".
 - Thêm API mới cho AI ở service thì thêm tool tương ứng và cập nhật `required_tools`/`allowedEndpoints` của playbook.
 
 ## 7. Cấu hình và triển khai
