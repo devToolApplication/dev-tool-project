@@ -57,6 +57,11 @@ Route `setups/new` (và `setups/new?from=<code>@<version>` khi nhân bản). Nú
 Thanh dưới: Kiểm tra, Xem trước, Lưu nháp; tab "JSON".
 
 ### 6.2 Trình dựng cây điều kiện
+**Cách hiển thị (chủ dự án yêu cầu thêm thư viện cho dễ nhìn):** cây điều kiện có hai chế độ xem, chung một đối tượng nháp.
+- **Sơ đồ (mặc định)**: nút nối vẽ bằng thư viện đồ thị, đọc từ trái sang phải, nhóm tô màu (AND xanh, OR vàng, NOT đỏ), có thu phóng, tự sắp xếp, bản đồ thu nhỏ. Bấm nút để sửa tham số ở thanh dưới. Mockup: kiểu C.
+- **Danh sách**: cây gọn kiểu A (mỗi điều kiện một câu, sửa ở bảng bên). Dùng trên mobile, vì sơ đồ kéo thả khó dùng trên màn nhỏ.
+- Mỗi điều kiện luôn hiển thị thành một câu tiếng Việt, có ô "Đọc thành câu" tóm tắt cả cây.
+
 - Cây hiển thị thụt lề, mỗi nút có thanh hành động: thêm con, đổi loại, xoá, nhân bản, lên/xuống.
 - Nút đơn: chọn bộ đánh giá (lọc theo concept), khung thời gian, form tham số sinh từ JSON Schema (number có min/max, enum, boolean, string; trường bắt buộc đánh dấu rõ). Hỗ trợ `allOf/if/then` mà schema `PRICE_MA` dùng.
 - Nhóm: AND/OR. NOT: một con. Chuỗi: danh sách bước có `alias`, `withinBars`. Tham chiếu: chọn rule đang active + version, chỉnh `paramOverrides` theo schema của rule được tham chiếu.
@@ -79,18 +84,20 @@ Từ trang chi tiết setup/rule: nút "Nhân bản" mở `setups/new?from=...`,
 
 ## 7. Thứ tự giao việc (mỗi bước chạy được, có test)
 1. Khung trang + khối Chung + khối Vào/thoát lệnh + kiểm tra/lưu (chưa có cây: rule chọn từ rule active đã có bằng tham chiếu).
-2. Trình dựng cây điều kiện (nút đơn, nhóm, NOT), form sinh từ schema.
+2. Spike thư viện sơ đồ (mục 8), rồi trình dựng cây điều kiện (nút đơn, nhóm, NOT) ở chế độ danh sách và sơ đồ, form sinh từ schema.
 3. Chuỗi và tham chiếu + `paramOverrides`.
 4. Tab JSON hai chiều + xem trước.
 5. Nhân bản + lưu cây thành rule riêng.
 Mỗi bước kèm unit test, e2e cho luồng chính, i18n vi/en.
 
 ## 8. Việc để người xây quyết (đã đặt mặc định)
-- Có thư viện tạo form từ JSON Schema? Mặc định: tự viết bộ render nhỏ cho tập kiểu schema catalog dùng (number, integer, boolean, string, enum, `allOf/if/then`), không thêm thư viện.
+- Thư viện vẽ sơ đồ (chủ dự án chọn thêm thư viện): đề xuất `ngx-vflow` 3.0.1 (Angular-native, dùng Signals; `peerDependencies` ghi rõ `@angular/core` `^20 || ^21 || ^22`, khớp Angular 22.3.3 của dự án; khoảng 2 MB giải nén). Phương án thay: `@foblex/flow` 19.5.0 (peer `>=17.3`, lớn hơn, khoảng 4 MB). Chưa chạy thử: phải làm spike để xác nhận tự sắp xếp dạng cây, thu phóng và dùng được bằng bàn phím trước khi chốt. Theo mục 12 của `fe-code-structure-rules.md`: bọc thành `app-condition-diagram` trong `shared/ui/patterns/condition-diagram/` với adapter riêng (chỉ adapter import thư viện), input/output dùng kiểu của dự án, màu lấy từ token `var(--app-*)`, PR ghi lý do và kích thước bundle.
+- Bộ render form tham số từ JSON Schema: tự viết nhỏ cho tập kiểu catalog dùng (number, integer, boolean, string, enum, `allOf/if/then`), không thêm thư viện cho phần này.
 - Kéo-thả sắp xếp: mặc định chỉ nút lên/xuống (đủ dùng trên mobile, ít rủi ro a11y).
 - Backend có chấp nhận mọi tổ hợp mà form cho nhập hay không: kiểm ở bước 1 bằng test hợp đồng với `validate`; khác biệt thì ghi lại và sửa form, không nới backend.
 
 ## 9. Rủi ro
 - Schema `PRICE_MA` có `allOf/if/then` (tham số phụ thuộc `mode`): bộ render phải xử lý, nếu sót sẽ cho nhập tổ hợp bị backend từ chối. Có test cho từng bộ đánh giá trong catalog thật (đọc từ mock đúng hình dạng).
-- Cây sâu trên mobile khó nhìn: thu gọn nút, giới hạn thụt lề, cuộn ngang bị cấm.
+- Cây sâu trên mobile khó nhìn: mobile dùng chế độ danh sách (kiểu A), thu gọn nút, giới hạn thụt lề, cuộn ngang bị cấm.
+- Thư viện sơ đồ: chưa xác nhận tự sắp xếp dạng cây, a11y bàn phím, theo token màu và chế độ tối; spike ở bước 2 của mục 7. Không đạt thì lùi về chỉ dùng chế độ danh sách.
 - Hai nguồn sự thật (form và JSON): giải bằng một đối tượng nháp duy nhất (6.3).
