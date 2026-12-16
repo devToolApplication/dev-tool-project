@@ -34,3 +34,6 @@
 [submodule "libs/develop-tool-nodejs-core-lib"]
 	path = libs/develop-tool-nodejs-core-lib
 	url = https://github.com/devToolApplication/develop-tool-nodejs-core-lib.git
+[submodule "services/tool-mcrs"]
+	path = services/tool-mcrs
+	url = https://github.com/devToolApplication/tool-mcrs.git
