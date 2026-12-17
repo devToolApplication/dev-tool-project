@@ -138,6 +138,9 @@ Giao diện không chat với AI. Mỗi nút tạo một AI job; tradebot giao j
 | `EXPLORE_IDEA` | 300 | theo `budget` (tối đa 200) | 30 (tính cả thời gian chờ backtest) | `{ idea, budget, universe?, timeframe? }` |
 | `DRAFT_RULE` | 40 | 0 | 10 | `{ kind, description, baseRef? }` |
 | `COMPARE_RUNS` | 60 | 0 | 15 | `{ runA, runB }` |
+| `CHAT_SESSION` | 300 | theo `budget` (1..200) | 30 | `{ budget }`, `targetKey = "SESSION"` |
+
+**Phiên chat `CHAT_SESSION`** **[Đã chốt 2026-12-15]**: luồng chạy backtest trực tiếp qua MCP trong chat. Job được tạo thẳng `RUNNING` (`startedAt = now`, `deadlineAt = now + timeoutMinutes`), **không gọi `ai-agent-mcrs`/SDK** (`AiJobRunner` chỉ nhặt `QUEUED` nên bỏ qua). Mỗi lần một phiên đang chạy: mở lần hai trả lại `jobId` cũ (`AI_JOB_ALREADY_RUNNING`). Chỉ role `TRADE_BOT_AI` mở được, qua `POST /v1/ai-jobs/sessions { budget, note? }`; tạo `CHAT_SESSION` qua `POST /v1/ai-jobs` bị từ chối `AI_JOB_TYPE_FORBIDDEN`. `allowedEndpoints` = của `EXPLORE_IDEA`; guard, bộ đếm, call log, dừng và quá giờ dùng lại nguyên. Endpoint mở phiên được miễn guard job (nó là bước tạo ra job id); mọi `/v1/ai-jobs/**` khác vẫn bị chặn với AI.
 
 **Dừng và quá giờ**
 - `POST /v1/ai-jobs/{id}/stop`: gọi huỷ task bên `ai-agent-mcrs` (`POST /v1/internal/sdk/tasks/runs/{taskId}/cancel`, xem spec ai-agent-mcrs), huỷ các run backtest `QUEUED` có `aiJobId` này, chuyển `STOPPED`. Lời gọi tới sau đó bị `AiJobGuardFilter` chặn ngay.
@@ -145,6 +148,7 @@ Giao diện không chat với AI. Mỗi nút tạo một AI job; tradebot giao j
 - Callback tới khi job đã `STOPPED`/`TIMED_OUT` thì chỉ lưu `result` để tham khảo, không đổi trạng thái.
 
 **Endpoint**
+- `POST /v1/ai-jobs/sessions` (`TRADE_BOT_AI`): mở phiên chat `CHAT_SESSION`, trả `202 { jobId, ... }` hoặc `409 AI_JOB_ALREADY_RUNNING` kèm `jobId` đang chạy.
 - `POST /v1/ai-jobs`, `GET /v1/ai-jobs`, `GET /v1/ai-jobs/{id}`, `POST /v1/ai-jobs/{id}/stop`, `GET /v1/ai-jobs/{id}/log`: hợp đồng ở API-013 đến API-016 cuối file này.
 - `POST /v1/internal/ai-jobs/{id}/callback`: chỉ nhận token client `ai-agent-mcrs` (role `TRADE_BOT_SERVICE`, kiểm `azp`); client khác trả `403 AI_JOB_CALLBACK_FORBIDDEN`. Không có chữ ký riêng. Không nằm trong `public-routes`.
 - STOMP `/topic/ai-jobs` và `/topic/ai-jobs.{jobId}` (API-017).
