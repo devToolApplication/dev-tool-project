@@ -757,6 +757,7 @@ Không chắc → để trong feature. Chuyển lên shared khi feature thứ ha
 - **PHẢI** ô có hơn một phần tử là component `*-cell` gắn qua `customTemplateKey`.
 - **PHẢI** bảng có `filters`: không gọi `loadPage()` trong `ngOnInit` (filter tự phát lần đầu); bind cả `(search)` và `(resetFilter)`.
 - **NÊN** cột phụ ẩn trên mobile; bảng dài dùng chế độ thẻ trên mobile khi `app-table` hỗ trợ.
+- **PHẢI** màn danh sách (tiêu đề + bộ lọc + bảng) dùng `app-list-page` trong `shared/ui/patterns/list-page`, không tự ghép `app-page-shell` + `app-filter-panel` + `app-table`. Màn chỉ truyền dữ liệu, ô tuỳ biến (`ng-template appTableCell`) và các vùng `[page-actions]`, `[page-summary]`, `[list-empty]`. Cần thêm hành vi chung → thêm input / vùng cho `app-list-page`, không dựng khung riêng.
 
 ### 10.5. Bộ lọc (`app-filter-panel`)
 
