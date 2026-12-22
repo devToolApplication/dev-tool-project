@@ -37,7 +37,8 @@ export interface HttpClient { request(request: HttpRequest): Promise<HttpResult>
 - `FORWARD`: chuyển token người dùng, chỉ trong request HTTP. `NONE`: không gắn auth.
 - Gắn header `traceId`, và `userId`/`username` của người khởi xướng nếu có. Phía nhận chỉ tin header danh tính khi người gọi là service account.
 - `HttpErrorDecoder`: 4xx có envelope → ném lại `AppException` cùng status và `errorCode`. 5xx, timeout, body hỏng → `ExternalServiceException` (502), giữ cause.
-- Không log body request/response. Chỉ log method, url (không query), status, durationMs.
+- Mỗi lần gọi log method, url (không query), status, durationMs. Từ `1.1.0` log thêm `query`, `input`, `output`, **mặc định bật**: che secret trước khi cắt theo `LOG_HTTP_BODY_MAX_CHARS` (4000), không đọc body nhị phân, `LOG_HTTP_BODY=false` để tắt.
+- Service gọi API ngoài bằng `createApiClient` và chỉ truyền tham số; không tự viết token, retry, timeout, giải mã charset.
 - Retry chỉ cho thao tác idempotent và lỗi tạm thời, có giới hạn và jitter. Không retry POST có side effect nếu không có idempotency contract.
 - TLS verify mặc định. Redirect không tự theo khi có credential; nếu cho phép thì kiểm tra đích từng hop. Không gửi token đến URL tuỳ ý.
 - Với URL động (ví dụ callback), core chỉ cung cấp cơ chế giới hạn đích. Allowlist, chống SSRF, DNS/IP và secret ownership thuộc service.

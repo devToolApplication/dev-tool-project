@@ -28,7 +28,7 @@ src/
 | API | Trách nhiệm |
 |---|---|
 | `createRequestContextFilter` | Đọc hoặc sinh `traceId`, trả header, chạy request trong AsyncLocalStorage |
-| `createRequestLoggingFilter` | Log thời lượng và status một lần; không lưu body |
+| `createRequestLoggingFilter` | Log một lần: thời lượng, status và (từ `1.1.0`, mặc định bật) `query`, `input`, `output` đã che secret, có giới hạn; `LOG_HTTP_BODY=false` để tắt |
 | `createCorsFilter` | Allowlist từ `CORS_ALLOWED_ORIGINS`; cấm `*` khi có credentials |
 | `createGlobalExceptionHandler` | Dịch `AppException`, `ZodError`, lỗi parse JSON, lỗi bất ngờ thành envelope |
 | `createNotFoundHandler` | 404 `COMMON_404` |

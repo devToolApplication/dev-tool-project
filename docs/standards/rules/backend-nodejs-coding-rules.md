@@ -868,7 +868,7 @@ export const Permissions = {
 - Dùng `core-logging`; `AsyncLocalStorage` giữ trace/request/user context, không lưu state request trong global variable. Task nền mang taskId/trace ID được truyền rõ để trace sau request kết thúc.
 - Log tiếng Anh, structured event: `event=AI_TASK_STARTED taskId=... provider=...`; dùng metadata object khi logger hỗ trợ. `info` nghiệp vụ, `warn` lỗi có thể phục hồi, `error` lỗi cần xử lý.
 - Error log có Error/cause/stack nội bộ đã redaction; không log rồi throw lại cùng lỗi ở nhiều tầng. Không `console.log` rải trong service production.
-- Không log secret/token/body API ngoài, raw prompt/stdout/stderr đầy đủ, Authorization header. Elasticsearch transport mặc định tắt; khi bật thì giống Java: `_bulk`, data stream `logs-<APP_NAME>-default`, một biến `LOG_ELASTIC_URL`, không bỏ kiểm tra TLS. Queue log có giới hạn, drop metric rõ. Lỗi ghi log không tự biến thành nghiệp vụ thất bại, trừ audit bắt buộc theo policy.
+- Input/output của API (nhận vào và gọi ra) do core log, **mặc định bật** (core ≥ 1.1.0), đã che secret và cắt theo `LOG_HTTP_BODY_MAX_CHARS` (mặc định 4000); `LOG_HTTP_BODY=false` để tắt. Service không tự viết interceptor log. Không log secret/token, stdout/stderr đầy đủ, Authorization header. Elasticsearch transport mặc định tắt; khi bật thì giống Java: `_bulk`, data stream `logs-<APP_NAME>-default`, một biến `LOG_ELASTIC_URL`, không bỏ kiểm tra TLS. Queue log có giới hạn, drop metric rõ. Lỗi ghi log không tự biến thành nghiệp vụ thất bại, trừ audit bắt buộc theo policy.
 - Tên logger `<module>.<ClassName>`; tên service là field riêng do core gắn.
 
 ### 12.4. Health, readiness, shutdown
@@ -1196,7 +1196,7 @@ export default {
 - [ ] Public route chỉ từ `PUBLIC_ROUTES`; endpoint cho service khác ở `/v1/internal/**`; không dùng tài khoản admin Keycloak.
 - [ ] Mỗi endpoint có test 401/403/2xx.
 - [ ] Callback/HTTP ngoài kiểm soát đích, SSRF, redirect, token, timeout; TLS đúng policy.
-- [ ] Không log secret/token/raw prompt/body; trace ID và task ID; log/metrics có giới hạn.
+- [ ] Không log secret/token; body API chỉ log qua core (đã che, có giới hạn); trace ID và task ID; log/metrics có giới hạn.
 - [ ] Readiness đúng dependency; graceful shutdown/drain; không chạy tiếp sau lỗi process nghiêm trọng.
 
 **Test và CI**
