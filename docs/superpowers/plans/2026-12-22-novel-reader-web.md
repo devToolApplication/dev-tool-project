@@ -4,7 +4,7 @@
 
 **Goal:** Giao diện web đọc truyện công khai (toàn bộ P0) chạy bằng dữ liệu mẫu, render từ server.
 
-**Architecture:** App Angular SSR riêng tại `web/novel-reader` (thư mục thường trong repo này, chưa tách submodule). Trang đọc dữ liệu qua `StoryRepository` (bản mẫu trong bộ nhớ, sau này thay bằng HTTP). Dữ liệu cá nhân chỉ nằm ở trình duyệt, nên HTML server giống nhau cho mọi người và cache được.
+**Architecture:** App Angular SSR riêng tại `web/novel-convert-web` (thư mục thường trong repo này, chưa tách submodule). Trang đọc dữ liệu qua `StoryRepository` (bản mẫu trong bộ nhớ, sau này thay bằng HTTP). Dữ liệu cá nhân chỉ nằm ở trình duyệt, nên HTML server giống nhau cho mọi người và cache được.
 
 **Tech Stack:** Node 22, Angular 21.2 + `@angular/ssr` (Express), signals, Vitest, Playwright, CSS thuần với token, `@fontsource/be-vietnam-pro`, `@fontsource/noto-serif`.
 
@@ -33,20 +33,20 @@
 ## File Structure
 
 ```
-web/novel-reader/src/
+web/novel-convert-web/src/
   server.ts, server/{sitemap,redirects}.ts
   app/app.routes.ts, app.routes.server.ts
   app/core/{config,i18n,seo,storage,data}/
   app/shared/{layout,story-cover,story-row,cover-grid,rank-list,pager,section,state-view}/
   app/features/{home,story,reader,search,ranking,shelf,not-found}/
-web/novel-reader/e2e/
+web/novel-convert-web/e2e/
 ```
 
 ---
 
 ### Task 1: Khung app, token, layout, i18n
 
-**Files:** Create `web/novel-reader/` (`ng new novel-reader --ssr --style=css --routing`), `src/styles/tokens.css`, `app/core/config/site-config.ts`, `app/core/i18n/{i18n.service,t.pipe,vi,en}.ts`, `app/shared/layout/app-header.component.*`; spec cạnh mỗi file.
+**Files:** Create `web/novel-convert-web/` (`ng new novel-convert-web --ssr --style=css --routing`), `src/styles/tokens.css`, `app/core/config/site-config.ts`, `app/core/i18n/{i18n.service,t.pipe,vi,en}.ts`, `app/shared/layout/app-header.component.*`; spec cạnh mỗi file.
 
 **Interfaces — Produces:**
 - `interface SiteConfig { siteName: string; origin: string; reportEmail: string | null; gaId: string | null; gscToken: string | null }`, `SITE_CONFIG: InjectionToken<SiteConfig>`; server đọc env `SITE_NAME`, `SITE_ORIGIN` (mặc định `http://localhost:4000`), `REPORT_EMAIL`, `GA_ID`, `GSC_TOKEN` và chuyển sang client bằng `TransferState`.
@@ -55,7 +55,7 @@ web/novel-reader/e2e/
 - [ ] Scaffold; thêm script `typecheck` (`tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json`), `lint` (`ng add @angular-eslint/schematics`), giữ `test` là Vitest.
 - [ ] Viết test đỏ: `en has exactly the keys of vi` (`expect(Object.keys(en).sort()).toEqual(Object.keys(vi).sort())`); `t replaces {n}`; header có link `href="/"`, và hai link `aria-label` "Tìm truyện" → `/tim-kiem`, "Tủ truyện" → `/tu-truyen`.
 - [ ] Chạy test thấy đỏ, implement, chạy lại xanh. `<html lang="vi">`.
-- [ ] Commit `feat(novel-reader): scaffold SSR app`.
+- [ ] Commit `feat(novel-convert-web): scaffold SSR app`.
 
 ### Task 2: Model, dữ liệu mẫu, StoryRepository
 

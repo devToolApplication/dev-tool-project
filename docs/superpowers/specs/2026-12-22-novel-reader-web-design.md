@@ -46,7 +46,7 @@ Toàn bộ P0 chạy bằng dữ liệu mẫu; P1/P2 chỉ chừa chỗ.
 ## Cách dựng đã cân nhắc
 | Cách | Được | Mất |
 |---|---|---|
-| **A. Angular SSR, app riêng `web/novel-reader` (đã chọn)** | Cùng ngôn ngữ với đội, đủ cho SEO | Tự làm phần cache trang |
+| **A. Angular SSR, app riêng `web/novel-convert-web` (đã chọn)** | Cùng ngôn ngữ với đội, đủ cho SEO | Tự làm phần cache trang |
 | B. Next.js | SSR/cache trang mạnh sẵn | Thêm một stack React phải nuôi |
 | C. Astro | Trang rất nhẹ | Phần tương tác (tủ truyện, tài khoản) phải ghép thêm |
 
