@@ -4,7 +4,7 @@
 
 **Goal:** Giao diện web đọc truyện công khai (toàn bộ P0) chạy bằng dữ liệu mẫu, render từ server.
 
-**Architecture:** App Angular SSR riêng tại `web/novel-convert-web` (thư mục thường trong repo này, chưa tách submodule). Trang đọc dữ liệu qua `StoryRepository` (bản mẫu trong bộ nhớ, sau này thay bằng HTTP). Dữ liệu cá nhân chỉ nằm ở trình duyệt, nên HTML server giống nhau cho mọi người và cache được.
+**Architecture:** App Angular SSR riêng tại `web/novel-convert-web` (submodule, repo `devToolApplication/novel-convert-web`). Trang đọc dữ liệu qua `StoryRepository` (bản mẫu trong bộ nhớ, sau này thay bằng HTTP). Dữ liệu cá nhân chỉ nằm ở trình duyệt, nên HTML server giống nhau cho mọi người và cache được.
 
 **Tech Stack:** Node 22, Angular 21.2 + `@angular/ssr` (Express), signals, Vitest, Playwright, CSS thuần với token, `@fontsource/be-vietnam-pro`, `@fontsource/noto-serif`.
 
