@@ -125,6 +125,8 @@ public record RiskLimits(int maxLeverage, List<String> symbols) {}
 
 ### 4.3. Chuyển từ role cũ `trade_bot_admin`
 
+> Đã xong: realm không còn role `trade_bot_admin`, file role trong `server-install` không khai nữa. Các bước dưới đây giữ lại làm lịch sử.
+
 1. Tạo các role và group mới theo Rule Keycloak 10.3 (chạy `./install.sh <cụm> keycloak`).
 2. Đưa người dùng đang có `trade_bot_admin` vào group `trade-bot-admins`.
 3. Thêm `trade_bot_admin` làm composite **con** của `TRADE_BOT_ADMIN` trong thời gian chuyển. Như vậy người có role mới vẫn qua được code cũ.

@@ -48,7 +48,7 @@
 
 | Loại client | Đặt tên | Kiểu | Dùng cho |
 |---|---|---|---|
-| Frontend | `dev-tool-web` | **Public**, Standard Flow + **PKCE (S256)**, không có client secret | Người dùng đăng nhập trên trình duyệt |
+| Frontend | `develop_tool_web` | **Public**, Standard Flow + **PKCE (S256)**, không có client secret | Người dùng đăng nhập trên trình duyệt |
 | Mỗi backend service | đúng tên service: `trade-bot-mcrs`, `ai-agent-mcrs`, `file-mcrs`… | **Confidential**, bật **Service Accounts**, tắt Standard Flow và Direct Access Grants | (1) Là `audience` mà token phải hướng tới; (2) service account để service này gọi service khác |
 | Công cụ ngoài (nếu có) | `<tên-công-cụ>-client` | Confidential, chỉ Service Accounts | Script, job bên ngoài cụm |
 
@@ -61,7 +61,7 @@ Quy tắc:
 ### 2.3. Audience
 
 Token gửi tới service X PHẢI có `aud` chứa client id của X. Cách làm:
-- Trong client `dev-tool-web`, thêm **Audience mapper** (`Included Client Audience`) cho từng service mà frontend gọi.
+- Trong client `develop_tool_web`, thêm **Audience mapper** (`Included Client Audience`) cho từng service mà frontend gọi.
 - Service account của service A muốn gọi service B: thêm Audience mapper `B` vào client `A`.
 - Service X cấu hình `spring.security.oauth2.resourceserver.jwt.audiences=<client-id của X>` (mục 9). Token thiếu audience đúng sẽ bị trả 401.
 
@@ -372,7 +372,7 @@ server-install/
     └── keycloak-clients.env                  # giá trị thật của client secret
 ```
 
-Áp dụng bằng `./install.sh <cụm> keycloak`: `post-install.sh` chạy `keycloak-config-cli` trong cụm.
+Áp dụng bằng `server-install/platform/110-keycloak/post-install.sh <keycloak-clients.env>`: script chạy `keycloak-config-cli` trong cụm.
 
 ### 10.2. Quy tắc
 
