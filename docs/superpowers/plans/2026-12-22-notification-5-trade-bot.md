@@ -91,6 +91,8 @@ Dấu vân tay ops gồm: (runId, status, phase, pct) của run active; id run l
 
 **Interfaces (Consumes):** `ResourceRefreshService.watch('backtest.run', () => runId)`, `watch('ops')`.
 
+**Chuyển từ plan 3:** trong `ai-jobs.store.ts`, khi `NOTIFICATION_SOCKET.status() === 'connected'` thì không toast lúc AI job xong (chuông đã toast); `finished$` vẫn phát. Có spec cho cả hai trạng thái. Làm cùng đợt trade-bot bắt đầu gửi `tradebot.ai-job.finished`.
+
 - [ ] **Step 1: Spec fail:** `RUN_POLL_INTERVAL_MS`, `OPS_REFRESH_MS` không còn; đồng hồ giả 60 giây không có lời gọi nào ngoài lần đầu; một lô sự kiện → một lần `getRun`/`getOverview`; lô `[]` cũng tải lại; run không active thì sự kiện không tải lại; `load` run khác thì bỏ theo dõi run cũ; phản hồi cũ đến sau không ghi đè run mới; `stop()` bỏ theo dõi.
 - [ ] **Step 2:** FAIL. **Step 3:** Cài đặt; giữ `seq` chống phản hồi cũ.
 - [ ] **Step 4:** `npm run test && npm run lint && npm run typecheck` → PASS. **Step 5:** commit.
