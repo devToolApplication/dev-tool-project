@@ -608,6 +608,9 @@ fi
 - Không in toàn bộ manifest đã render nếu manifest có thể chứa thông tin nhạy cảm. Deployment chỉ tham chiếu Secret theo tên nên in được. Không bao giờ in Secret.
 - Bỏ emoji trong log pipeline. Log dạng `EVENT key=value` giống ứng dụng.
 - Kubeconfig của Jenkins dùng ServiceAccount chỉ có quyền trong namespace `dev-tool-application` (Role + RoleBinding), không phải `cluster-admin`.
+- Jenkins dùng Role và RoleBinding dùng chung trong namespace `dev-tool-application`: Role `jenkins-slave-1` được bind bởi RoleBinding `jenkins-slave-1` tới ServiceAccount `cicd-jenkins/jenkins-slave-1`.
+- Pipeline của từng service không tạo RoleBinding riêng. Khi thêm service, cập nhật các `resourceNames` tương ứng trong Role dùng chung; chỉ cấp quyền Secret theo đúng tên Secret mà pipeline cần. Quyền `create` (kể cả `deployments/rollback` nếu pipeline gọi `rollout undo`) không giới hạn được bằng `resourceNames`, nên chỉ cấp khi cần trong Role namespaced này.
+- Khi chuyển service khỏi binding riêng, cập nhật và xác nhận Role dùng chung trước, rồi xóa RoleBinding riêng đã hết dùng.
 
 ---
 
