@@ -727,6 +727,32 @@ Không `parseInt('123abc')`, không biến `treu` thành false. Default ở ví 
 - HTTP gọi ngoài qua `core-client` và adapter theo provider. Timeout bắt buộc (bao gồm đọc response nếu cần); retry chỉ với lỗi tạm thời và thao tác idempotent, có backoff/jitter và giới hạn. Không retry toàn bộ lỗi 4xx hoặc POST có side effect nếu không có idempotency.
 - Giống Rule Java (cấm `ObjectMapper` trong `modules/`): trong `modules/`, đọc JSON từ chuỗi chỉ qua `JsonCodec` của core (cùng tên method với Java: `fromJson(json, schema)` sai thì ném `ValidationException`, `tryParse(json)` trả kết quả thất bại rõ, `convert(value, schema)` để đổi document/`unknown` sang kiểu có cấu trúc, `toJson(value)`). `JSON.parse` trực tiếp chỉ được dùng trong core và adapter ở `integrations/`, kèm schema validate. `JSON.stringify` native được phép cho NDJSON/transport. Không copy parser generic giữa nhiều module.
 
+### 9.7. Gọi API: dùng `createApiClient` của `core-client` (PHẢI)
+
+Core ≥ `1.1.0`. Mọi lời gọi HTTP đi ra, service nội bộ hay API ngoài, đều qua `createApiClient`. Service **chỉ truyền tham số**; token, retry, timeout, giải mã charset, dịch lỗi và log input/output do core làm.
+
+```ts
+// integrations/ai-agent-sdk/HttpAgentSdk.ts
+const api = createApiClient({
+  baseUrl: config.baseUrl,
+  auth: { tokenUri: config.tokenUri, clientId: config.clientId, clientSecret: config.clientSecret }
+});
+const result = await api.request({ method: "POST", path: "/v1/internal/ai/tasks/runs", json: input });
+const body = runResponseSchema.parse(result.json());
+```
+
+| Tham số | Dùng khi |
+|---|---|
+| `auth: "NONE"` | API ngoài không cần token của hệ thống |
+| `json` / `form` / `body` | body của request, chỉ dùng một trong ba |
+| `query` | tham số trên URL, không tự ghép chuỗi |
+| `responseEncoding` | server không trả UTF-8, ví dụ `gbk` |
+| `timeoutMs`, `maxResponseBytes`, `followRedirects` | đổi mặc định; `followRedirects` chỉ với `auth: "NONE"` |
+
+**Không** làm: gọi `fetch`, `http.request`, `axios`; tự lấy token; tự viết vòng retry hoặc interceptor log. Test truyền `fetcher` giả vào `createApiClient`, không thay `fetch` toàn cục.
+
+Log input/output mặc định bật, tắt bằng `LOG_HTTP_BODY=false`. SDK nhà cung cấp tự gọi HTTP thì nằm trong `integrations/<provider>` và **không** được core log: ghi rõ trong PR.
+
 ---
 
 ## 10. Thư viện bên thứ ba
@@ -1196,6 +1222,7 @@ export default {
 - [ ] Public route chỉ từ `PUBLIC_ROUTES`; endpoint cho service khác ở `/v1/internal/**`; không dùng tài khoản admin Keycloak.
 - [ ] Mỗi endpoint có test 401/403/2xx.
 - [ ] Callback/HTTP ngoài kiểm soát đích, SSRF, redirect, token, timeout; TLS đúng policy.
+- [ ] Gọi API qua `createApiClient`, không `fetch`/`axios` trực tiếp (mục 9.7).
 - [ ] Không log secret/token; body API chỉ log qua core (đã che, có giới hạn); trace ID và task ID; log/metrics có giới hạn.
 - [ ] Readiness đúng dependency; graceful shutdown/drain; không chạy tiếp sau lỗi process nghiêm trọng.
 

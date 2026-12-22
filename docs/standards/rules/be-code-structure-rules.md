@@ -826,6 +826,37 @@ public class BacktestQueryService {
 | Bảo mật | `@PreAuthorize` ở controller, hằng quyền tập trung trong `common/security/Permissions` của service. Người thực hiện (`createdBy`, tác giả…) lấy từ token qua `RequestContext`, không nhận từ body hay header do client gửi |
 | Log | `@Slf4j`. `info` cho sự kiện nghiệp vụ, `warn` cho lỗi có thể tự hồi phục, `error` cho lỗi cần người xem. **Không** log secret, token. Input/output của API do core log (mặc định bật, đã che secret, `LOG_HTTP_BODY=false` để tắt); service không tự log thêm payload |
 
+### 9.1. Gọi API: dùng hàm của `core-client` (PHẢI)
+
+Service **chỉ truyền tham số** (URL, path, body, query). Token, timeout, dịch lỗi và log input/output do core làm.
+
+| Cần gọi | Dùng |
+|---|---|
+| Service nội bộ khác | `@FeignClient` + `service-client.clients.<tên>` (`SERVICE` / `FORWARD` / `NONE`) |
+| API ngoài | inject `RestClient.Builder` của Spring (core đã gắn timeout và log) |
+
+```java
+// integrations/mymemory/MyMemoryTranslator.java
+MyMemoryTranslator(RestClient.Builder builder, MyMemoryProperties properties) {
+    this.client = builder.baseUrl(properties.baseUrl()).build();
+}
+
+TranslationResponse get(String text, String langPair) {
+    return client.get()
+            .uri(uri -> uri.path("/get").queryParam("q", text).queryParam("langpair", langPair).build())
+            .retrieve()
+            .body(TranslationResponse.class);
+}
+```
+
+**Không** làm:
+
+- `RestClient.create()`, `new RestTemplate()`, `java.net.http.HttpClient`, OkHttp: mất timeout và log của core.
+- Thay `requestFactory` hoặc xoá interceptor trên builder.
+- Tự lấy token Keycloak, tự viết interceptor gắn token hoặc log request/response.
+
+Log input/output mặc định bật (core ≥ 1.3.0), tắt bằng `LOG_HTTP_BODY=false`. SDK nhà cung cấp tự gọi HTTP thì nằm trong `integrations/<tên>/` và **không** được core log: ghi rõ trong PR.
+
 ---
 
 ## 10. Thư viện bên thứ ba
@@ -1303,6 +1334,7 @@ public interface BacktestRunRepository extends MongoRepository<BacktestRunEntity
 - [ ] Job nền qua executor có giới hạn; không I/O từng phần tử trong vòng lặp lớn; ID do server sinh
 
 **Thư viện bên thứ ba**
+- [ ] Gọi API qua `@FeignClient` hoặc `RestClient.Builder` của core, không tự tạo HTTP client (mục 9.1)
 - [ ] Không file nào ngoài `integrations/` import thư viện ngoài (ArchUnit ở mục 10.8 pass)
 - [ ] Port đặt tên theo nghiệp vụ, vào/ra bằng kiểu của mình, không lộ kiểu thư viện
 - [ ] Adapter dịch exception thư viện sang exception của mình; có test adapter riêng
