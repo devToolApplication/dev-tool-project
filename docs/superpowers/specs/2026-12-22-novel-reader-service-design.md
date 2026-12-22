@@ -31,12 +31,12 @@ Ngôn ngữ: Node.js/TypeScript, Express 5, Zod, MongoDB, theo `docs/standards/r
 dev-tool-web --Đăng/Gỡ--> novel-translate-service --client-credentials--> novel-reader-service (Mongo riêng)
                                                                                ^
 người đọc --> novel.<domain>  /            -> novel-convert-web (SSR) --nội bộ--+
-                              /api/public  -> novel-reader-service
+                              /novel-reader-service/v1/public -> novel-reader-service
 ```
 
-- Trình duyệt gọi `/api/public/...` cùng domain với web, nên không cần CORS.
+- Trình duyệt gọi `/novel-reader-service/v1/public/...` cùng domain với web, nên không cần CORS.
 - SSR gọi thẳng service trong cluster (biến `READER_API_URL`).
-- Ingress chỉ mở `/api/public`. API đăng (`/api/internal`) chỉ gọi được trong cluster.
+- Ingress chỉ mở `/novel-reader-service/v1/public`. API đăng (`/v1/internal`) chỉ gọi được trong cluster.
 
 Module: `catalog` (đọc công khai), `publishing` (đăng, gỡ), `views` (lượt đọc, xếp hạng).
 
@@ -55,9 +55,9 @@ Quy tắc:
 
 ## 5. API
 
-Trả `{data}` hoặc `{errorCode, errorMessage}` như các service hiện có.
+Envelope, phân trang (`page` từ 0, `PageResponse`) và đường dẫn theo chuẩn BE Node.js, context path `/novel-reader-service`.
 
-**Công khai** (`/api/public`, không token), khớp với `StoryRepository` của web:
+**Công khai** (`/v1/public`, không token), khớp với `StoryRepository` của web:
 - `GET /genres`
 - `GET /stories?q&genre&status&minChapters&sort&page` (sort: `moi-cap-nhat`, `luot-doc`, `so-chuong`)
 - `GET /stories?slugs=a,b` (giữ đúng thứ tự, bỏ slug không còn)
@@ -69,8 +69,9 @@ Trả `{data}` hoặc `{errorCode, errorMessage}` như các service hiện có.
 - `GET /sitemap` (slug, số chương, updatedAt)
 - `POST /stories/:slug/chapters/:number/views`
 
-**Nội bộ** (`/api/internal`, service account, role `NOVEL_READER_PUBLISH` của client `novel-reader-service`,
+**Nội bộ** (`/v1/internal`, service account của service dịch, realm role `NOVEL_READER_SERVICE`,
 theo `be-keycloak-authorization-rules.md`):
+- `GET /stories/:sourceId` (đang đăng tới đâu)
 - `PUT /stories/:sourceId` (thông tin truyện)
 - `PUT /stories/:sourceId/chapters/:number`
 - `DELETE /stories/:sourceId`, `DELETE /stories/:sourceId/chapters?from=N`
