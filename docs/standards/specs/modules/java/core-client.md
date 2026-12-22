@@ -41,7 +41,7 @@ Gọi service khác (Feign) và lấy token client credentials từ Keycloak.
 
 ## 6. Logging
 
-Không log body request hay response ở mọi mức. Chỉ log `method`, `url`, `status`, `durationMs`.
+Mỗi lần gọi qua Feign hoặc `RestClient` log một dòng `HTTP_CLIENT_COMPLETED` với `method`, `url` (không query), `status`, `durationMs`. Từ `1.3.0` log thêm `query`, `input`, `output`, **mặc định bật**: che secret trước khi cắt theo `devtool.logging.http-body-max-chars` (4000), không đọc body nhị phân hay stream, `LOG_HTTP_BODY=false` để tắt.
 
 ## 7. Kiểm thử bắt buộc
 

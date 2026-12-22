@@ -824,7 +824,7 @@ public class BacktestQueryService {
 | Gọi service khác | `@FeignClient` đặt trong `integrations/<tên-service>/`, sau một port như mục 10. Xác thực cấu hình theo tên client trong `service-client.clients.<tên>` (`SERVICE` / `FORWARD` / `NONE`). Lỗi từ service kia đã được `ErrorDecoder` của core dịch sang exception chuẩn |
 | JSON | Không inject `ObjectMapper` hay `new ObjectMapper()` trong `modules/`. HTTP, Feign, Kafka, cache đã tự serialize; chỗ thật sự phải đổi chuỗi JSON thì inject `JsonCodec` của core (lỗi luôn ném, không trả `null`). Chỉ core và adapter trong `integrations/` được dùng `com.fasterxml.jackson.databind`; annotation Jackson trên DTO vẫn dùng bình thường |
 | Bảo mật | `@PreAuthorize` ở controller, hằng quyền tập trung trong `common/security/Permissions` của service. Người thực hiện (`createdBy`, tác giả…) lấy từ token qua `RequestContext`, không nhận từ body hay header do client gửi |
-| Log | `@Slf4j`. `info` cho sự kiện nghiệp vụ, `warn` cho lỗi có thể tự hồi phục, `error` cho lỗi cần người xem. **Không** log secret, token, body request/response của API ngoài, payload đầy đủ ở mức `info` |
+| Log | `@Slf4j`. `info` cho sự kiện nghiệp vụ, `warn` cho lỗi có thể tự hồi phục, `error` cho lỗi cần người xem. **Không** log secret, token. Input/output của API do core log (mặc định bật, đã che secret, `LOG_HTTP_BODY=false` để tắt); service không tự log thêm payload |
 
 ---
 
@@ -1309,7 +1309,7 @@ public interface BacktestRunRepository extends MongoRepository<BacktestRunEntity
 
 **Spring**
 - [ ] Constructor injection; `@Transactional` chỉ khi ghi nhiều document; `@ConfigurationProperties` thay `@Value`
-- [ ] Thời điểm là `Instant`; không log secret / token / body API ngoài
+- [ ] Thời điểm là `Instant`; không log secret / token; không tự log body API (core đã log)
 - [ ] Không dùng `ObjectMapper` trong `modules/`; JSON thủ công đi qua `JsonCodec`
 - [ ] Controller không try/catch; lỗi đi qua `GlobalExceptionHandler`
 - [ ] Có unit test cho domain và service mới / đã sửa
