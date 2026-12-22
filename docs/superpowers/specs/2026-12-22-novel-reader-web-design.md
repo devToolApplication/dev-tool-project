@@ -56,5 +56,5 @@ Rule `app-*`/`TableConfig` trong `CLAUDE.md` viết cho `dev-tool-web`. App này
 ## Để người dựng quyết
 Thư viện UI/CSS, cách cache SSR, cấu trúc thư mục chi tiết, dữ liệu mẫu.
 
-## Còn mở
-Thiết kế giao diện trang chủ, trang truyện, trang đọc: duyệt trước khi lập plan.
+## Giao diện
+Giao diện đã duyệt ngày 2026-12-22: https://claude.ai/artifact/Q6jfL6qUhvEqMUtWiPy8L1
