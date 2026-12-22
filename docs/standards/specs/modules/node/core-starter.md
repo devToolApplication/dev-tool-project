@@ -28,6 +28,7 @@ export interface Application {
   registerAnonymousRoutes(router: Router): void;  // chỉ đường dẫn khớp PUBLIC_ROUTES
   onShutdown(close: () => void | Promise<void>): void;
   registerReadinessCheck(name: string, check: () => Promise<boolean>): void;
+  registerUpgradeHandler(path: string, handler: UpgradeHandler): void; // từ 1.2.0
   start(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -37,6 +38,7 @@ export function createApplication(config: CoreProperties): Application;
 
 ## 4. Hành vi
 
+- `registerUpgradeHandler` (từ 1.2.0): so khớp chính xác `CONTEXT_PATH + path` (bỏ query); upgrade không khớp bị đóng. Upgrade không đi qua Express nên handler tự xác thực. `stop()` đóng handler trước khi đóng server HTTP.
 - `router` mount dưới `CONTEXT_PATH`, đã qua xác thực.
 - Mọi pattern `PUBLIC_ROUTES` phải bắt đầu bằng literal `/v1/public/`, không có segment `.`/`..`, dấu gạch chéo ngược, `%` hoặc `;`; `start()` từ chối khởi động nếu cấu hình vi phạm hoặc có route anonymous không khớp cấu hình.
 - `createApplication` không listen, không mở kết nối ngoài. `start()` finalize middleware, chạy readiness bắt buộc, listen cổng http (`SERVER_PORT`, mặc định 8080) và management (`MANAGEMENT_PORT`, mặc định 8081).
