@@ -166,7 +166,7 @@ abstract class StoryRepository {
 **Interfaces — Produces:** `buildSitemapIndex(origin, files: string[]): string`, `buildUrlSet(entries: { loc: string; lastmod?: string }[]): string` (escape XML, tối đa 50.000 URL mỗi file), `canonicalPath(originalUrl: string): string | null` (bỏ `/` cuối, hạ chữ thường phần path, bỏ `trang=1`; giữ query; `null` nếu đã chuẩn).
 
 - [ ] Test đỏ: các ca của `canonicalPath`; `//evil.com/` không tạo chuyển hướng ra ngoài; sitemap chia file khi > 50.000; `&` được escape.
-- [ ] Implement: 301 theo `canonicalPath`; `/robots.txt` (chặn `/tim-kiem`? không — để Google đọc được `noindex`; chỉ trỏ `Sitemap:`); `/sitemap.xml`, `/sitemap-stories.xml`, `/sitemap-chapters-{n}.xml`; HTML 200 `Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=600`, 404 `no-store`, asset băm tên `immutable`. Thẻ GSC khi có `gscToken`; GA4 chỉ nạp ở trình duyệt khi có `gaId`, gửi `page_view` mỗi lần điều hướng.
+- [ ] Implement: 301 theo `canonicalPath`; `/robots.txt` (không chặn `/tim-kiem`, để Google đọc được `noindex`; có dòng `Sitemap:`); `/sitemap.xml`, `/sitemap-stories.xml`, `/sitemap-chapters-{n}.xml`; HTML 200 `Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=600`, 404 `no-store`, asset băm tên `immutable`. Thẻ GSC khi có `gscToken`; GA4 chỉ nạp ở trình duyệt khi có `gaId`, gửi `page_view` mỗi lần điều hướng.
 - [ ] Xanh, commit.
 
 ### Task 10: E2E, kiểm SEO/hiệu năng, README
