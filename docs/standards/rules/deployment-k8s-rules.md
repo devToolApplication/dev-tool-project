@@ -40,27 +40,20 @@
 ```
 <service>/
 ├── Dockerfile
-├── Jenkinsfile
+├── Jenkinsfile                     # chỉ gọi thư viện dùng chung (mục 8)
 └── cicd/
-    ├── k8s/
-    │   ├── config.env              # cấu hình thường (commit), mỗi dòng KEY=VALUE
-    │   ├── secret.keys             # DANH SÁCH TÊN key secret bắt buộc (commit, không có giá trị)
-    │   ├── secret.example.env      # mẫu, giá trị rỗng (commit); giá trị thật ở server-install (4.3)
-    │   ├── configmap.yaml          # khung ConfigMap
-    │   └── deployment.yaml         # Deployment + Service + ServiceMonitor + Ingress (+ PDB)
-    ├── podTemplates/
-    │   └── kaniko-pod.yaml
-    └── scripts/
-        ├── render-configmap.sh
-        ├── check-secret.sh
-        ├── render-deployment.sh
-        └── apply-and-wait.sh
+    └── k8s/
+        ├── config.env              # cấu hình thường (commit), mỗi dòng KEY=VALUE
+        ├── deployment.yaml         # Deployment + Service + ServiceMonitor + Ingress (+ PDB)
+        ├── secret.keys             # TÊN key bắt buộc của <service>-secret (chỉ khi service có Secret riêng)
+        └── secret.example.env      # mẫu, giá trị rỗng (đi cùng secret.keys); giá trị thật ở server-install (4.3)
 ```
 
 Quy tắc:
 - Tên file cố định như trên để mọi service giống nhau.
+- **Cấm** có script deploy, pod template hay khung ConfigMap riêng trong repo service (`cicd/scripts/`, `cicd/podTemplates/`, `configmap.yaml`): tất cả nằm trong thư viện pipeline (mục 8).
 - **Cấm** commit `.env`, `secret.env`, `*.secret.yaml` chứa giá trị thật. `.gitignore` PHẢI có `cicd/k8s/*.env` kèm ngoại lệ `!cicd/k8s/config.env` và `!cicd/k8s/secret.example.env`.
-- Khi có nhiều môi trường: dùng `config.<env>.env` (ví dụ `config.dev.env`, `config.prod.env`) cùng một namespace riêng cho mỗi môi trường. Hiện chỉ có một môi trường nên dùng `config.env`.
+- Hiện chỉ có một môi trường, thư viện chỉ đọc `config.env`. Thêm môi trường thì bổ sung hỗ trợ `config.<env>.env` vào thư viện trước, kèm namespace riêng cho mỗi môi trường.
 
 ---
 
@@ -81,54 +74,22 @@ Giá trị **không** được để trong `config.env`:
 - Không có biến thừa. Biến nào ứng dụng không đọc thì xoá.
 - Không lặp lại giá trị mặc định đã có trong `application.yml` hoặc core lib, trừ khi muốn ghi rõ cho môi trường.
 - Mỗi nhóm có một dòng comment tiêu đề. Biến nào khó hiểu thì comment ý nghĩa và đơn vị.
-- **Không** đọc từ `.env.example` như phương án dự phòng. Script chỉ đọc `config.env`. Thiếu file thì pipeline đỏ.
-- Không còn đoán key nào là secret bằng tên (hàm `is_secret_key` hiện tại). Secret và cấu hình thường nằm ở hai file khác nhau ngay từ đầu. Script render ConfigMap **từ chối** chạy nếu thấy key khớp `*SECRET*|*PASSWORD*|*TOKEN*|*_KEY`.
+- **Không** đọc từ `.env.example` như phương án dự phòng. Pipeline chỉ đọc `config.env`. Thiếu file thì pipeline đỏ.
+- Không còn đoán key nào là secret bằng tên (hàm `is_secret_key` hiện tại). Secret và cấu hình thường nằm ở hai file khác nhau ngay từ đầu. Pipeline **từ chối** chạy nếu thấy tên key giống secret (mục 3.4).
 
-### 3.3. Khung `configmap.yaml`
+### 3.3. ConfigMap do pipeline sinh
 
-```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: ${SERVICE_NAME}-config
-  namespace: ${NAMESPACE}
-  labels:
-    app.kubernetes.io/name: ${SERVICE_NAME}
-    app.kubernetes.io/part-of: dev-tool
-    app.kubernetes.io/managed-by: jenkins
-data: {}        # render-configmap.sh điền từ config.env
-```
+Repo service **không** có khung ConfigMap. Pipeline tạo `<service>-config` thẳng từ `config.env` và gắn label `app.kubernetes.io/name`, `app.kubernetes.io/part-of=dev-tool`, `app.kubernetes.io/managed-by=jenkins`.
 
-### 3.4. `render-configmap.sh`
+### 3.4. Render ConfigMap và chặn secret
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
+`render-configmap.sh` nằm trong thư viện pipeline (mục 8), làm ba việc:
 
-CONFIG_FILE="cicd/k8s/config.env"
-OUT="k8s-configmap.yaml"
+1. Thiếu `cicd/k8s/config.env` thì dừng (`CONFIG_FILE_MISSING`).
+2. Xét **tên** từng key, không in giá trị. Tên khớp `(SECRET|PASSWORD|TOKEN|_KEY)(_|$)` thì dừng (`CONFIG_CONTAINS_SECRET_KEY`). Ngoại lệ vì không phải secret: `*_TOKEN_URI`, `*_TOKEN_URL` (địa chỉ công khai) và `NOVEL_TRANSLATE_CALLBACK_SECRET_CODE` (mã tham chiếu tới secret lưu nơi khác). Thêm ngoại lệ mới thì sửa trong thư viện, không đổi tên key để lách.
+3. Tạo ConfigMap bằng `kubectl create configmap --from-env-file` để escape đúng, không ghép YAML bằng tay.
 
-[[ -f "$CONFIG_FILE" ]] || { echo "CONFIG_FILE_MISSING path=$CONFIG_FILE"; exit 1; }
-
-# Chặn secret lọt vào ConfigMap
-if grep -Eq '^[A-Z0-9_]*(SECRET|PASSWORD|TOKEN|_KEY)[A-Z0-9_]*=' "$CONFIG_FILE"; then
-  echo "CONFIG_CONTAINS_SECRET_KEY file=$CONFIG_FILE"; exit 1
-fi
-
-# Tạo ConfigMap bằng kubectl để tự escape đúng; không ghép YAML bằng tay
-kubectl create configmap "${SERVICE_NAME}-config" \
-  --namespace "$NAMESPACE" \
-  --from-env-file="$CONFIG_FILE" \
-  --dry-run=client -o yaml \
-| kubectl label --local -f - \
-    app.kubernetes.io/name="$SERVICE_NAME" app.kubernetes.io/part-of=dev-tool \
-    app.kubernetes.io/managed-by=jenkins -o yaml > "$OUT"
-
-# Checksum để Deployment tự rollout khi cấu hình đổi (mục 5.4).
-# Ghi ra file vì biến export trong script con không sống sang stage sau;
-# render-deployment.sh đọc lại bằng `source .config-checksum` trước khi envsubst.
-echo "CONFIG_CHECKSUM=$(sha256sum "$CONFIG_FILE" | cut -c1-16)" > .config-checksum
-```
+Checksum của `config.env` được đưa vào `${CONFIG_CHECKSUM}` khi render `deployment.yaml`, để cấu hình đổi thì pod tự rollout (mục 5.4).
 
 ### 3.5. Ví dụ `config.env` (tradebot, sau khi lên core `1.0.0`)
 
@@ -269,25 +230,13 @@ LOG_ELASTIC_PASSWORD=
 
 Khi service cần gọi service khác (`core-client`), thêm `SERVICE_CLIENT_ID` (hoặc để ở `config.env` vì không phải secret) và `SERVICE_CLIENT_SECRET` vào cả hai file.
 
-### 4.5. `check-secret.sh`
+### 4.5. Kiểm tra Secret trước khi deploy
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SECRET_NAME="${SERVICE_NAME}-secret"
+Stage `Check secret` của thư viện (mục 8) chạy khi repo có `cicd/k8s/secret.keys`:
 
-kubectl get secret "$SECRET_NAME" -n "$NAMESPACE" >/dev/null 2>&1 \
-  || { echo "SECRET_MISSING name=$SECRET_NAME"; exit 1; }
-
-# Chỉ lấy TÊN key, không bao giờ in giá trị
-present=$(kubectl get secret "$SECRET_NAME" -n "$NAMESPACE" -o go-template='{{range $k,$v := .data}}{{$k}}{{"\n"}}{{end}}')
-missing=0
-while read -r key; do
-  [[ -z "$key" || "$key" == \#* ]] && continue
-  grep -qx "$key" <<< "$present" || { echo "SECRET_KEY_MISSING secret=$SECRET_NAME key=$key"; missing=1; }
-done < cicd/k8s/secret.keys
-exit $missing
-```
+- Thiếu `<service>-secret` thì dừng (`SECRET_MISSING`); thiếu key nào thì in tên key đó (`SECRET_KEY_MISSING`) rồi dừng. Chỉ đọc **tên** key, không bao giờ đọc hay in giá trị.
+- `secret.keys` chỉ liệt kê key nằm trong Secret của **chính** service. Key lấy từ Secret khác bằng `secretKeyRef` thì không ghi vào đây.
+- ServiceAccount của Jenkins phải có quyền `get` trên đúng Secret đó (khai trong `server-install`). Thiếu quyền cũng báo `SECRET_MISSING`.
 
 ---
 
@@ -507,14 +456,20 @@ Namespace NÊN có chính sách mặc định chặn ingress. Mỗi service mở
 
 ## 7. Dockerfile
 
-```dockerfile
-# Jar đã được build ở stage Maven của Jenkins (mục 8)
-FROM eclipse-temurin:21.0.5_11-jre-alpine
+Dockerfile nằm ở repo service, theo một trong hai mẫu. Mọi lệnh `RUN` đặt **trước** `COPY` để cache dùng lại được. Service cần thêm file (`scripts/`, `agent-home/`…) thì thêm dòng `COPY`.
 
+Java:
+
+```dockerfile
+# Pipeline đã build jar và tách thành các lớp (target/layers): phụ thuộc đổi hiếm,
+# mã ứng dụng đổi mỗi lần, nên Kaniko chỉ đẩy lại lớp nhỏ.
+FROM eclipse-temurin:21.0.5_11-jre-alpine
 RUN addgroup -S -g 1000 app && adduser -S -u 1000 -G app app
 WORKDIR /app
-COPY --chown=app:app target/*.jar app.jar
-
+COPY --chown=app:app target/layers/dependencies/ ./
+COPY --chown=app:app target/layers/spring-boot-loader/ ./
+COPY --chown=app:app target/layers/snapshot-dependencies/ ./
+COPY --chown=app:app target/layers/application/ ./
 USER 1000:1000
 EXPOSE 8080 8081
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
@@ -523,8 +478,8 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 ### 7.1. Node.js
 
 ```dockerfile
-# dist/ và node_modules (đã prune dev) được tạo ở stage npm của Jenkins (mục 8).
-# Token GitHub Packages chỉ có ở bước npm ci của Jenkins, không vào image.
+# dist/ và node_modules (đã prune dev) được tạo ở stage Build của pipeline (mục 8).
+# Token GitHub Packages chỉ có ở bước npm ci, không vào image.
 FROM node:24.11.1-alpine
 
 WORKDIR /app
@@ -554,60 +509,55 @@ ENTRYPOINT ["node", "dist/main.js"]
 
 ## 8. Pipeline Jenkins
 
-### 8.1. Các stage bắt buộc
+Mọi service backend dùng **một** pipeline: Jenkins Shared Library `devtool` (repo `jenkins-build`, service dùng nhánh `v1`). `Jenkinsfile` của service là toàn bộ:
 
-| # | Stage | Lệnh chính | Đỏ khi |
+```groovy
+@Library('devtool') _
+beServicePipeline(service: 'trade-bot-mcrs')
+```
+
+| Tham số | Mặc định |
+|---|---|
+| `service` | bắt buộc |
+| `namespace` | `dev-tool-application` |
+| `ingressHost` | host API chung khai trong thư viện |
+| `replicas` | `1` |
+| `image` | image của team cộng tên service |
+| `rolloutTimeout` | `300s` |
+
+Stack tự nhận: có `pom.xml` là Java, có `package.json` là Node.js; có cả hai hoặc không có file nào thì dừng.
+
+Cần thay đổi cách build thì sửa thư viện, không viết thêm stage trong repo service. Muốn thử: tạo nhánh trong `jenkins-build`, trỏ một service vào bằng `@Library('devtool@<nhánh>')`, chạy ổn mới gộp vào `v1`.
+
+### 8.1. Các stage
+
+| # | Stage | Việc làm | Đỏ khi |
 |---|---|---|---|
-| 1 | Test và build | Java: `./mvnw -B verify`. Node.js: `npm ci` (token GitHub Packages từ credential Jenkins), `npm run lint`, `typecheck`, `test`, `arch:check`, `build`, rồi `npm prune --omit=dev` | Test, ArchUnit hoặc `arch:check` hỏng. **Không** dùng `-DskipTests`, không bỏ bước test |
-| 2 | Build và push image | Kaniko, tag `${GIT_SHORT}-${BUILD_NUMBER}` | Build lỗi |
-| 3 | Kiểm tra secret | `check-secret.sh` | Thiếu Secret hoặc thiếu key |
-| 4 | Render và apply ConfigMap | `render-configmap.sh` rồi `kubectl apply` | `config.env` thiếu hoặc chứa key giống secret |
-| 5 | Render và apply Deployment | `render-deployment.sh`, `kubectl apply --server-side` | Manifest sai |
-| 6 | Chờ rollout | `kubectl rollout status deploy/$SERVICE_NAME --timeout=300s` | Pod không sẵn sàng trong 5 phút. Lúc đó chạy `kubectl rollout undo` |
+| 1 | `Checkout` | Clone nông một commit, dọn file của lần trước | Không lấy được mã |
+| 2 | `Build` | Java: `./mvnw clean package -Dmaven.test.skip=true`, chép thành `target/app.jar` rồi tách lớp. Node.js: `npm ci` (token GitHub Packages từ credential Jenkins), `npm run build`, `npm prune --omit=dev` | Build lỗi; Java không ra đúng một jar |
+| 3 | `Image` | Kaniko, tag `<sha7>-<số build>` | Build hoặc push image lỗi |
+| 4 | `Check secret` | Mục 4.5 | Thiếu Secret hoặc thiếu key |
+| 5 | `Deploy` | Render ConfigMap (3.4) và `deployment.yaml`, `kubectl apply --server-side --force-conflicts`, chờ `rollout status` | Manifest sai; pod không sẵn sàng trong `rolloutTimeout`, khi đó pipeline chạy `rollout undo` |
+
+**Pipeline không chạy test, lint hay `arch:check`** (quyết định của chủ dự án ngày 2026-12-23). Người sửa code PHẢI chạy trên máy trước khi đẩy và ghi kết quả vào PR: Java `mvn test`; Node.js `npm run lint && npm run typecheck && npm test && npm run arch:check`.
+
+`rollout undo` chỉ trả lại Deployment, **không** trả lại ConfigMap. Deploy hỏng do cấu hình thì sửa `config.env` rồi chạy lại.
 
 ### 8.2. Tag image
 
-```groovy
-environment {
-    SERVICE_NAME    = "trade-bot-mcrs"
-    NAMESPACE       = "dev-tool-application"
-    DOCKER_REGISTRY = "docker.io"
-    IMAGE_NAME      = "lamld2510/trade-bot-mcrs"
-    INGRESS_HOST    = "api.169.58.153.62.nip.io"
-    REPLICAS        = "1"
-}
-…
-script {
-    env.GIT_SHORT = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
-    env.IMAGE_TAG = "${env.GIT_SHORT}-${env.BUILD_NUMBER}"
-}
-```
-
+- Tag là `<7 ký tự đầu của commit>-<số build>`, thư viện tự đặt.
 - Không push hay deploy tag `latest`.
 - Tag ghi trong label `app.kubernetes.io/version` để nhìn pod là biết đang chạy commit nào.
 
-### 8.3. `apply-and-wait.sh`
+### 8.3. Biến thay trong `deployment.yaml`
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-kubectl apply --server-side --force-conflicts -f k8s-configmap.yaml
-kubectl apply --server-side --force-conflicts -f k8s-deploy-final.yaml
-
-if ! kubectl rollout status "deployment/${SERVICE_NAME}" -n "$NAMESPACE" --timeout=300s; then
-  echo "ROLLOUT_FAILED service=$SERVICE_NAME tag=$IMAGE_TAG"
-  kubectl describe "deployment/${SERVICE_NAME}" -n "$NAMESPACE" | tail -n 40
-  kubectl rollout undo "deployment/${SERVICE_NAME}" -n "$NAMESPACE"
-  exit 1
-fi
-```
+Pipeline chỉ thay đúng các biến: `SERVICE_NAME`, `NAMESPACE`, `DOCKER_REGISTRY`, `IMAGE_NAME`, `IMAGE_TAG`, `INGRESS_HOST`, `REPLICAS`, `CONFIG_CHECKSUM`. Biến shell khác (ví dụ `$JAVA_HOME` trong initContainer) được giữ nguyên. Còn sót `${TÊN_BIẾN}` dạng viết hoa thì pipeline dừng (`UNRESOLVED_TEMPLATE_VARIABLE`).
 
 ### 8.4. Quy tắc khác
 
-- Mọi script bắt đầu bằng `set -euo pipefail`.
-- Không in toàn bộ manifest đã render nếu manifest có thể chứa thông tin nhạy cảm. Deployment chỉ tham chiếu Secret theo tên nên in được. Không bao giờ in Secret.
-- Bỏ emoji trong log pipeline. Log dạng `EVENT key=value` giống ứng dụng.
-- Kubeconfig của Jenkins dùng ServiceAccount chỉ có quyền trong namespace `dev-tool-application` (Role + RoleBinding), không phải `cluster-admin`.
+- Script trong thư viện bắt đầu bằng `set -euo pipefail` và có test trong repo `jenkins-build`.
+- Không bao giờ in Secret. Log dạng `EVENT key=value` giống ứng dụng, không emoji.
+- Kubeconfig của Jenkins dùng ServiceAccount chỉ có quyền trong namespace `dev-tool-application` (Role + RoleBinding), không phải `cluster-admin`. Service mới PHẢI được khai trong Role này (`server-install`) trước lần deploy đầu.
 
 ---
 
@@ -701,5 +651,5 @@ Quy tắc:
 **Image và pipeline**
 - [ ] Base image ghim version; user không phải root; `ENTRYPOINT` dạng mảng (Node.js gọi `node` trực tiếp, image không chứa token npm)
 - [ ] Tag image theo commit, không `latest`
-- [ ] `mvn verify` chạy test; có bước kiểm tra secret; chờ `rollout status`, hỏng thì `rollout undo`
-- [ ] Script có `set -euo pipefail`; không in secret
+- [ ] `Jenkinsfile` chỉ gọi `beServicePipeline`; không có script deploy riêng trong repo service
+- [ ] Đã chạy test trên máy và ghi kết quả vào PR (pipeline không chạy test, mục 8.1)
