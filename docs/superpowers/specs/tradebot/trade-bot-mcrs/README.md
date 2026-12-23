@@ -334,7 +334,7 @@ Thư viện: Spring Web, Spring WebSocket (STOMP), Spring Data MongoDB, springdo
 - `websocket`: `connections`, `streams`, `reconnects24h`, `lagMs`, `staleInstruments`. Danh sách stale chỉ xét instrument active ở trạng thái sync `READY` hoặc `BACKFILLING` và dùng ngưỡng `staleAfter` của live stream. `reconnects24h` đếm lần reconnect trong 24 giờ gần nhất.
 - `sync`: thời điểm sync gần nhất, các instrument có `lastError`, Binance weight hiện dùng/giới hạn, và số HTTP 429/418 trong 24 giờ. Bộ đếm 429/418 là rolling window trong tiến trình hiện tại và được đặt lại khi tiến trình khởi động lại.
 - `backfill`: số tháng đã tải và tổng số tháng của mỗi instrument đang backfill.
-- `queue`: tối đa 50 run đang chạy và 10 run thất bại gần nhất.
+- `queue`: tối đa 50 run đang chạy và 10 run thất bại gần nhất. Run đang chạy kèm `createdBy` và `byAi` (`true` khi run có AI job tạo ra).
 - `aiJobs`: tối đa 50 job đang chạy và 50 job mới nhất; summary chỉ gồm ID, loại, trạng thái, thời điểm và `errorCode`.
 
 Overview gọi query service công khai của marketdata, backtest và aijob. Nếu dependency lỗi hoặc marketdata thiếu sync state cần thiết, request trả lỗi thay vì dựng dữ liệu thay thế.

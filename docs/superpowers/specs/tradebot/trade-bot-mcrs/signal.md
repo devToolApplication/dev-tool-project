@@ -9,7 +9,7 @@
 
 ### Lọc theo outcome trong API đọc signals
 
-`GET /v1/signals` hỗ trợ query `outcome=WAITING|OPEN|WIN|LOSS|TIME_EXIT` cùng các bộ lọc hiện có (`setup`, `instrument`, `status`, `from`, `to`, `page`, `size`, `sort`). Bộ lọc outcome áp dụng lên `outcome.state`; giá trị không thuộc enum trả 400. Endpoint và `GET /v1/signals/{id}` yêu cầu quyền `TRADE_BOT_READ`.
+`GET /v1/signals` hỗ trợ query `outcome=WAITING|OPEN|WIN|LOSS|TIME_EXIT` cùng các bộ lọc hiện có (`setup`, `instrument`, `status`, `from`, `to`, `page`, `size`, `sort`) và `side=BUY|SELL` lọc theo chiều tín hiệu. Bộ lọc outcome áp dụng lên `outcome.state`; giá trị không thuộc enum trả 400. Endpoint và `GET /v1/signals/{id}` yêu cầu quyền `TRADE_BOT_READ`.
 
 ---
 
