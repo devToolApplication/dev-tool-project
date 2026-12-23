@@ -1,6 +1,6 @@
 # AI gợi ý văn phong Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Một nút để AI gợi ý văn phong của truyện từ các chương đã dịch; người duyệt bấm Áp dụng thì các chương sau dùng.
 
@@ -39,7 +39,7 @@
 
 **Produces:** workflow `STYLE`. Prompt có `segments` (`{segmentId, source, translation?}[]`), `styleGuide`, `genre`, `currentGuide`, `feedback`. Trả `{ guide, styleGuide: {hanViet, narratorAddress, innerVoice, systemMessage, units, tone}, samples: [{segmentId, source, translation}] }`.
 
-- [ ] **Step 1: Test thất bại**
+- [x] **Step 1: Test thất bại**
 
 ```ts
 test("STYLE is documented and the shared rules carry no genre example", () => {
@@ -53,13 +53,13 @@ test("STYLE is documented and the shared rules carry no genre example", () => {
 });
 ```
 
-- [ ] **Step 2:** `node --test --import tsx src/modules/agent-catalog/novelTranslationSkill.test.ts` → FAIL.
-- [ ] **Step 3: Sửa skill**
+- [x] **Step 2:** `node --test --import tsx src/modules/agent-catalog/novelTranslationSkill.test.ts` → FAIL.
+- [x] **Step 3: Sửa skill**
   - `SKILL.md`: thêm `## Workflow: STYLE`: không gọi tool nào, mọi thứ ở trong prompt; `guide` viết bằng tiếng Việt, nêu thể loại, giọng kể, mức Hán Việt, xưng hô, độ dài câu, điều nên tránh; `samples` 4–6 câu lấy từ `segments`, ưu tiên có lời thoại, `translation` viết theo `guide`; `feedback` là yêu cầu bắt buộc. Phần "Context in the task prompt" thêm `guide`, `samples` (ví dụ giọng văn đã được người duyệt).
   - `AGENTS.md` giữ luật chung: đủ ý, câu tự nhiên, không gộp/tách, một cách xưng trong một giọng, 7 dấu hiệu. Bỏ bảng ví dụ và "tiếng lóng trong game". Dấu hiệu 6 đổi thành "Mức Hán Việt trái với `guide` hoặc `styleGuide.hanViet`". Thêm: "Có `guide` thì theo giọng của `guide` và `samples`; trái `guide` rõ ràng là `MAJOR`". Liệt kê `STYLE` trong Mission.
   - `translation.md`, `quality.md`: thay bảng và danh sách trùng bằng một dòng trỏ về `AGENTS.md`, nhắc `guide`.
-- [ ] **Step 4:** `npm test` → PASS.
-- [ ] **Step 5:** Commit `novel agent: STYLE workflow, genre-neutral shared rules`.
+- [x] **Step 4:** `npm test` → PASS.
+- [x] **Step 5:** Commit `novel agent: STYLE workflow, genre-neutral shared rules`.
 
 ## Task 2: Gợi ý văn phong (`novel-translate-service`, `src/modules/style-guide/`)
 
@@ -91,7 +91,7 @@ handleCallback(draftId: string, callback: AgentCallback): Promise<void>;
 
 API (dưới `/v1/novels/:novelId/style-guide`): `GET /suggestion` (`NOVEL_TRANSLATE_READ`), `POST /suggestion` body `{ feedback?: string ≤2000 }` → 201 (`NOVEL_TRANSLATE_CONFIG_WRITE`). Không trả `pairs`. Callback: `POST /v1/public/style-drafts/:draftId/callback`.
 
-- [ ] **Step 1: Test `styleSample`**
+- [x] **Step 1: Test `styleSample`**
 
 ```ts
 assert.deepEqual(spreadPick([1,2,3,4,5,6,7,8,9], 5), [1,3,5,7,9]);
@@ -101,8 +101,8 @@ assert.deepEqual(spreadPick([1,2], 5), [1,2]);
 // tổng ký tự không quá 12000
 ```
 
-- [ ] **Step 2:** `npm test` → FAIL; viết `styleSample.ts`; → PASS.
-- [ ] **Step 3: Test service** (Mongo test server, agent client giả ghi lại input):
+- [x] **Step 2:** `npm test` → FAIL; viết `styleSample.ts`; → PASS.
+- [x] **Step 3: Test service** (Mongo test server, agent client giả ghi lại input):
   - chưa dịch chương nào → prompt `workflow:"STYLE"`, `segments` từ chương vị trí nhỏ nhất, không có `translation`, `translatedChapters === 0`;
   - 8 chương đã dịch → cặp đến từ 5 chương rải đều, `translation` là bản `findForChapter` (ưu tiên bản đã duyệt);
   - callback `COMPLETED` hợp lệ → `READY`, `samples[].current` lấy từ `pairs`, ô `PERSON` trong nháp giữ giá trị người nhập;
@@ -110,9 +110,9 @@ assert.deepEqual(spreadPick([1,2], 5), [1,2]);
   - callback của nháp đã bị thay → bỏ qua;
   - `RUNNING` hơn 30 phút → `get` trả `FAILED`, `start` chạy lại được;
   - `startTask` ném lỗi → `FAILED` và ném lại.
-- [ ] **Step 4:** Implement. Một truyện một nháp (upsert theo `novelId`, `id` mới mỗi lần). Kết quả kiểm bằng Zod: `guide` 1..4000, `styleGuide` `partialRecord(STYLE_FIELDS)`, `samples` tối đa 6 (cắt phần dư). Input cho agent giống `enqueueStage`: `agentCode`, `model: agentModel`, `outputSchema` đóng (mọi field required, khai ngay trong service), `callbackUrl`, `workingDirectory`, `callbackAuthSecretCode`. Prompt có thêm `replyInstruction`, `replyFormat`, `genre` (tên thể loại của truyện), `currentGuide`, `feedback`.
-- [ ] **Step 5: Test route:** VIEWER đọc 200, gợi ý 403; thiếu token 401; ADMIN 201; đang chạy 409; `feedback` 2001 ký tự 400; callback ẩn danh 204, id lạ 404.
-- [ ] **Step 6:** `npm test && npm run typecheck && npm run build` → PASS. Commit `feat: AI style suggestion for a novel`.
+- [x] **Step 4:** Implement. Một truyện một nháp (upsert theo `novelId`, `id` mới mỗi lần). Kết quả kiểm bằng Zod: `guide` 1..4000, `styleGuide` `partialRecord(STYLE_FIELDS)`, `samples` tối đa 6 (cắt phần dư). Input cho agent giống `enqueueStage`: `agentCode`, `model: agentModel`, `outputSchema` đóng (mọi field required, khai ngay trong service), `callbackUrl`, `workingDirectory`, `callbackAuthSecretCode`. Prompt có thêm `replyInstruction`, `replyFormat`, `genre` (tên thể loại của truyện), `currentGuide`, `feedback`.
+- [x] **Step 5: Test route:** VIEWER đọc 200, gợi ý 403; thiếu token 401; ADMIN 201; đang chạy 409; `feedback` 2001 ký tự 400; callback ẩn danh 204, id lạ 404.
+- [x] **Step 6:** `npm test && npm run typecheck && npm run build` → PASS. Commit `feat: AI style suggestion for a novel`.
 
 ## Task 3: Áp dụng và đưa vào prompt (`novel-translate-service`)
 
@@ -130,9 +130,9 @@ voice(novelId: string): Promise<{ guide?: string; samples?: VoiceSample[] }>;
 
 `POST /style-guide/suggestion/apply` (`NOVEL_TRANSLATE_CONFIG_WRITE`), body như `apply`. `GET /style-guide` trả `{ fields, guide, samples }`.
 
-- [ ] **Step 1: Test:** apply rồi `GET` thấy `guide`, `samples`, ô `by: "PERSON"`; `guide` 4001 ký tự hoặc 7 samples → 400; ô trống không xoá giá trị cũ; prompt `TRANSLATE`, `QA`, `EDIT` có `guide` và `samples`; truyện chưa áp dụng thì không có hai field này; prompt `CONTEXT` không đổi.
-- [ ] **Step 2:** → FAIL. **Step 3:** implement. **Step 4:** `npm test && npm run typecheck && npm run build` → PASS.
-- [ ] **Step 5:** Commit `feat: apply a novel's style and translate with it`.
+- [x] **Step 1: Test:** apply rồi `GET` thấy `guide`, `samples`, ô `by: "PERSON"`; `guide` 4001 ký tự hoặc 7 samples → 400; ô trống không xoá giá trị cũ; prompt `TRANSLATE`, `QA`, `EDIT` có `guide` và `samples`; truyện chưa áp dụng thì không có hai field này; prompt `CONTEXT` không đổi.
+- [x] **Step 2:** → FAIL. **Step 3:** implement. **Step 4:** `npm test && npm run typecheck && npm run build` → PASS.
+- [x] **Step 5:** Commit `feat: apply a novel's style and translate with it`.
 
 ## Task 4: Tab Văn phong (`dev-tool-web`, `src/app/features/novel-translate/`)
 
@@ -144,14 +144,14 @@ voice(novelId: string): Promise<{ guide?: string; samples?: VoiceSample[] }>;
 
 **Produces:** `StyleGuideApiService.suggestion(novelId)`, `suggest(novelId, feedback)`, `apply(novelId, input)`; component `<nt-style-suggestion [novelId] (applied)>`.
 
-- [ ] **Step 1: Test component:**
+- [x] **Step 1: Test component:**
   - nút "AI gợi ý văn phong" và số chương đã dịch; không có `CONFIG_WRITE` thì không có nút;
   - `RUNNING` → hiện đang chạy, nút khoá, hỏi lại sau 5 giây (`vi.useFakeTimers`), dừng khi `READY`/`FAILED` hoặc component bị huỷ;
   - `READY` → ô `guide` (`app-input-area`), 6 ô, từng câu mẫu có câu gốc, bản đang dịch, đề xuất sửa được; hỏi lại không đè chữ đang gõ;
   - "Áp dụng" gửi đúng giá trị đã sửa rồi phát `applied`; "Gợi ý lại" gửi `feedback`;
   - `FAILED` → báo lỗi, bấm lại được; lỗi API giữ nguyên chữ.
-- [ ] **Step 2:** `npm run test` → FAIL. **Step 3:** implement theo `ContextTab` và `style-tab.component`. **Step 4:** `npm run test && npm run build` → PASS.
-- [ ] **Step 5:** Commit `feat: AI style suggestion in the style tab`.
+- [x] **Step 2:** `npm run test` → FAIL. **Step 3:** implement theo `ContextTab` và `style-tab.component`. **Step 4:** `npm run test && npm run build` → PASS.
+- [x] **Step 5:** Commit `feat: AI style suggestion in the style tab`.
 
 ## Task 5: Deploy và thử
 
