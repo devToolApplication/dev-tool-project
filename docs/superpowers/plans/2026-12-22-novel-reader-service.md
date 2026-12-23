@@ -6,7 +6,7 @@
 
 **Goal:** Service mới nhận truyện được đăng và trả cho web qua API công khai, chạy trên cluster.
 
-**Architecture:** Express 5 trên `core-starter`; module `publishing` ghi, module `catalog` đọc; MongoDB riêng. `publishing` sở hữu model và repository ghi; `catalog` sở hữu repository đọc trên cùng collection (chỉ đọc).
+**Architecture:** Express 5 trên `core-starter`; module `publishing` ghi, module `catalog` đọc; MongoDB chung server, database `novel_reader`, collection tiền tố `reader`. `publishing` sở hữu model và repository ghi; `catalog` sở hữu repository đọc trên cùng collection (chỉ đọc).
 
 **Tech Stack:** Node.js 24, TypeScript 5 (ESM/NodeNext), Zod 4, MongoDB driver 7, `@devtoolapplication/core-{starter,common,mongo}` 1.0.0, `node:test`, `mongodb-memory-server`, `supertest`.
 
@@ -131,7 +131,7 @@ cicd/k8s/{config.env, secret.example.env, deployment.yaml}, cicd/scripts/, Docke
 
 **Files:** `Dockerfile` (`node:24-alpine`, `USER node`, `EXPOSE 8080 8081`), `Jenkinsfile` (theo `novel-translate-service`: cài, typecheck, lint, test, build, Kaniko, deploy, `rollout status`), `cicd/k8s/{config.env,secret.example.env,deployment.yaml}`, `README.md`; `server-install/.../4.jenkins-agent/values.yaml` thêm `- {name: novel-reader-service, secret: true}`
 
-- [ ] `config.env`: `APP_NAME, CONTEXT_PATH, CORS_ALLOWED_ORIGINS=https://novel.169.58.153.62.nip.io, OAUTH2_ISSUER_URI, OAUTH2_AUDIENCE=novel-reader-service, PUBLIC_ROUTES=/v1/public/**, OPENAPI_*, HTTP_BODY_LIMIT=2mb, MONGODB_DB=novel_reader`; Secret: `MONGODB_URI`.
+- [ ] `config.env`: `APP_NAME, CONTEXT_PATH, CORS_ALLOWED_ORIGINS=https://novel.169.58.153.62.nip.io, OAUTH2_ISSUER_URI, OAUTH2_AUDIENCE=novel-reader-service, PUBLIC_ROUTES=/v1/public/**, OPENAPI_*, HTTP_BODY_LIMIT=2mb, MONGODB_DB=novel_reader`; `MONGODB_URI` đọc từ `mongodb-secret` dùng chung.
 - [ ] Ingress `novel-reader-service-ingress`: host `novel.169.58.153.62.nip.io`, path `/novel-reader-service/v1/public`, TLS dùng secret `novel-convert-web-ingress-tls`, annotation `limit-rps`.
 - [ ] `docker build` không có ở đây thì ghi rõ "chưa kiểm"; `helm template` role có tên mới. Commit cả hai repo (nhánh `claude/stoic-ritchie-bxr9mt`).
 
@@ -139,7 +139,7 @@ cicd/k8s/{config.env, secret.example.env, deployment.yaml}, cicd/scripts/, Docke
 **Package:** vận hành. Mỗi việc đổi hạ tầng phải được người dùng đồng ý trước.
 
 - [ ] Keycloak: client `novel-reader-service`, realm role `NOVEL_READER_SERVICE` (khai trong `server-install/platform/110-keycloak/realm/`), gán cho service account của `novel-translate-service`.
-- [ ] Secret `novel-reader-service-secret` do người dùng tạo (giá trị `MONGODB_URI` không đi qua chat).
+- [ ] Kiểm tra `mongodb-secret` có sẵn trong namespace.
 - [ ] Apply Role Jenkins, tạo job, merge `main`, build.
 - [ ] Kiểm tra: pod Ready; `GET https://novel.169.58.153.62.nip.io/novel-reader-service/v1/public/genres` → 200; `.../v1/internal/stories/x` từ ngoài → 404; trong cluster không token → 401.
 - [ ] Thêm submodule `services/novel-reader-service` vào `dev-tool-project`.

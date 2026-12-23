@@ -144,6 +144,8 @@ API công khai giữ theo `models.ts` hiện tại của web; giao diện mới 
 | Thể loại | Nhập khi công bố | Lấy `genreIds` và danh mục thể loại đã có: `{slug: id, name}` |
 | Repo service dịch | `devToolApplication` | `lamld01/novel-translate-service`; Jenkins build nhánh `master` |
 | Core lib Node.js | 1.0.0 | 1.1.0, như service dịch (đã log input/output) |
+| MongoDB | Mongo riêng, Secret riêng | Chung server với service dịch, dùng chung `mongodb-secret`; database `novel_reader` |
+| Tên collection | `stories`, `chapters`, `storyViews` | `readerStories`, `readerChapters`, `readerStoryViews`: không trùng `chapters` của service dịch |
 
 **API mới ở `novel-translate-service`** (quyền `NOVEL_TRANSLATE_CONFIG_WRITE`, xem thì `NOVEL_TRANSLATE_READ`)
 
