@@ -38,6 +38,7 @@
 export type WorkKind = "TRANSLATE" | "RESEND" | "MEMORY" | "REVIEW" | "STYLE";
 export type WorkStatus = "WAITING" | "RUNNING" | "DONE" | "NEEDS_LOOK" | "CANCELLED";
 export type WorkItem = { id: string; novelId: string; chapterId?: string; position: number; kind: WorkKind; status: WorkStatus;
+  chapterIds?: string[];                        // REVIEW: cả danh sách trong một việc
   priority: 0 | 1; batchId?: string; confirm?: boolean; pipelineId?: string; reason?: string; attempts: number; createdAt: Date; updatedAt: Date };
 export const isChapterWork: (kind: WorkKind) => boolean; // TRANSLATE, RESEND, MEMORY
 export function pickNext(waiting: WorkItem[], running: WorkItem[], max: number): WorkItem[];

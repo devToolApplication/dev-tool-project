@@ -1,14 +1,14 @@
-# Duyệt thuật ngữ theo lô — Implementation Plan (1/3)
+# Lịch sử thuật ngữ và duyệt theo lô — Implementation Plan (1/3)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or subagent-driven-development) to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Chọn nhiều thuật ngữ rồi duyệt hoặc xoá một lần.
+**Goal:** Xem vì sao và khi nào một thuật ngữ đổi; chọn nhiều thuật ngữ rồi duyệt hoặc xoá một lần.
 
 **Architecture:** Một endpoint bulk trong module glossary; bổ sung ô chọn cho bảng dùng chung (cả chế độ thẻ trên điện thoại); tab thuật ngữ thêm lọc trạng thái và thanh hành động.
 
 **Tech Stack:** Node 24 / Express 5 / Zod 4 / MongoDB; Angular, shared UI.
 
-**Spec:** `docs/superpowers/specs/2026-12-23-batch-translate-review-design.md` (mục 4)
+**Spec:** `docs/superpowers/specs/2026-12-23-batch-translate-review-design.md` (mục 4, 5). Làm Task 0 trước để mọi thao tác sau đó được ghi lại.
 
 ## Global Constraints
 
@@ -28,6 +28,25 @@
 
 ---
 
+### Task 0: Ghi lịch sử (`novel-translate-service`, `modules/glossary/{domain,infrastructure,api}`, nơi gọi trong `translation-job`)
+
+**Files:** Create `domain/glossaryChange.ts`, `infrastructure/glossaryHistoryRepository.ts`; Modify `glossaryRepository.ts`, `glossaryRoutes.ts`, `pipelineService.ts` (`saveContext` truyền số chương), `app.ts`; Test `modules/glossary/api/glossaryHistory.test.ts`
+
+**Interfaces — Produces:**
+```ts
+export type ChangeSource = { kind: "EXTRACT"|"MANUAL"|"BULK"|"REVIEW"; chapters?: number[]; proposalId?: string };
+export type ChangeBy = { actor: string; source: ChangeSource; reason?: string };
+export type GlossaryChange = { id; novelId; entryId; at: Date; actor: string; action: "CREATE"|"UPDATE"|"APPROVE"|"DELETE"|"RESTORE";
+  before: Partial<GlossaryEntry>; after: Partial<GlossaryEntry>; source: ChangeSource; reason: string };
+// GlossaryRepository: proposeMissing, addByPerson, update, remove, approve nhận thêm tham số `by: ChangeBy`
+GET /v1/novels/:novelId/glossary/:id/history → GlossaryChange[] (mới nhất trước)
+```
+Ghi trong `GlossaryRepository`, chỉ khi dữ liệu thật sự đổi. `POST`/`PUT` nhận thêm `reason?: string ≤500`. EXTRACT: `reason` là `evidenceRef`.
+
+- [ ] **Step 1: Test:** `records create, edit, approve, delete and restore with who, when and why`; `records only the fields that changed`; `records nothing when nothing changes`; `extraction records its chapter and evidence`; `history of another novel's term is 404`; `401/403/2xx`.
+- [ ] **Step 2–4:** FAIL → cài đặt → `npm test && npm run typecheck` PASS.
+- [ ] **Step 5:** Commit `feat: keep the history of every glossary term`.
+
 ### Task 1: API bulk (`novel-translate-service`, package `modules/glossary/api`)
 
 **Files:** Modify `src/modules/glossary/api/glossaryRoutes.ts`; Test `src/modules/glossary/api/glossaryBulk.test.ts`
@@ -36,7 +55,7 @@
 
 - [ ] **Step 1: Test (HTTP, app thật như các test route khác):** `approves only proposals of this novel` (2 PROPOSED, 1 APPROVED, 1 id của truyện khác → `{done:2, skipped:2}`, mục truyện khác vẫn PROPOSED); `deletes and does not bring them back` (DELETE rồi GET không còn); `rejects an empty or oversize list` (400 với `[]` và 501 id); `needs config write` (401, 403, 200).
 - [ ] **Step 2:** `npm test` → các test mới FAIL (404).
-- [ ] **Step 3:** Thêm route: đọc `repo.listByNovel(novelId)` một lần, lọc id thuộc truyện (APPROVE: thêm điều kiện `PROPOSED`), gọi `repo.approve` / `repo.remove` lần lượt; `skipped = ids duy nhất − done`.
+- [ ] **Step 3:** Thêm route: đọc `repo.listByNovel(novelId)` một lần, lọc id thuộc truyện (APPROVE: thêm điều kiện `PROPOSED`), gọi `repo.approve` / `repo.remove` lần lượt với `source: {kind: "BULK"}`; `skipped = ids duy nhất − done`.
 - [ ] **Step 4:** `npm test && npm run typecheck && npm run build` → PASS.
 - [ ] **Step 5:** Commit `feat: approve or delete glossary entries in bulk`.
 
@@ -65,6 +84,16 @@ Giao diện: bộ lọc trạng thái (Tất cả / Chờ duyệt / Đã duyệt
 - [ ] **Step 3:** Cài đặt (gửi từng đợt bằng `concat`, cộng kết quả).
 - [ ] **Step 4:** `npm run test && npm run build && npx eslint src/app/features/novel-translate src/app/shared/ui/patterns/table` → PASS, không lỗi lint mới.
 - [ ] **Step 5:** Commit `feat: bulk approve and delete in the glossary tab`.
+
+### Task 3b: Ngăn lịch sử (`dev-tool-web`, `features/novel-translate`)
+
+**Files:** Create `components/term-history/*`; Modify `api/glossary-api.service.ts`, `models/glossary-entry.model.ts`, `components/glossary-tab/*`, module, i18n; Test `components/term-history/term-history.component.spec.ts`
+
+**Interfaces — Consumes:** Task 0. **Produces:** `GlossaryApiService.history(novelId, id)`; `<nt-term-history [novelId] [entry]>` trong `app-drawer`. Hộp sửa thuật ngữ thêm ô **Lý do** không bắt buộc.
+
+- [ ] **Step 1: Test:** `lists changes newest first with old and new`; `shows who, when and why`; `says there is no history for older terms`; `sends the reason with an edit`.
+- [ ] **Step 2–4:** FAIL → cài đặt → `npm run test && npm run build`.
+- [ ] **Step 5:** Commit `feat: glossary term history drawer`.
 
 ### Task 4: Deploy (hỏi người dùng trước)
 

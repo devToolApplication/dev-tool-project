@@ -9,6 +9,7 @@ Dịch truyện dài mà không phải bấm từng chương, và duyệt nhữn
 1. Chọn nhiều chương (hoặc "N chương chưa dịch tiếp theo") rồi để hệ thống tự dịch.
 2. Chọn nhiều chương để AI soát lại ngữ cảnh: thuật ngữ, xưng hô, quan hệ, ghi nhớ, thể loại, văn phong. AI đề xuất, người duyệt.
 3. Duyệt hoặc xoá thuật ngữ và đề xuất theo lô.
+5. Xem lịch sử thay đổi của từng thuật ngữ: đổi gì, khi nào, ai đổi, vì sao.
 4. Không quá 5 việc AI của service dịch chạy cùng lúc, trên mọi truyện.
 
 ## Ngoài phạm vi
@@ -100,7 +101,11 @@ Trên trang truyện: ô chọn ở bảng chương, "chọn N chương chưa d�
 
 ### 3. Soát lại ngữ cảnh
 
-Một chương là một việc `REVIEW`, một lượt AI. Prompt gồm nguồn và bản dịch của chương, thuật ngữ xuất hiện trong chương, xưng hô và quan hệ đang hiệu lực, ghi nhớ của chương, thể loại, văn phong. Agent có thêm workflow `REVIEW_CONTEXT`, trả danh sách đề xuất, mỗi đề xuất:
+**Cả danh sách chương đã chọn được soát trong một lần**, để AI nhìn các chương cạnh nhau và chỉ đưa ra một danh sách đề xuất nhất quán, thay vì mỗi chương một kiểu.
+
+Một lần soát là một việc `REVIEW` (chiếm một chỗ trong 5), tối đa 50 chương. Nếu chữ của cả danh sách vượt giới hạn một lượt AI (`NOVEL_TRANSLATE_REVIEW_MAX_CHARS`, mặc định 120.000), service chia thành các phần liền nhau và chạy **lần lượt**; phần sau được đưa kèm đề xuất của các phần trước để sửa hoặc bổ sung chứ không nói ngược. Đề xuất chỉ hiện khi cả lần soát xong. Một phần hỏng sau khi thử lại thì cả lần soát `NEEDS_LOOK`, không hiện danh sách dở dang.
+
+Prompt gồm nguồn và bản dịch của các chương (đánh số), thuật ngữ xuất hiện trong đó, xưng hô và quan hệ có hiệu lực trong các chương đó, ghi nhớ của chúng, thể loại, văn phong. Agent có thêm workflow `REVIEW_CONTEXT`, trả danh sách đề xuất, mỗi đề xuất:
 
 `{type: TERM|ADDRESS|RELATION|FACT|GENRE|STYLE, action: ADD|UPDATE|DELETE, targetId?, fromChapter?, value, reason, evidence}`
 
@@ -112,11 +117,11 @@ Xưng hô, quan hệ và ghi nhớ có hiệu lực theo chương, nên AI phả
 
 Lưu ở collection `contextProposals` (module `context-review`), trạng thái `PENDING`, `APPLIED`, `REJECTED`, `STALE`.
 
-- Cùng một thay đổi từ nhiều chương thì gộp một dòng, ghi các chương liên quan.
+- Mỗi thay đổi một dòng, ghi các chương làm căn cứ; trùng nhau giữa các lần soát thì gộp.
 - Thay đổi người dùng đã từ chối thì không đề xuất lại.
 - Mục bị sửa sau khi đề xuất được tạo, hoặc đã bị xoá: đề xuất thành `STALE`, không áp dụng.
 - Áp dụng được coi là người làm (`by: PERSON`), AI không ghi đè về sau.
-- Kết quả không đọc được: việc đó `NEEDS_LOOK`, không tạo đề xuất dở dang.
+- Kết quả không đọc được: thử lại một lần, vẫn hỏng thì `NEEDS_LOOK`.
 
 API: `GET /v1/novels/:novelId/proposals?type=&status=`, `POST /v1/novels/:novelId/proposals/decide` `{ids, decision: "APPLY"|"REJECT"}` (quyền `CONFIG_WRITE`), trả số đã làm và số bỏ qua kèm lý do.
 
@@ -128,6 +133,25 @@ Giao diện: tab **Đề xuất** trên trang truyện, lọc theo loại, mỗi
 
 Tab thuật ngữ: ô chọn từng dòng, "chọn tất cả đang lọc" (cả các trang khác), lọc theo trạng thái, nút **Duyệt N mục** và **Xoá N mục** (hỏi lại trước khi xoá). Dùng bảng dùng chung; thiếu "chọn tất cả" thì bổ sung vào bảng dùng chung.
 
+### 5. Lịch sử thuật ngữ
+
+Mọi thay đổi của một thuật ngữ được ghi vào collection `glossaryHistory`, ngay tại chỗ dữ liệu bị đổi nên không sót đường nào:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `at` | thời điểm |
+| `actor` | `AI` hoặc tên người |
+| `action` | tạo, sửa, duyệt, xoá, khôi phục |
+| `before`, `after` | chỉ các trường đã đổi (bản dịch, tên gọi khác, loại, trạng thái) |
+| `source` | ghi nhớ chương N, sửa tay, duyệt theo lô, hoặc đề xuất soát ngữ cảnh (kèm các chương) |
+| `reason` | lý do |
+
+Lý do: đề xuất của AI mang lý do AI nêu (và ai đã áp dụng); AI thêm khi ghi nhớ thì ghi chương và câu làm căn cứ; người sửa tay có ô **Lý do** không bắt buộc.
+
+`GET /v1/novels/:novelId/glossary/:id/history` (quyền `READ`), mới nhất trước. Giao diện: nút **Lịch sử** trên mỗi dòng, mở ngăn bên phải, mỗi mốc một khối "cũ → mới, vì sao, ai, khi nào".
+
+Thuật ngữ đã có từ trước không dựng lại được quá khứ: hiện "chưa có lịch sử trước ngày bật tính năng".
+
 ## Giới hạn và vận hành
 
 - AI SDK hiện chạy 2 việc cùng lúc, chờ tối đa 20. Đặt `AI_SDK_TASK_MAX_ACTIVE=5`. SDK còn phục vụ service khác, nên lúc đông việc dịch có thể phải chờ trong SDK; thời hạn job phải tính cả lúc chờ.
@@ -138,7 +162,7 @@ Tab thuật ngữ: ô chọn từng dòng, "chọn tất cả đang lọc" (cả
 
 Mỗi phần deploy và dùng được riêng:
 
-1. Duyệt thuật ngữ theo lô.
+1. Lịch sử thuật ngữ và duyệt theo lô.
 2. Hàng đợi và dịch hàng loạt.
 3. Soát ngữ cảnh và tab Đề xuất.
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or subagent-driven-development) to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** AI đọc lại các chương đã chọn, đề xuất sửa ngữ cảnh, người duyệt theo lô.
+**Goal:** AI soát cả danh sách chương đã chọn trong một lần, đề xuất sửa ngữ cảnh, người duyệt theo lô.
 
 **Architecture:** Agent thêm workflow `REVIEW_CONTEXT`; module mới `context-review` tạo việc `REVIEW` trong hàng đợi, lưu đề xuất đã gộp, áp dụng qua các repository sẵn có như thao tác của người. Web thêm tab Đề xuất.
 
@@ -13,6 +13,7 @@
 - Nhánh `feature/20261223_batch_translate`; không push `master`.
 - Không gì đổi ngữ cảnh trước khi người dùng Áp dụng; chương đã dịch không tự sửa.
 - Áp dụng được ghi `by: PERSON` (ghi nhớ: `humanEdited`, `CONFIRMED`).
+- Một lần soát là một việc `REVIEW`, tối đa 50 chương; `NOVEL_TRANSLATE_REVIEW_MAX_CHARS` mặc định 120000; các phần chạy lần lượt; đề xuất chỉ lưu khi phần cuối xong.
 - Quyền: xem `READ`, soát `EXECUTE`, quyết định `CONFIG_WRITE`; endpoint mới test 401/403/2xx.
 - Agent không dùng công cụ, giữ luật trung lập thể loại.
 
@@ -23,6 +24,7 @@
 - Hai đề xuất cùng được tick mà đụng nhau (hai UPDATE một mục): cái đầu áp dụng, cái sau `STALE`.
 - Callback đến muộn sau khi việc đã huỷ: không tạo đề xuất.
 - Chương chưa có bản dịch: không soát được, tính là bỏ qua khi tạo loạt.
+- Một chương dài hơn cả giới hạn: đi riêng một phần, không bị cắt cụt, không vòng lặp.
 
 ---
 
@@ -30,9 +32,9 @@
 
 **Files:** Modify `.agents/skills/novel-translation/SKILL.md`, `agent-home/agents/novel-translation-agent/AGENTS.md`; Test `src/modules/agent-catalog/novelTranslationSkill.test.ts`
 
-**Interfaces — Produces:** vào `{workflow:"REVIEW_CONTEXT", chapter, segments, translation, terms, addressRules, relations, facts, genres, availableGenres, styleGuide, relationTypes, replyFormat}`; ra `{proposals:[{type, action, targetId?, fromChapter?, value, reason, evidence}]}`. `value` theo loại: TERM `{original,translated,type?,aliases?}`; ADDRESS `{speaker,listener,selfTerm,addressTerm}`; RELATION `{characterA,characterB,type,note}`; FACT `{entityId,field,value}`; GENRE `{genreId}`; STYLE `{field,value}`. `UPDATE` = dòng đang ghi sai; đổi theo diễn biến = `ADD` kèm `fromChapter`; không chắc thì không đề xuất.
+**Interfaces — Produces:** vào `{workflow:"REVIEW_CONTEXT", part, parts, chapters:[{chapter, segments, translation}], earlierProposals, terms, addressRules, relations, facts, genres, availableGenres, styleGuide, relationTypes, replyFormat}`; ra `{proposals:[{type, action, targetId?, fromChapter?, chapters, value, reason, evidence}]}` là danh sách **đầy đủ** tính đến phần đó (thay cho `earlierProposals`). `value` theo loại: TERM `{original,translated,type?,aliases?}`; ADDRESS `{speaker,listener,selfTerm,addressTerm}`; RELATION `{characterA,characterB,type,note}`; FACT `{entityId,field,value}`; GENRE `{genreId}`; STYLE `{field,value}`. `UPDATE` = dòng đang ghi sai; đổi theo diễn biến = `ADD` kèm `fromChapter`; không chắc thì không đề xuất.
 
-- [ ] Test `documents the review workflow` (skill nêu đủ 6 loại, quy tắc ADD/UPDATE, không công cụ) → FAIL → viết → `npm test` PASS → commit `novel agent: REVIEW_CONTEXT workflow`.
+- [ ] Test `documents the review workflow` (skill nêu đủ 6 loại, soát nhiều chương cùng lúc và nhất quán giữa các phần, quy tắc ADD/UPDATE, không công cụ) → FAIL → viết → `npm test` PASS → commit `novel agent: REVIEW_CONTEXT workflow`.
 
 ### Task 2: Đề xuất và soát (`novel-translate-service`, `modules/context-review/{domain,infrastructure,application,api/anonymous}`)
 
@@ -43,14 +45,16 @@
 export type ProposalType = "TERM"|"ADDRESS"|"RELATION"|"FACT"|"GENRE"|"STYLE";
 export type Proposal = { id; novelId; type; action: "ADD"|"UPDATE"|"DELETE"; targetId?; fromChapter?; value; before?;
   reason; evidence; chapters: number[]; status: "PENDING"|"APPLIED"|"REJECTED"|"STALE"; key: string; createdAt: Date };
+export function splitParts(chapters: {position: number; chars: number}[], maxChars: number): number[][]; // phần liền nhau, theo thứ tự
 export function proposalKey(p): string;                 // type, action, đích, value (chuẩn hoá); không gồm chapter
 export function usable(raw, current): Proposal | null;  // lọc đích lạ, hành động sai loại, ADD trùng
+// WorkItem giữ tiến độ: part, parts, earlierProposals; mỗi callback đúng phần thì gửi phần kế, phần cuối mới ghi repo
 // repo: upsert(p)  → gộp theo key: thêm chapter, giữ fromChapter sớm nhất; key đã REJECTED/APPLIED thì bỏ qua
 POST /v1/public/context-reviews/:workItemId/callback
 ```
 Hành động hợp lệ: TERM/ADDRESS/RELATION/FACT: ADD, UPDATE, DELETE; GENRE: ADD, DELETE; STYLE: UPDATE.
 
-- [ ] **Step 1: Test:** `same change from two chapters is one proposal`; `keeps the earliest fromChapter`; `a rejected change is not proposed again`; `drops unknown targets and impossible actions, keeps the rest`; `stores a snapshot of what it would change`; `an unreadable answer marks the item and stores nothing`; `a cancelled item ignores its callback`; `a batch skips untranslated chapters`.
+- [ ] **Step 1: Test:** `a list that fits is one AI run with every chapter`; `a long list runs in parts, each seeing earlier proposals`; `stores nothing until the last part`; `a part that fails twice stores nothing`; `ignores a callback of an earlier part`; `the same change in two reviews is one proposal`; `keeps the earliest fromChapter`; `a rejected change is not proposed again`; `drops unknown targets and impossible actions, keeps the rest`; `stores a snapshot of what it would change`; `an unreadable answer marks the item and stores nothing`; `a cancelled item ignores its callback`; `a batch skips untranslated chapters`.
 - [ ] **Step 2–4:** FAIL → cài đặt → `npm test && npm run typecheck` PASS. **Step 5:** commit `feat: AI context review produces proposals`.
 
 ### Task 3: Áp dụng và từ chối (`modules/context-review/{application,api}`)
@@ -58,7 +62,7 @@ Hành động hợp lệ: TERM/ADDRESS/RELATION/FACT: ADD, UPDATE, DELETE; GENRE
 **Files:** Create `application/applyService.ts`, `api/proposalRoutes.ts`; Modify `app.ts`; Test `api/proposalRoutes.test.ts`
 
 **Interfaces — Produces:** `GET /v1/novels/:novelId/proposals?type=&status=` (mặc định `PENDING`); `POST .../proposals/decide {ids: ≤500, decision:"APPLY"|"REJECT"}` → `{done, skipped: [{id, reason}]}`.
-Áp dụng: TERM `addByPerson`/`update`/`remove`; ADDRESS và RELATION `addByPerson({fromChapter})`/`update`/`remove`; FACT `upsertDelta` (CONFIRMED, humanEdited)/`correct`/`remove`; GENRE `addGenres`/`setGenres`; STYLE `styleRepo.set`. Mục đích đã đổi khác `before` hoặc không còn → `STALE`.
+Áp dụng: TERM `addByPerson`/`update`/`remove` với `by: {actor: người bấm, source: {kind: "REVIEW", chapters, proposalId}, reason: lý do AI nêu}` (để lịch sử hiện lý do); ADDRESS và RELATION `addByPerson({fromChapter})`/`update`/`remove`; FACT `upsertDelta` (CONFIRMED, humanEdited)/`correct`/`remove`; GENRE `addGenres`/`setGenres`; STYLE `styleRepo.set`. Mục đích đã đổi khác `before` hoặc không còn → `STALE`.
 
 - [ ] **Step 1: Test:** mỗi loại một `applies an accepted <type> as a person's work`; `an edited target makes the proposal stale`; `two updates of one row: first wins`; `rejecting changes nothing`; `skips ids of another novel`; `401/403/2xx`.
 - [ ] **Step 2–4:** FAIL → cài đặt (áp lần lượt, theo thứ tự chương) → PASS. **Step 5:** commit `feat: apply or reject context proposals`.
@@ -71,6 +75,8 @@ Hành động hợp lệ: TERM/ADDRESS/RELATION/FACT: ADD, UPDATE, DELETE; GENRE
 
 - [ ] **Step 1: Test:** `shows before and after`; `applies the selected ones and reloads`; `reports skipped ones`; `keeps the selection when the call fails`; `no actions without config write`; `review button sends a REVIEW batch`.
 - [ ] **Step 2–4:** FAIL → cài đặt → `npm run test && npm run build`. **Step 5:** commit `feat: context proposals tab`.
+
+- [ ] `batch-bar`: chọn tối đa 50 chương cho **Soát ngữ cảnh**; khung tiến độ hiện "phần x/y".
 
 ### Task 5: Deploy (hỏi người dùng trước)
 
