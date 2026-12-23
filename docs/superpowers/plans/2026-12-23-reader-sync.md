@@ -14,17 +14,15 @@
 - Không sửa thư viện lõi. `LOG_HTTP_BODY=false`. Ingress không đổi.
 - Người chưa đăng nhập không thấy gì khác.
 
-## Trạng thái lúc viết plan
+## Trạng thái
 
-Plan này viết **sau** khi một phần code đã làm.
+Plan này viết sau khi một phần code đã làm. Task 1–4 đã xong và đã push; task 5 chưa làm.
 
-| Task | Trạng thái |
-|---|---|
-| 1. Keycloak | Đã commit, đã push (`40d4e84`), chưa áp realm |
-| 2. Service | Đã commit, đã push (`effca5b`), 50/50 test pass, chưa deploy. Còn task 3 |
-| 3. Chỉnh service theo checklist | Chưa làm |
-| 4. Web | Code dở, **chưa commit**: 179/181 test pass, 2 lỗi lint |
-| 5. Deploy và thử | Chưa làm |
+| Task | Commit | Kiểm tra |
+|---|---|---|
+| 1. Keycloak | `server-install` `40d4e84` | chưa áp realm |
+| 2–3. Service | `novel-reader-service` `8dd4bf3` | 54/54 test, typecheck, lint, build, arch:check |
+| 4. Web | `novel-convert-web` | 182/182 test, typecheck, lint, build, e2e 69 pass / 7 bỏ qua |
 
 ## Task 1: Keycloak (`server-install`)
 
@@ -49,10 +47,10 @@ Plan này viết **sau** khi một phần code đã làm.
 
 ## Task 3: Chỉnh service theo checklist (rule Node.js mục 14.3)
 
-- [ ] `infrastructure/persistence`: thêm `created_at`, `updated_at`, `created_by`, `updated_by` bằng `AuditFields` (hiện chỉ có `updatedAt`).
-- [ ] `api/response`: thêm `ReaderStateResponse.from`, không trả thẳng domain.
-- [ ] `application`: thêm unit test cho `ReaderSyncService` với repository giả, gồm trường hợp 409.
-- [ ] Chạy lại `test`, `typecheck`, `lint`, `build`, `arch:check`.
+- [x] `infrastructure/persistence`: thêm `created_at`, `updated_at`, `created_by`, `updated_by` bằng `AuditFields` (hiện chỉ có `updatedAt`).
+- [x] `api/response`: thêm `ReaderStateResponse.from`, không trả thẳng domain.
+- [x] `application`: thêm unit test cho `ReaderSyncService` với repository giả, gồm trường hợp 409.
+- [x] Chạy lại `test`, `typecheck`, `lint`, `build`, `arch:check`.
 
 ## Task 4: Web (`novel-convert-web`)
 
@@ -65,10 +63,11 @@ Plan này viết **sau** khi một phần code đã làm.
 | `server.ts` | Proxy `PUT` kèm `Authorization` |
 
 - [x] Viết test và code bản đầu.
-- [ ] Sửa 2 test hỏng. Nguyên nhân nghi ngờ (chưa xác nhận): `SyncService` không gỡ listener `pagehide`, `visibilitychange` khi bị huỷ, nên service của test trước vẫn chạy. Gỡ bằng `DestroyRef`.
-- [ ] Sửa 2 lỗi lint trong `sync.service.spec.ts`.
-- [ ] Thêm test cho `server.ts`: chỉ đúng đường `me/state` nhận `PUT`.
-- [ ] Chạy `ng test`, `typecheck`, `lint`, `build`, e2e; commit và push.
+- [x] Sửa 2 test hỏng. Nguyên nhân: `SyncService` không gỡ listener `pagehide`, `visibilitychange` khi bị huỷ, nên service của test trước vẫn chạy. Gỡ bằng `DestroyRef`.
+- [x] Sửa 2 lỗi lint trong `sync.service.spec.ts`.
+- [x] Kiểm `server.ts` bằng cách chạy web thật nối service thật (200, 401, đường khác 404). Không có unit test vì `server.ts` không nạp riêng được.
+- [x] Không ghi lại dữ liệu khi tab khác đăng xuất trong lúc chờ (có test).
+- [x] Chạy `ng test`, `typecheck`, `lint`, `build`, e2e; commit và push.
 
 ## Task 5: Deploy và thử (chỉ làm khi bạn bảo)
 
@@ -82,11 +81,11 @@ Plan này viết **sau** khi một phần code đã làm.
 |---|---|
 | Chia theo nghiệp vụ, `domain` thuần | Đạt (`arch:check` pass) |
 | Dùng lại core lib | Đạt: `JwtValidator`, lỗi, envelope của core |
-| Field audit Mongo, `XxxResponse.from` | Chưa đạt, task 3 |
-| Test application | Chưa đạt, task 3 |
+| Field audit Mongo, `XxxResponse.from` | Đạt |
+| Test application | Đạt |
 | Router tạo bằng `secureRoutes` | **Ngoại lệ:** người đọc ở realm khác, route tự kiểm token |
 | Test 401/403/2xx | Chỉ có 401 và 2xx: người đọc không có role nên không có 403 |
-| `npm run test` 100% (CLAUDE.md) | Service đạt; web chưa, task 4 |
+| `npm run test` 100% (CLAUDE.md) | Đạt ở cả service và web |
 
 ## Chỗ tự quyết
 
