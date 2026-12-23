@@ -70,15 +70,20 @@ Không có `queue` thì hành vi y như cũ (approve tự enqueue).
 - [ ] **Step 2–4:** FAIL → `emitFinished` thành async và gọi `queue.ended`; `reconcileTimeouts` gọi `cancelTask` (nuốt lỗi, log) → `npm test` PASS.
 - [ ] **Step 5:** commit `feat: pipeline reports its end and cancels timed-out runs`.
 
-### Task 2b: Một thread dịch cho mỗi truyện
+### Task 2b: Một thread cho mỗi lô dịch
 
 **Files:** Modify `novel-translate-service/src/modules/translation-job/{application/pipelineService.ts,infrastructure/translationJobRepository.ts}`; `ai-agent-sdk-service/src/modules/agent-runtime/{agentCliRuntime.ts,agentCliOutput.ts}`; `ai-agent-sdk-service/.agents/skills/novel-translation/SKILL.md`; Test `translation-job/application/translationThread.test.ts`, test runtime và skill hiện có của SDK
 
-**Interfaces — Produces:** `TranslationJobRepository.latestTranslateThread(novelId): Promise<string | undefined>`; `TRANSLATE` và `EDIT` truyền `threadId` này; `QA` và các bước ghi nhớ không truyền. Kết quả của SDK trả `threadId` thật của lượt đã chạy, kể cả khi resume hỏng và mở phiên mới.
+**Interfaces — Produces:**
+```ts
+startPipeline(novelId, chapterId, confirm?, options?: { skipMemoryGate?: boolean; threadId?: string })  // chỉ TRANSLATE dùng threadId
+TranslationJobRepository.latestTranslateThread(pipelineIds: string[]): Promise<string | undefined>
+```
+`EDIT` giữ nguyên cách hiện tại (thread đã dịch chương đó); `QA` và ghi nhớ không truyền thread. SDK trả `threadId` thật của lượt đã chạy, kể cả khi resume hỏng và mở phiên mới. Task 3 lấy `threadId` cho việc `TRANSLATE` từ các `pipelineId` của những việc cùng `batchId`; việc không có `batchId` mở thread mới.
 
-- [ ] **Step 1: Test:** `the next chapter resumes the novel's translation thread`; `editing resumes it too`; `another novel has its own thread`; `QA and memory start fresh`; `follows the new thread after a lost session`; (SDK) `returns the new thread id when resume fails`; `documents that only the current chapter is answered and current terms win over memory`.
+- [ ] **Step 1: Test:** `startPipeline resumes the given thread for translate only`; `editing resumes the thread that translated the chapter`; `latest thread is the newest among the given pipelines`; (SDK) `returns the new thread id when resume fails`; `documents that only the current chapter is answered and current terms win over memory`.
 - [ ] **Step 2–4:** FAIL → cài đặt → `npm test` ở cả hai repo PASS.
-- [ ] **Step 5:** commit `feat: translate a novel in one thread` (mỗi repo).
+- [ ] **Step 5:** commit `feat: translate a batch in one thread` (mỗi repo).
 
 ### Task 3: Bộ phát việc (`modules/work-queue/application`)
 
@@ -102,7 +107,7 @@ Quy tắc:
 - `recover` (lúc khởi động và mỗi phút): `RUNNING` không có `pipelineId` quá 60s → `WAITING`; pipeline không còn job mở quá 60s → `DONE` nếu chương `QA_PASSED|APPROVED`, ngược lại như `timeout`.
 - Loạt không còn việc `WAITING|RUNNING` → `onBatchDone(batchId)` đúng một lần (phát `translation.batch.finished`, titleKey `notification.translation.batchFinished`).
 
-- [ ] **Step 1: Test (kho thật trên Mongo test, starter giả):** `runs at most max and fills a freed slot`; `concurrent kicks start each item once`; `marks a refused start and moves on`; `retries an unreachable SDK five times`; `runs missing memory first`; `goes on past a chapter that needs a look`; `retries memory once`; `ignores the end of a stale pipeline`; `recovers an item lost on restart`; `announces a finished batch once`.
+- [ ] **Step 1: Test (kho thật trên Mongo test, starter giả):** `runs at most max and fills a freed slot`; `concurrent kicks start each item once`; `marks a refused start and moves on`; `retries an unreachable SDK five times`; `runs missing memory first`; `goes on past a chapter that needs a look`; `retries memory once`; `ignores the end of a stale pipeline`; `recovers an item lost on restart`; `announces a finished batch once`; `the next chapter of a batch resumes its thread`; `another batch and a single click start their own`; `follows the new thread after a lost session`.
 - [ ] **Step 2–4:** FAIL → cài đặt, nối ở `app.ts`, `main.ts` gọi `recover` → `npm test && npm run build` PASS.
 - [ ] **Step 5:** commit `feat: dispatcher for AI work`.
 

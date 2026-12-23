@@ -154,15 +154,16 @@ Thuật ngữ đã có từ trước không dựng lại được quá khứ: hi
 
 ### 6. Thread AI
 
-Các lượt nối tiếp nhau phải nằm trên cùng một thread, để AI giữ được mạch giữa các chương.
+Các lượt nối tiếp nhau trong một lô phải nằm trên cùng một thread, để AI giữ được mạch giữa các chương.
 
 | Việc | Thread |
 |---|---|
-| Dịch và sửa bản dịch (kể cả gửi ghi chú) của mọi chương trong một truyện | **một thread dịch cho mỗi truyện**, dịch hàng loạt hay bấm lẻ đều nối tiếp |
+| Dịch mọi chương của một lô | **một thread cho mỗi lô**; lô khác mở thread khác; bấm dịch lẻ một chương là một lô riêng |
+| Sửa bản dịch của một chương (sửa sau QA, gửi ghi chú) | nối lại thread đã dịch chương đó |
 | Một lần soát ngữ cảnh, dù chia bao nhiêu phần, kể cả khi thử lại | một thread riêng cho lần soát đó |
 | Chấm QA, rút ghi nhớ, gợi ý văn phong | thread mới như hiện nay, để người chấm không bị ảnh hưởng bởi lập luận của người dịch |
 
-- Hàng đợi chỉ chạy một việc dịch mỗi truyện, nên một thread không bao giờ bị hai lượt dùng cùng lúc.
+- Hàng đợi chỉ chạy một việc dịch mỗi truyện, nên một thread không bao giờ bị hai lượt dùng cùng lúc, kể cả khi hai lô của một truyện xen kẽ nhau theo số chương.
 - Mỗi lượt vẫn gửi đủ thuật ngữ, quy tắc và ghi chú hiện hành; chúng được ưu tiên hơn những gì AI nhớ từ lượt trước. Phần soát sau vẫn gửi kèm đề xuất của phần trước.
 - Phiên AI nằm trên đĩa tạm của AI SDK: SDK khởi động lại hoặc deploy thì thread cũ mất. Khi đó lượt kế tiếp mở thread mới, service ghi nhận mã mới và các lượt sau nối vào thread mới. AI SDK hiện trả lại **mã cũ** trong trường hợp này, phải sửa.
 - Đánh đổi: thread càng dài thì mỗi lượt càng tốn token và lâu hơn, và khi quá dài công cụ AI tự tóm lược phần đầu.
