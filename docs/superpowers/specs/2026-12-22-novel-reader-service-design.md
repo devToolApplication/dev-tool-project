@@ -133,7 +133,7 @@ Phần này thay các mục trên ở chỗ khác nhau.
 
 **Phạm vi:** bước 1 (`novel-reader-service`) và phần backend của bước 3 (`novel-translate-service`, `server-install`).
 Bước 2 (`novel-convert-web`) và nút bấm ở `dev-tool-web` hoãn, vì người dùng đang tự sửa giao diện.
-Trong lúc chưa có nút, đăng và gỡ bằng cách gọi API (Swagger). Bước 4 (lượt đọc) để sau.
+Trong lúc chưa có nút, đăng và gỡ bằng cách gọi API trực tiếp. Bước 4 (lượt đọc) để sau.
 API công khai giữ theo `models.ts` hiện tại của web; giao diện mới cần dữ liệu khác thì sửa hợp đồng này.
 
 **Khác so với ngày 22/12 (theo code hiện tại)**
