@@ -152,6 +152,8 @@ ChapterStatusRow.queued?: boolean
 - Khung tiến độ: đã xong / đang chạy / đang chờ / cần xem (bấm vào thì nhảy tới chương), nút Dừng; hỏi lại 5 giây khi còn việc, thôi hỏi khi hết hoặc rời màn.
 - Trả về không có `pipelineId` → báo "đang chờ", không theo dõi.
 
+- Giao diện theo mockup đã duyệt ở `docs/superpowers/specs/mockups/2026-12-23-batch-translate-review/`, màn 1 và 2: thanh hành động dính dưới màn hình; chọn theo khoảng "Từ chương … đến …" (kể cả chương ở trang khác, qua `chapter-status` với `size` ≤ 200). Test thêm: `selects a chapter range across pages`.
+
 - [ ] **Step 1: Test:** `keeps the selection across pages`; `starts a batch from a selection and from N`; `shows progress and stops polling when done`; `cancel calls the API`; `a waiting translate shows a message and watches nothing`; `no batch controls without execute`.
 - [ ] **Step 2–4:** FAIL → cài đặt → `npm run test && npm run build`, eslint không lỗi mới.
 - [ ] **Step 5:** commit `feat: batch translation on the novel page`.

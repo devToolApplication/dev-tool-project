@@ -79,6 +79,8 @@ Hành động hợp lệ: TERM/ADDRESS/RELATION/FACT: ADD, UPDATE, DELETE; GENRE
 
 - [ ] `batch-bar`: chọn tối đa 50 chương cho **Soát ngữ cảnh**; khung tiến độ hiện "phần x/y".
 
+Giao diện theo mockup đã duyệt ở `docs/superpowers/specs/mockups/2026-12-23-batch-translate-review/`, màn 1, 3, 4. Thêm so với Task 4: khung soát ba trạng thái (đang soát phần x/y, xong kèm nút xem đề xuất, lỗi kèm **Soát lại** đúng danh sách cũ); `GET batches` trả thêm `chapterIds` cho loạt `REVIEW`; tab Đề xuất đứng sau tab Chương, có số đang chờ. Test thêm: `review again sends the same chapters`, `blocks review above 50 chapters`.
+
 ### Task 5: Deploy (hỏi người dùng trước)
 
 - [ ] Deploy SDK → service → web; soát 3 chương của một truyện thật, xem đề xuất có đúng không.

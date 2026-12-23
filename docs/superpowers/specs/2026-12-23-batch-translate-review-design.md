@@ -169,6 +169,15 @@ Các lượt nối tiếp nhau trong một lô phải nằm trên cùng một th
 - Phiên AI nằm trên đĩa tạm của AI SDK: SDK khởi động lại hoặc deploy thì thread cũ mất. Khi đó lượt kế tiếp mở thread mới, service ghi nhận mã mới và các lượt sau nối vào thread mới. AI SDK hiện trả lại **mã cũ** trong trường hợp này, phải sửa.
 - Đánh đổi: thread càng dài thì mỗi lượt càng tốn token và lâu hơn, và khi quá dài công cụ AI tự tóm lược phần đầu.
 
+## Giao diện (đã duyệt)
+
+Mockup máy tính và điện thoại: [mockups/2026-12-23-batch-translate-review](mockups/2026-12-23-batch-translate-review/README.md). Chốt thêm so với các mục trên:
+
+- Chọn chương xong, nút thao tác nằm ở **thanh dính dưới màn hình**: số đã chọn, đã dịch / chưa dịch, **Dịch N chương**, **Soát ngữ cảnh N chương**. N là số chương thao tác đó thật sự làm. Chọn quá 50 chương đã dịch thì khoá nút soát và ghi rõ lý do.
+- **Chọn theo khoảng**: ô "Từ chương … đến …" và nút **Chọn**, chọn được cả chương ở trang khác. Không cần API mới (`chapter-status` nhận `size` tối đa 200).
+- **Soát lại** trên khung soát lỗi: tạo lần soát mới với đúng danh sách cũ. Vì vậy `GET batches` trả thêm `chapterIds` cho loạt `REVIEW`.
+- Tab **Đề xuất** đứng ngay sau tab **Chương**, có số đề xuất đang chờ.
+
 ## Giới hạn và vận hành
 
 - AI SDK hiện chạy 2 việc cùng lúc, chờ tối đa 20. Đặt `AI_SDK_TASK_MAX_ACTIVE=5`. SDK còn phục vụ service khác, nên lúc đông việc dịch có thể phải chờ trong SDK; thời hạn job phải tính cả lúc chờ.
