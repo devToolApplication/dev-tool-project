@@ -9,8 +9,8 @@ Dịch truyện dài mà không phải bấm từng chương, và duyệt nhữn
 1. Chọn nhiều chương (hoặc "N chương chưa dịch tiếp theo") rồi để hệ thống tự dịch.
 2. Chọn nhiều chương để AI soát lại ngữ cảnh: thuật ngữ, xưng hô, quan hệ, ghi nhớ, thể loại, văn phong. AI đề xuất, người duyệt.
 3. Duyệt hoặc xoá thuật ngữ và đề xuất theo lô.
-5. Xem lịch sử thay đổi của từng thuật ngữ: đổi gì, khi nào, ai đổi, vì sao.
-4. Không quá 5 việc AI của service dịch chạy cùng lúc, trên mọi truyện.
+4. Xem lịch sử thay đổi của từng thuật ngữ: đổi gì, khi nào, ai đổi, vì sao.
+5. Không quá 5 việc AI của service dịch chạy cùng lúc, trên mọi truyện.
 
 ## Ngoài phạm vi
 
