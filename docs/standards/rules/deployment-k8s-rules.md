@@ -236,7 +236,7 @@ Stage `Check secret` của thư viện (mục 8) chạy khi repo có `cicd/k8s/s
 
 - Thiếu `<service>-secret` thì dừng (`SECRET_MISSING`); thiếu key nào thì in tên key đó (`SECRET_KEY_MISSING`) rồi dừng. Chỉ đọc **tên** key, không bao giờ đọc hay in giá trị.
 - `secret.keys` chỉ liệt kê key nằm trong Secret của **chính** service. Key lấy từ Secret khác bằng `secretKeyRef` thì không ghi vào đây.
-- ServiceAccount của Jenkins phải có quyền `get` trên đúng Secret đó (khai trong `server-install`). Thiếu quyền cũng báo `SECRET_MISSING`.
+- ServiceAccount của Jenkins phải có quyền `get` trên đúng Secret đó (khai trong `server-install`). Thiếu quyền thì pipeline báo `SECRET_FORBIDDEN`.
 
 ---
 
@@ -537,11 +537,13 @@ Cần thay đổi cách build thì sửa thư viện, không viết thêm stage 
 | 2 | `Build` | Java: `./mvnw clean package -Dmaven.test.skip=true`, chép thành `target/app.jar` rồi tách lớp. Node.js: `npm ci` (token GitHub Packages từ credential Jenkins), `npm run build`, `npm prune --omit=dev` | Build lỗi; Java không ra đúng một jar |
 | 3 | `Image` | Kaniko, tag `<sha7>-<số build>` | Build hoặc push image lỗi |
 | 4 | `Check secret` | Mục 4.5 | Thiếu Secret hoặc thiếu key |
-| 5 | `Deploy` | Render ConfigMap (3.4) và `deployment.yaml`, `kubectl apply --server-side --force-conflicts`, chờ `rollout status` | Manifest sai; pod không sẵn sàng trong `rolloutTimeout`, khi đó pipeline chạy `rollout undo` |
+| 5 | `Deploy` | Render ConfigMap (3.4) và `deployment.yaml`, `kubectl apply --server-side --force-conflicts`, chờ `rollout status` | Dry-run trên server bị từ chối (`APPLY_REJECTED`, cụm chưa đổi); apply hỏng hoặc pod không sẵn sàng trong `rolloutTimeout`, khi đó pipeline rollback |
 
 **Pipeline không chạy test, lint hay `arch:check`** (quyết định của chủ dự án ngày 2026-12-23). Người sửa code PHẢI chạy trên máy trước khi đẩy và ghi kết quả vào PR: Java `mvn test`; Node.js `npm run lint && npm run typecheck && npm test && npm run arch:check`.
 
-`rollout undo` chỉ trả lại Deployment, **không** trả lại ConfigMap. Deploy hỏng do cấu hình thì sửa `config.env` rồi chạy lại.
+Rollback trả lại ConfigMap đang chạy trước đó, chạy `rollout undo` rồi chờ bản cũ sẵn sàng (`ROLLBACK_SUCCEEDED` / `ROLLBACK_FAILED`). Service, Ingress, ServiceMonitor và Secret **không** được khôi phục. Sửa nguyên nhân rồi chạy lại.
+
+Mỗi stage có thời hạn (10, 20, 35, 5, 30 phút) vì chỉ có một executor. `rolloutTimeout` phải dài hơn hạn của `startupProbe`.
 
 ### 8.2. Tag image
 
