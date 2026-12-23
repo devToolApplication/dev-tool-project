@@ -39,6 +39,7 @@ export type WorkKind = "TRANSLATE" | "RESEND" | "MEMORY" | "REVIEW" | "STYLE";
 export type WorkStatus = "WAITING" | "RUNNING" | "DONE" | "NEEDS_LOOK" | "CANCELLED";
 export type WorkItem = { id: string; novelId: string; chapterId?: string; position: number; kind: WorkKind; status: WorkStatus;
   chapterIds?: string[];                        // REVIEW: cả danh sách trong một việc
+  threadId?: string; part?: number; parts?: number;   // REVIEW (plan 3)
   priority: 0 | 1; batchId?: string; confirm?: boolean; pipelineId?: string; reason?: string; attempts: number; createdAt: Date; updatedAt: Date };
 export const isChapterWork: (kind: WorkKind) => boolean; // TRANSLATE, RESEND, MEMORY
 export function pickNext(waiting: WorkItem[], running: WorkItem[], max: number): WorkItem[];
@@ -138,6 +139,7 @@ GET  /v1/novels/:novelId/batches → [{batchId, kind, createdAt, counts: Record<
 POST /v1/novels/:novelId/batches/:batchId/cancel → {cancelled}
 ChapterStatusRow.queued?: boolean
 ```
+Để khung tiến độ đúng mockup, mỗi loạt trả thêm `total`, `running?: {chapterId, position, step}` (`step` là workflow đang chạy), và `needsLook[].reason` là **mã** để web dịch: `QA_FAIL | QA_BLOCKED | TECHNICAL | TIMEOUT | AI_UNAVAILABLE | CHAPTER_MISSING | REFUSED`. `WorkItem.reason` lưu đúng mã này (Task 3 ghi, message gốc chỉ vào log).
 (`kind: "REVIEW"` thêm ở plan 3.) Đúng một trong `chapterIds` / `next`.
 
 - [ ] **Step 1: Test:** `queues the next N untranslated chapters in order`; `skips approved, translated and already queued ones`; `retranslate includes passed and needs-review but never approved`; `rejects both or neither of chapterIds and next`; `cancel drops only what waits`; `lists counts and what needs a look`; `401/403/2xx`.

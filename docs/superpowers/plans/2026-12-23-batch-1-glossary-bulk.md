@@ -95,6 +95,8 @@ Giao diện: bộ lọc trạng thái (Tất cả / Chờ duyệt / Đã duyệt
 - [ ] **Step 2–4:** FAIL → cài đặt → `npm run test && npm run build`.
 - [ ] **Step 5:** Commit `feat: glossary term history drawer`.
 
+Thanh chọn dính dưới màn hình dùng ở ba chỗ (chương, thuật ngữ, đề xuất) nên làm một component `components/selection-bar` ngay ở Task 3: `<nt-selection-bar [title] [detail]>` + nút chiếu vào, nút **Bỏ chọn** phát `(cleared)`. Nút bộ lọc kèm số đếm; hộp xoá ghi "AI sẽ không tự đề xuất lại".
+
 Giao diện Task 3 và 3b theo mockup đã duyệt ở `docs/superpowers/specs/mockups/2026-12-23-batch-translate-review/`, màn 5, 6, 7.
 
 ### Task 4: Deploy (hỏi người dùng trước)
