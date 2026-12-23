@@ -31,7 +31,8 @@ Hợp đồng dưới đây chuyển từ spec giao diện (mã API giữ nguyê
 `evidence.type` theo REQ-022. Server PHẢI kiểm tra `params` của bằng chứng là hợp lệ với run (coin, cửa sổ, nhóm có tồn tại) và trả lỗi nếu sai, để AI không trích bằng chứng không có thật.
 
 ### API-003 Thảo luận
-- `GET /v1/threads?runId=&setupCode=&status=&page=` và `GET /v1/threads/{id}`
+- `GET /v1/threads?runId=&setupCode=&status=&days=&page=` và `GET /v1/threads/{id}`. `days` (1–365) giữ lại luồng có `updatedAt` trong số ngày gần nhất.
+- `GET /v1/threads/counts?runId=&setupCode=&days=` (quyền `TRADE_BOT_READ`): trả `{ awaitingAi, aiReplied, resolved }`, dùng cùng bộ lọc với danh sách nhưng bỏ qua `status`.
 - `POST /v1/threads` với body `{ runId, anchor: { type, ref }, body }`, trạng thái `AWAITING_AI`.
 - `POST /v1/threads/{id}/messages` với body `{ body, assessment? }`:
   - Người gửi (người hay AI) xác định theo xác thực: token Keycloak của người dùng thì là người; token service account có role `TRADE_BOT_AI` kèm `X-AI-Job-Id` thì là AI.

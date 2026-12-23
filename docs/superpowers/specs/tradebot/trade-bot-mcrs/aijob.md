@@ -82,6 +82,7 @@ Khi duyệt thành công, server **tạo phiên bản setup mới** với `liveP
 ### 13.4 Experiment và backtest
 - `POST /experiments` với body `{ title, intent, criteria?, walkForward?, search?, budget? }`
 - `GET /experiments/{id}` và `POST /experiments/{id}/notes`
+- `GET /experiments` và `GET /experiments/{id}` trả thêm `runsSummary: { pass, running, total }` (`running` gồm cả `QUEUED`). Riêng chi tiết trả thêm `draftSetups: [{ code, version }]`: các phiên bản còn `DRAFT` có `origin.experimentId` là phiên này. Phản hồi của thao tác ghi để hai trường này `null`.
 - `POST /experiments/{id}/runs` với body `{ setup: {code, version}, mode, searchSpace?, universe?, period?, seed? }`, trả `202 { runId }`
 - `GET /runs/{id}`: trạng thái, tiến độ, kết quả tóm tắt.
 - `DELETE /runs/{id}`: huỷ job.
