@@ -16,13 +16,13 @@
 
 ## Trạng thái
 
-Plan này viết sau khi một phần code đã làm. Task 1–4 đã xong và đã push; task 5 chưa làm.
+Plan này viết sau khi một phần code đã làm. Task 1–4 đã xong. Task 5 đã deploy, còn phần thử đăng nhập thật.
 
 | Task | Commit | Kiểm tra |
 |---|---|---|
-| 1. Keycloak | `server-install` `40d4e84` | chưa áp realm |
-| 2–3. Service | `novel-reader-service` `8dd4bf3` | 54/54 test, typecheck, lint, build, arch:check |
-| 4. Web | `novel-convert-web` | 182/182 test, typecheck, lint, build, e2e 69 pass / 7 bỏ qua |
+| 1. Keycloak | `server-install` `40d4e84` | đã thêm mapper vào realm đang chạy |
+| 2–3. Service | `novel-reader-service` `2374974`, image `2374974-3` | 54/54 test, typecheck, lint, build, arch:check |
+| 4. Web | `novel-convert-web` `6ad73ac`, image `6ad73ac-8` | 182/182 test, typecheck, lint, build, e2e 69 pass / 7 bỏ qua |
 
 ## Task 1: Keycloak (`server-install`)
 
@@ -69,11 +69,14 @@ Plan này viết sau khi một phần code đã làm. Task 1–4 đã xong và �
 - [x] Không ghi lại dữ liệu khi tab khác đăng xuất trong lúc chờ (có test).
 - [x] Chạy `ng test`, `typecheck`, `lint`, `build`, e2e; commit và push.
 
-## Task 5: Deploy và thử (chỉ làm khi bạn bảo)
+## Task 5: Deploy và thử
 
-- [ ] Áp realm (`apply.sh`), kiểm tra token có `aud`.
-- [ ] Deploy service, rồi web.
+- [x] Thêm audience mapper cho `novel-web`.
+- [x] Deploy service, rồi web. Request RAM của service hạ từ 512Mi xuống 256Mi vì node không đủ chỗ cho rollout.
 - [ ] Hai trình duyệt cùng tài khoản: lưu và bỏ truyện, đọc dở một chương rồi mở ở bên kia.
+
+Rollback: service `954d9cf-1`, web `5fe9b6f-7`. Job `novel-reader-service` đang trỏ nhánh tính năng, merge xong thì trả về `main`.
+Job web đã trả về `main`, nên build `main` trước khi merge sẽ làm mất phần đồng bộ.
 
 ## Đối chiếu checklist review
 
