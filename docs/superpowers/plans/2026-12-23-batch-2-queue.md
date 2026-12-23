@@ -79,9 +79,9 @@ Không có `queue` thì hành vi y như cũ (approve tự enqueue).
 startPipeline(novelId, chapterId, confirm?, options?: { skipMemoryGate?: boolean; threadId?: string })  // chỉ TRANSLATE dùng threadId
 TranslationJobRepository.latestTranslateThread(pipelineIds: string[]): Promise<string | undefined>
 ```
-`EDIT` giữ nguyên cách hiện tại (thread đã dịch chương đó); `QA` và ghi nhớ không truyền thread. SDK trả `threadId` thật của lượt đã chạy, kể cả khi resume hỏng và mở phiên mới. Task 3 lấy `threadId` cho việc `TRANSLATE` từ các `pipelineId` của những việc cùng `batchId`; việc không có `batchId` mở thread mới.
+`EDIT` giữ nguyên cách hiện tại (thread đã dịch chương đó); `QA` và ghi nhớ không truyền thread. SDK trả `threadId` thật của lượt đã chạy, kể cả khi resume hỏng và mở phiên mới. Resume hỏng vì không còn phiên thì SDK chạy lại ngay không resume, cho cả `CodexCliRuntime` và `ClaudeCliRuntime` (hiện Claude chưa có, Codex chỉ nhận hai câu lỗi ở stderr). Khi viết test, lấy câu lỗi bằng cách chạy CLI thật với một mã phiên không tồn tại, không đoán. Task 3 lấy `threadId` cho việc `TRANSLATE` từ các `pipelineId` của những việc cùng `batchId`; việc không có `batchId` mở thread mới.
 
-- [ ] **Step 1: Test:** `startPipeline resumes the given thread for translate only`; `editing resumes the thread that translated the chapter`; `latest thread is the newest among the given pipelines`; (SDK) `returns the new thread id when resume fails`; `documents that only the current chapter is answered and current terms win over memory`.
+- [ ] **Step 1: Test:** `startPipeline resumes the given thread for translate only`; `editing resumes the thread that translated the chapter`; `latest thread is the newest among the given pipelines`; (SDK) `returns the new thread id when resume fails`; `codex and claude run without resume when the session is gone`; `other failures are not retried as a lost session`; `documents that only the current chapter is answered and current terms win over memory`.
 - [ ] **Step 2–4:** FAIL → cài đặt → `npm test` ở cả hai repo PASS.
 - [ ] **Step 5:** commit `feat: translate a batch in one thread` (mỗi repo).
 

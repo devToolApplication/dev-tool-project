@@ -165,6 +165,7 @@ Các lượt nối tiếp nhau trong một lô phải nằm trên cùng một th
 
 - Hàng đợi chỉ chạy một việc dịch mỗi truyện, nên một thread không bao giờ bị hai lượt dùng cùng lúc, kể cả khi hai lô của một truyện xen kẽ nhau theo số chương.
 - Mỗi lượt vẫn gửi đủ thuật ngữ, quy tắc và ghi chú hiện hành; chúng được ưu tiên hơn những gì AI nhớ từ lượt trước. Phần soát sau vẫn gửi kèm đề xuất của phần trước.
+- **Mất thread không bao giờ làm chặn hàng.** Không nối lại được thì lượt đó chạy ngay trên thread mới, không báo lỗi, không tính là một lần thử hỏng, không chờ người. Áp dụng cho dịch, sửa và soát, với cả Codex lẫn Claude.
 - Phiên AI nằm trên đĩa tạm của AI SDK: SDK khởi động lại hoặc deploy thì thread cũ mất. Khi đó lượt kế tiếp mở thread mới, service ghi nhận mã mới và các lượt sau nối vào thread mới. AI SDK hiện trả lại **mã cũ** trong trường hợp này, phải sửa.
 - Đánh đổi: thread càng dài thì mỗi lượt càng tốn token và lâu hơn, và khi quá dài công cụ AI tự tóm lược phần đầu.
 
