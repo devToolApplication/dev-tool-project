@@ -129,7 +129,7 @@ cicd/k8s/{config.env, secret.example.env, deployment.yaml}, cicd/scripts/, Docke
 ### Task 7: Đóng gói và pipeline
 **Package:** `cicd/`, gốc repo; `server-install`
 
-**Files:** `Dockerfile` (`node:24-alpine`, `USER node`, `EXPOSE 8080 8081`), `Jenkinsfile` (theo `novel-translate-service`: cài, typecheck, lint, test, build, Kaniko, deploy, `rollout status`), `cicd/k8s/{config.env,secret.example.env,deployment.yaml}`, `README.md`; `server-install/.../4.jenkins-agent/values.yaml` thêm `- {name: novel-reader-service, secret: true}`
+**Files:** `Dockerfile` (`node:24-alpine`, `USER node`, `EXPOSE 8080 8081`), `Jenkinsfile` (theo `novel-translate-service`: cài, typecheck, lint, test, build, Kaniko, deploy, `rollout status`), `cicd/k8s/{config.env,secret.example.env,deployment.yaml}`, `README.md`; `server-install/.../4.jenkins-agent/values.yaml` thêm `- {name: novel-reader-service}`
 
 - [ ] `config.env`: `APP_NAME, CONTEXT_PATH, CORS_ALLOWED_ORIGINS=https://novel.169.58.153.62.nip.io, OAUTH2_ISSUER_URI, OAUTH2_AUDIENCE=novel-reader-service, PUBLIC_ROUTES=/v1/public/**, OPENAPI_*, HTTP_BODY_LIMIT=2mb, MONGODB_DB=novel_reader`; `MONGODB_URI` đọc từ `mongodb-secret` dùng chung.
 - [ ] Ingress `novel-reader-service-ingress`: host `novel.169.58.153.62.nip.io`, path `/novel-reader-service/v1/public`, TLS dùng secret `novel-convert-web-ingress-tls`, annotation `limit-rps`.
