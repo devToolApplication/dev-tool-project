@@ -165,3 +165,14 @@ API công khai giữ theo `models.ts` hiện tại của web; giao diện mới 
   role `NOVEL_READER_SERVICE` cho service account của service dịch, audience mapper, và dòng Jenkins.
 - Nhánh: `feature/20261223_novel_reader_service` (repo đọc), `feature/20261223_novel_publish` (service dịch),
   `feature/20261223_novel_reader_keycloak` (`server-install`). Không đẩy lên `main`/`master`.
+
+## 11. Cập nhật 23/12: đợt frontend
+
+Người dùng báo đã sửa xong giao diện nên phần hoãn ở mục 10 được làm luôn.
+
+- `novel-convert-web` (nhánh `feature/20261223_novel_reader_api`): đọc từ `novel-reader-service` khi đặt
+  `READER_API_URL`; không đặt thì vẫn dùng dữ liệu mẫu.
+- `dev-tool-web` (nhánh `feature/20261223_novel_publish`): tab "Đăng truyện" ở màn chi tiết truyện, gồm thông tin
+  hiển thị, nút đăng, đăng chương mới và gỡ cả truyện.
+- Chưa làm trên giao diện: gỡ từ chương N (API có) và danh sách từng chương đã lên web (chỉ hiện số chương).
+  Chương duyệt lại được gửi đè ở lần bấm đăng kế tiếp.
