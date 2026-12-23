@@ -57,10 +57,12 @@ Mỗi **việc** là một thứ có gọi AI, lưu ở collection `workItems`:
 
 Một việc dịch chạy các bước nối tiếp (dịch, chấm, sửa, ghi nhớ), mỗi lúc chỉ một lượt AI, nên **đếm việc `RUNNING` chính là đếm lượt AI**.
 
+Thứ tự trong một truyện theo **số chương**, trên mọi loạt và cả nút bấm lẻ: chương nhỏ nhất đang chờ chạy trước. Ưu tiên chỉ quyết định truyện nào được chỗ trống trước. Bấm lẻ chương 50 khi loạt đang ở chương 10 thì chương 50 chờ tới lượt.
+
 Bộ phát việc chạy khi: có việc mới, một việc kết thúc, service khởi động, và định kỳ (cùng nhịp quét job quá hạn). Nó nhận việc `WAITING` theo (`priority`, thời điểm tạo, `position`) khi:
 
 - số việc `RUNNING` < `NOVEL_TRANSLATE_MAX_RUNNING` (mặc định 5, không nhận giá trị lớn hơn 5);
-- với `TRANSLATE`, `RESEND`, `MEMORY`: truyện đó chưa có việc nào trong ba loại này đang chạy, và đây là chương nhỏ nhất đang chờ của loạt;
+- với `TRANSLATE`, `RESEND`, `MEMORY`: truyện đó chưa có việc nào trong ba loại này đang chạy, và đây là chương nhỏ nhất đang chờ của truyện;
 - `REVIEW` và `STYLE` chỉ đọc nên được chạy cùng lúc trong một truyện.
 
 Mọi lối vào có gọi AI đều đi qua hàng đợi: nút dịch một chương, gửi ghi chú, duyệt chương (ghi nhớ), chạy lại ghi nhớ, gợi ý văn phong. Người bấm mà còn chỗ thì chạy ngay; hết chỗ thì giao diện báo "đang chờ".
@@ -71,6 +73,12 @@ Kết thúc một việc dịch:
 - Bước ghi nhớ hỏng: thử lại một lần; vẫn hỏng thì `NEEDS_LOOK`.
 
 Luật hiện có "chương trước phải ghi nhớ xong" vẫn áp dụng cho nút dịch một chương. Trong một loạt, chương trước đã `NEEDS_LOOK` thì không chặn chương sau (đúng lựa chọn "đi tiếp").
+
+Điều kiện được kiểm tra lúc bấm và kiểm tra lại lúc việc bắt đầu. Các tác động (bỏ duyệt khi dịch lại, gắn ghi chú) chỉ xảy ra lúc bắt đầu. Người dùng duyệt hoặc gửi ghi chú cho một chương đang chờ dịch thì việc đang chờ đó bị huỷ. Nút dịch và gửi ghi chú trả về mã việc; có `pipelineId` khi việc đã bắt đầu, giao diện theo dõi từ lúc đó.
+
+Trong một loạt, nếu chương ngay trước đã được chấp nhận nhưng chưa ghi nhớ xong (kể cả chương ngoài loạt), hàng đợi chạy bù ghi nhớ cho chương đó trước.
+
+Một lượt AI quá hạn: gọi lệnh huỷ của AI SDK (`/runs/:taskId/cancel`) rồi mới trả chỗ. Lượt bị mất (AI SDK khởi động lại, không gọi callback) cũng đi đường này. Sau đó thử lại một lần, vẫn hỏng thì `NEEDS_LOOK`.
 
 Gọi AI SDK bị từ chối vì đầy hoặc không tới được: việc trở lại `WAITING`, thử lại ở nhịp sau, tối đa 5 lần rồi `NEEDS_LOOK`.
 
@@ -84,7 +92,7 @@ API (quyền `NOVEL_TRANSLATE_EXECUTE`, xem cần `READ`):
 - `GET /v1/novels/:novelId/batches` : loạt đang chạy và gần đây, số đếm theo trạng thái, danh sách "cần xem" kèm lý do.
 - `POST /v1/novels/:novelId/batches/:batchId/cancel` : bỏ việc đang chờ; việc đang chạy chạy nốt.
 
-Loạt dịch bỏ qua chương đã duyệt và chương đã chấm đạt, trả về số đã bỏ qua. Người dùng tick "dịch lại cả chương đã có bản dịch" thì chương đạt được dịch lại; chương đã duyệt thì không bao giờ. Chương đang chờ hoặc đang chạy không thêm lần nữa.
+Loạt dịch mặc định chỉ dịch chương **chưa có bản dịch**, trả về số đã bỏ qua. Người dùng tick "dịch lại cả chương đã có bản dịch" thì chương đã chấm đạt hoặc đang cần xem được dịch lại (ghi chú chưa gửi trên bản cũ sẽ không còn áp vào bản mới, giao diện nói rõ); chương đã duyệt thì không bao giờ. Chương đang chờ hoặc đang chạy không thêm lần nữa.
 
 Thông báo: một thông báo khi cả loạt xong, không báo từng chương.
 
@@ -94,7 +102,13 @@ Trên trang truyện: ô chọn ở bảng chương, "chọn N chương chưa d�
 
 Một chương là một việc `REVIEW`, một lượt AI. Prompt gồm nguồn và bản dịch của chương, thuật ngữ xuất hiện trong chương, xưng hô và quan hệ đang hiệu lực, ghi nhớ của chương, thể loại, văn phong. Agent có thêm workflow `REVIEW_CONTEXT`, trả danh sách đề xuất, mỗi đề xuất:
 
-`{type: TERM|ADDRESS|RELATION|FACT|GENRE|STYLE, action: ADD|UPDATE|DELETE, targetId?, value, reason, evidence}`
+`{type: TERM|ADDRESS|RELATION|FACT|GENRE|STYLE, action: ADD|UPDATE|DELETE, targetId?, fromChapter?, value, reason, evidence}`
+
+Xưng hô, quan hệ và ghi nhớ có hiệu lực theo chương, nên AI phải phân biệt, và giao diện hiện rõ:
+
+- **Sửa lỗi** (`UPDATE`): dòng đang có ghi sai từ đầu, sửa ngay dòng đó.
+- **Đổi từ chương N** (`ADD` kèm `fromChapter`): câu chuyện đổi từ chương đó, thêm dòng mới, dòng cũ giữ cho các chương trước. Gộp từ nhiều chương thì lấy chương sớm nhất.
+- **Xoá** (`DELETE`): chỉ xoá đúng dòng đó, không xoá cả lịch sử của cặp nhân vật.
 
 Lưu ở collection `contextProposals` (module `context-review`), trạng thái `PENDING`, `APPLIED`, `REJECTED`, `STALE`.
 
