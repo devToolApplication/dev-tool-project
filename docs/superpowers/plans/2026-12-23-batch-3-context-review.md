@@ -13,6 +13,7 @@
 - Nhánh `feature/20261223_batch_translate`; không push `master`.
 - Không gì đổi ngữ cảnh trước khi người dùng Áp dụng; chương đã dịch không tự sửa.
 - Áp dụng được ghi `by: PERSON` (ghi nhớ: `humanEdited`, `CONFIRMED`).
+- Mọi phần và lần thử lại của một lần soát dùng **cùng một thread**: callback đầu trả `threadId`, lưu trên `WorkItem`, truyền lại cho các phần sau. Thread mất thì nhận mã mới và đi tiếp.
 - Một lần soát là một việc `REVIEW`, tối đa 50 chương; `NOVEL_TRANSLATE_REVIEW_MAX_CHARS` mặc định 120000; các phần chạy lần lượt; đề xuất chỉ lưu khi phần cuối xong.
 - Quyền: xem `READ`, soát `EXECUTE`, quyết định `CONFIG_WRITE`; endpoint mới test 401/403/2xx.
 - Agent không dùng công cụ, giữ luật trung lập thể loại.
@@ -48,13 +49,13 @@ export type Proposal = { id; novelId; type; action: "ADD"|"UPDATE"|"DELETE"; tar
 export function splitParts(chapters: {position: number; chars: number}[], maxChars: number): number[][]; // phần liền nhau, theo thứ tự
 export function proposalKey(p): string;                 // type, action, đích, value (chuẩn hoá); không gồm chapter
 export function usable(raw, current): Proposal | null;  // lọc đích lạ, hành động sai loại, ADD trùng
-// WorkItem giữ tiến độ: part, parts, earlierProposals; mỗi callback đúng phần thì gửi phần kế, phần cuối mới ghi repo
+// WorkItem giữ tiến độ: part, parts, earlierProposals, threadId; mỗi callback đúng phần thì gửi phần kế, phần cuối mới ghi repo
 // repo: upsert(p)  → gộp theo key: thêm chapter, giữ fromChapter sớm nhất; key đã REJECTED/APPLIED thì bỏ qua
 POST /v1/public/context-reviews/:workItemId/callback
 ```
 Hành động hợp lệ: TERM/ADDRESS/RELATION/FACT: ADD, UPDATE, DELETE; GENRE: ADD, DELETE; STYLE: UPDATE.
 
-- [ ] **Step 1: Test:** `a list that fits is one AI run with every chapter`; `a long list runs in parts, each seeing earlier proposals`; `stores nothing until the last part`; `a part that fails twice stores nothing`; `ignores a callback of an earlier part`; `the same change in two reviews is one proposal`; `keeps the earliest fromChapter`; `a rejected change is not proposed again`; `drops unknown targets and impossible actions, keeps the rest`; `stores a snapshot of what it would change`; `an unreadable answer marks the item and stores nothing`; `a cancelled item ignores its callback`; `a batch skips untranslated chapters`.
+- [ ] **Step 1: Test:** `a list that fits is one AI run with every chapter`; `a long list runs in parts, each seeing earlier proposals`; `every part and retry resumes the thread of the first`; `stores nothing until the last part`; `a part that fails twice stores nothing`; `ignores a callback of an earlier part`; `the same change in two reviews is one proposal`; `keeps the earliest fromChapter`; `a rejected change is not proposed again`; `drops unknown targets and impossible actions, keeps the rest`; `stores a snapshot of what it would change`; `an unreadable answer marks the item and stores nothing`; `a cancelled item ignores its callback`; `a batch skips untranslated chapters`.
 - [ ] **Step 2–4:** FAIL → cài đặt → `npm test && npm run typecheck` PASS. **Step 5:** commit `feat: AI context review produces proposals`.
 
 ### Task 3: Áp dụng và từ chối (`modules/context-review/{application,api}`)

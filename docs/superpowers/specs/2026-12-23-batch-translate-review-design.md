@@ -152,6 +152,21 @@ Lý do: đề xuất của AI mang lý do AI nêu (và ai đã áp dụng); AI t
 
 Thuật ngữ đã có từ trước không dựng lại được quá khứ: hiện "chưa có lịch sử trước ngày bật tính năng".
 
+### 6. Thread AI
+
+Các lượt nối tiếp nhau phải nằm trên cùng một thread, để AI giữ được mạch giữa các chương.
+
+| Việc | Thread |
+|---|---|
+| Dịch và sửa bản dịch (kể cả gửi ghi chú) của mọi chương trong một truyện | **một thread dịch cho mỗi truyện**, dịch hàng loạt hay bấm lẻ đều nối tiếp |
+| Một lần soát ngữ cảnh, dù chia bao nhiêu phần, kể cả khi thử lại | một thread riêng cho lần soát đó |
+| Chấm QA, rút ghi nhớ, gợi ý văn phong | thread mới như hiện nay, để người chấm không bị ảnh hưởng bởi lập luận của người dịch |
+
+- Hàng đợi chỉ chạy một việc dịch mỗi truyện, nên một thread không bao giờ bị hai lượt dùng cùng lúc.
+- Mỗi lượt vẫn gửi đủ thuật ngữ, quy tắc và ghi chú hiện hành; chúng được ưu tiên hơn những gì AI nhớ từ lượt trước. Phần soát sau vẫn gửi kèm đề xuất của phần trước.
+- Phiên AI nằm trên đĩa tạm của AI SDK: SDK khởi động lại hoặc deploy thì thread cũ mất. Khi đó lượt kế tiếp mở thread mới, service ghi nhận mã mới và các lượt sau nối vào thread mới. AI SDK hiện trả lại **mã cũ** trong trường hợp này, phải sửa.
+- Đánh đổi: thread càng dài thì mỗi lượt càng tốn token và lâu hơn, và khi quá dài công cụ AI tự tóm lược phần đầu.
+
 ## Giới hạn và vận hành
 
 - AI SDK hiện chạy 2 việc cùng lúc, chờ tối đa 20. Đặt `AI_SDK_TASK_MAX_ACTIVE=5`. SDK còn phục vụ service khác, nên lúc đông việc dịch có thể phải chờ trong SDK; thời hạn job phải tính cả lúc chờ.

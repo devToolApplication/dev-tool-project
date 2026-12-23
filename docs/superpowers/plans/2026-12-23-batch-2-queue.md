@@ -70,6 +70,16 @@ Không có `queue` thì hành vi y như cũ (approve tự enqueue).
 - [ ] **Step 2–4:** FAIL → `emitFinished` thành async và gọi `queue.ended`; `reconcileTimeouts` gọi `cancelTask` (nuốt lỗi, log) → `npm test` PASS.
 - [ ] **Step 5:** commit `feat: pipeline reports its end and cancels timed-out runs`.
 
+### Task 2b: Một thread dịch cho mỗi truyện
+
+**Files:** Modify `novel-translate-service/src/modules/translation-job/{application/pipelineService.ts,infrastructure/translationJobRepository.ts}`; `ai-agent-sdk-service/src/modules/agent-runtime/{agentCliRuntime.ts,agentCliOutput.ts}`; `ai-agent-sdk-service/.agents/skills/novel-translation/SKILL.md`; Test `translation-job/application/translationThread.test.ts`, test runtime và skill hiện có của SDK
+
+**Interfaces — Produces:** `TranslationJobRepository.latestTranslateThread(novelId): Promise<string | undefined>`; `TRANSLATE` và `EDIT` truyền `threadId` này; `QA` và các bước ghi nhớ không truyền. Kết quả của SDK trả `threadId` thật của lượt đã chạy, kể cả khi resume hỏng và mở phiên mới.
+
+- [ ] **Step 1: Test:** `the next chapter resumes the novel's translation thread`; `editing resumes it too`; `another novel has its own thread`; `QA and memory start fresh`; `follows the new thread after a lost session`; (SDK) `returns the new thread id when resume fails`; `documents that only the current chapter is answered and current terms win over memory`.
+- [ ] **Step 2–4:** FAIL → cài đặt → `npm test` ở cả hai repo PASS.
+- [ ] **Step 5:** commit `feat: translate a novel in one thread` (mỗi repo).
+
 ### Task 3: Bộ phát việc (`modules/work-queue/application`)
 
 **Files:** Create `application/workDispatcher.ts`; Modify `src/app.ts`, `src/main.ts`, `cicd/k8s/config.env` (`NOVEL_TRANSLATE_MAX_RUNNING=5`); Test `application/workDispatcher.test.ts`
