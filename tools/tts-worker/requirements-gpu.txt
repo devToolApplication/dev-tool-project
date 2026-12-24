@@ -1,0 +1,3 @@
+vieneu[cuda]==3.9.1
+fastapi
+uvicorn
