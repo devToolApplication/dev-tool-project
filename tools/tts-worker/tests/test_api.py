@@ -155,6 +155,14 @@ def test_failed_voice_call_fails_only_its_contents():
     assert mp3(api, job_id, "c2").status_code == 409
 
 
+def test_bad_chapter_does_not_fail_others_read_in_the_same_batch():
+    api = client(FakeEngine(fail_on="2"))
+    body = payload(content("c1", ("1", "A"), ("3", "A")), content("c2", ("2", "A")), content("c3", ("4", "A")))
+    job_id = post(api, body).json()["id"]
+    assert [c["status"] for c in wait(api, job_id)["contents"]] == ["done", "failed", "done"]
+    assert [c["done"] for c in wait(api, job_id)["contents"]] == [2, 0, 1]
+
+
 def test_job_fails_when_every_content_fails():
     api = client(FakeEngine(fail_on="Một"))
     assert wait(api, post(api, ONE).json()["id"])["status"] == "failed"

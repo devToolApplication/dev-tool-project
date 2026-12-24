@@ -153,8 +153,13 @@ class Jobs:
                 job.contents[content_index].done += 1
         except Exception as error:  # noqa: BLE001 - lỗi của model không được làm chết hàng đợi
             print(f"job {job.id} failed: {type(error).__name__}", flush=True)
-            for content_index, _, _ in rows:
-                job.contents[content_index].fail()
+            indexes = sorted({row[0] for row in rows})
+            if len(indexes) > 1:
+                # Đọc lại từng chương để một chương hỏng không kéo theo chương khác.
+                for index in indexes:
+                    self._read(job, voice, [row for row in rows if row[0] == index])
+                return
+            job.contents[indexes[0]].fail()
         for content_index in sorted({row[0] for row in rows}):
             content = job.contents[content_index]
             if content.status == "running" and content.done == len(content.items):
