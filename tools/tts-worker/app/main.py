@@ -133,6 +133,9 @@ class Jobs:
             content.status = "running"
         for voice, rows in group_by_voice(job.contents):
             self._read(job, voice, [row for row in rows if job.contents[row[0]].status == "running"])
+        # Chương lỗi giữa chừng còn lại file tạm: dọn để không đầy đĩa máy thuê.
+        for leftover in self.folder.glob(f"{job.id}-*.pcm"):
+            leftover.unlink(missing_ok=True)
         job.status = "done" if any(content.status == "done" for content in job.contents) else "failed"
 
     def _part(self, job: Job, content_index: int, item_index: int) -> Path:

@@ -205,3 +205,18 @@ def test_status_reports_busy_pending_and_accepted_jobs():
     gate.set()
     wait(api, job_id), wait(api, second)
     assert status() == {"busy": False, "pending": 0, "acceptedJobs": 2}
+
+
+@pytest.mark.parametrize("broken", ["second voice", "ffmpeg"])
+def test_failed_content_leaves_no_pcm_files(monkeypatch, tmp_path, broken):
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    if broken == "ffmpeg":
+
+        def fail(*args, **kwargs):
+            raise OSError("no ffmpeg")
+
+        monkeypatch.setattr("app.main.subprocess.run", fail)
+    api = client(FakeEngine(fail_on="2" if broken == "second voice" else None))
+    job_id = post(api, payload(content("c1", ("1", "A"), ("2", "B")))).json()["id"]
+    assert wait(api, job_id)["status"] == "failed"
+    assert list(tmp_path.rglob("*.pcm")) == []
