@@ -3,14 +3,12 @@
 Không ghi giá trị secret vào file này.
 
 ## 1. Keycloak
-Đã khai trong `server-install`, nhánh `feature/20261224_chapter_audio` (`platform/110-keycloak/realm/`), chưa áp.
-Áp từ máy có `kubectl` và file `keycloak-clients.env`:
-
-```bash
-cd platform/110-keycloak && ./post-install.sh <đường-dẫn/keycloak-clients.env>
-```
+**Đã áp lên cụm ngày 2026-12-24** (role và audience cho sdk, job-service; kèm role `FILE_SERVICE` trước đó chưa từng được áp).
+Khai trong `server-install`, nhánh `feature/20261224_chapter_audio` (`platform/110-keycloak/realm/`).
 
 ## 2. Secret K8s
+**Chưa có cả hai khoá** (đã kiểm ngày 2026-12-24).
+
 | Secret | Khoá cần thêm | Giá trị |
 |---|---|---|
 | `ai-agent-sdk-service-secret` | `KEYCLOAK_CLIENT_SECRET` | trùng `AI_AGENT_SDK_SERVICE_CLIENT_SECRET` trong `keycloak-clients.env` |
