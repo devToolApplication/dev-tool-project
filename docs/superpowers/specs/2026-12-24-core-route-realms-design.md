@@ -50,8 +50,10 @@ Không khai `SECURITY_REALMS` thì service chạy y như trước.
 4. **`FORWARDED_IDENTITY`**: chỉ khi bật thì service account mới được gửi header `userId`/`username` thay cho danh tính
    trong token. Core nhận diện service account bằng tên bắt đầu `service-account-`; ở realm cho người dùng tự đăng ký,
    ai đó đặt tên như vậy sẽ giả được người khác. Vì thế realm người đọc phải tắt. Mặc định `true` để service cũ không đổi.
+   Realm tắt cờ này cũng không có service account nào: `isServiceAccount` luôn `false` (thêm sau khi soát code).
 5. Khai sai thì service không lên: tên realm trong `SECURITY_REALMS` thiếu `ROUTES`, `ISSUER_URI` hoặc `AUDIENCE`;
    `ROUTES` sai mẫu (cùng cú pháp `PUBLIC_ROUTES`, bắt đầu `/v1/`).
+   Biến `SECURITY_REALM…` mà không realm đã khai nào đọc tới (gõ sai) cũng làm service không lên.
 6. `request.authContext.realm` ghi tên realm đã xác thực (`default` hoặc tên đã khai).
 
 ## Cổng vào nằm trong core, sau này chuyển lên gateway
