@@ -33,6 +33,12 @@ SECURITY_REALM_ADMIN_AUDIENCE=novel-reader-service
 SECURITY_REALM_ADMIN_FORWARDED_IDENTITY=true
 ```
 
+`SECURITY_REALM_<TÊN>_ROUTES` nhận nhiều mẫu, cách nhau bằng dấu phẩy như `PUBLIC_ROUTES`:
+`/v1/internal/**,/v1/admin/**`.
+
+`SECURITY_REALMS` là danh sách tên realm phụ, cách nhau bằng dấu phẩy: core dựa vào đó để biết đọc bộ biến nào,
+xét theo thứ tự nào, và báo lỗi khi một realm khai thiếu biến.
+
 Không khai `SECURITY_REALMS` thì service chạy y như trước.
 
 ## Quy tắc
