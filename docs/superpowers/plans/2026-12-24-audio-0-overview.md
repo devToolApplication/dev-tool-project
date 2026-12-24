@@ -12,6 +12,7 @@
 | 2 | `2026-12-24-audio-2-tool-mcrs.md` | tool-mcrs | `feature/20261224_chapter_audio` (từ `feature/20261224_vast_machines`) |
 | 3 | `2026-12-24-audio-3-sdk.md` | ai-agent-sdk-service | `feature/20261224_chapter_audio` (từ `master`) |
 | 4 | `2026-12-24-audio-4-translate-web.md` | novel-translate-service, dev-tool-web, server-install | `feature/20261224_chapter_audio` (web từ `feature/20261224_vast_machines`) |
+| 5 | `2026-12-24-audio-5-e2e.md` | tất cả | — (Codex test E2E local, rồi môi trường thật) |
 
 ## Global Constraints
 - Đọc trước khi code: `docs/standards/rules/backend-nodejs-coding-rules.md`, `be-keycloak-authorization-rules.md`,
