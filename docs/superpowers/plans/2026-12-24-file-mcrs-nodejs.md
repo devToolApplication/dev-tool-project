@@ -12,7 +12,7 @@
 
 **Đọc trước:** `docs/standards/rules/backend-nodejs-coding-rules.md`, `be-keycloak-authorization-rules.md`, `deployment-k8s-rules.md`. Repo mẫu: `tool-mcrs` (bố cục `main.ts`, `app.ts`, `src/testing/testApp.ts`, `*Routes.ts`, `Dockerfile`, `Jenkinsfile`, `cicd/k8s/`).
 
-**Nhánh:** `feature/20261224_file_mcrs_nodejs` ở `file-mcrs` và `server-install`.
+**Nhánh:** `feature/20261224_file_mcrs_nodejs` ở `file-mcrs`, `server-install` và `dev-tool-web`.
 
 ## Global Constraints
 
@@ -21,7 +21,7 @@
 - Người chưa đăng nhập không upload được. `PUBLIC_ROUTES=/v1/public/files/**`, ở đó chỉ có GET.
 - API không bao giờ trả `secretValue`, mật khẩu hay client secret của kho; log không chứa secret.
 - `process.env.LOG_HTTP_BODY = 'false'` đặt cứng trong `app.ts` (như `tool-mcrs`).
-- Role: `FILE_STORAGE_ADMIN` (đã có trong realm và web), `FILE_STORAGE_SERVICE` (mới).
+- Role theo quy chuẩn `<TIỀN_TỐ>_<MỨC>`: `FILE_VIEWER`, `FILE_ADMIN` (composite gồm `FILE_VIEWER`), `FILE_SERVICE`. Bỏ `FILE_STORAGE_*`.
 - Envelope, lỗi, phân trang (`page` từ 0, size mặc định 10) theo core Node.
 - `resources.requests.memory: 128Mi`.
 - Thiếu `MONGODB_URI`, `MONGODB_DB`, `SECRET_ENCRYPTION_KEY`, `OAUTH2_*` thì không khởi động; `MONGODB_DB` không có giá trị mặc định.
@@ -60,7 +60,7 @@ Mã lỗi (`FileErrorCode`): `FILE_01` không thấy file 404, `FILE_02` không 
 
 **Interfaces — Produces:**
 - `loadFileProperties(env): { secretKey: string; maxUploadBytes: number; providerTimeoutMs: number }` (`SECRET_ENCRYPTION_KEY`, `MAX_UPLOAD_BYTES`, `PROVIDER_TIMEOUT_MS` mặc định 30000).
-- `Permissions = { fileWrite: anyRole(ADMIN, SERVICE), fileRead: anyRole(ADMIN, SERVICE), manage: anyRole(ADMIN) }`.
+- `Roles = { VIEWER: 'FILE_VIEWER', ADMIN: 'FILE_ADMIN', SERVICE: 'FILE_SERVICE' }`; `Permissions = { fileWrite: anyRole(ADMIN, SERVICE), fileRead: anyRole(ADMIN, SERVICE), view: anyRole(VIEWER, ADMIN), manage: anyRole(ADMIN) }`.
 - `createApp(deps: AppDependencies): { application: Application }`; mỗi task sau thêm dependency của mình.
 - `buildTestApp(options?)`, `TOKENS = { admin, service, viewer, noRole, foreignAudience }`.
 - Scripts: `test`, `test:integration`, `typecheck`, `lint`, `arch:check`, `build`, `start`, `dev`.
@@ -97,7 +97,7 @@ Mã lỗi (`FileErrorCode`): `FILE_01` không thấy file 404, `FILE_02` không 
 **Files:** Create `domain/model/StorageSecret.ts`, `domain/type/RecordStatus.ts`, `infrastructure/persistence/{StorageSecretEntity,StorageSecretRepository,StorageSecretRepositoryImpl}.ts`, `application/{StorageSecretCommandService,StorageSecretQueryService}.ts`, `api/{StorageSecretController,StorageSecretRoutes}.ts`, `api/request/StorageSecretRequest.ts`, `api/response/StorageSecretResponse.ts`; test `api/StorageSecretRoutes.test.ts`, `infrastructure/persistence/StorageSecretRepositoryImpl.integration.test.ts`.
 
 **Interfaces:**
-- Consumes: `SecretCipher`, `Permissions.manage`.
+- Consumes: `SecretCipher`, `Permissions.manage` (cả GET: secret chỉ admin).
 - Produces: `StorageSecretQueryService.getPlainValue(id: string): Promise<string>`; `RecordStatus = 'ACTIVE'|'INACTIVE'|'DELETE'`.
 
 Trường Mongo: `name, category, code, secret_value, key_version, rotation_version, description, status, created_at, updated_at`; `_id` là ObjectId (giữ `_class` sẵn có, không đọc).
@@ -123,13 +123,13 @@ API `/v1/admin/storage-secrets`: `GET` (phân trang, lọc `category`, `code`), 
   - `StorageQueryService.getUploadTarget(input: { storageId?: string; storageType?: StorageType }): Promise<{ storageId: string; storageType: StorageType; target: ProviderTarget }>`
   - `interface TokenFetcher { fetchToken(tokenUrl: string, form: Record<string,string>): Promise<string> }`
 
-Trường Mongo: `name, description, storage_type, status, default_active, api_domain, api_path, metadata[{key,type,value,config}], created_at, updated_at`. API `/v1/admin/upload-storages`: CRUD + phân trang.
+Trường Mongo: `name, description, storage_type, status, default_active, api_domain, api_path, metadata[{key,type,value,config}], created_at, updated_at`. API `/v1/admin/upload-storages`: CRUD + phân trang; GET dùng `Permissions.view`, ghi dùng `Permissions.manage`.
 
 `MetadataResolver`: `CONFIG`/`RAW_TEXT` → `value`; `SECRET` → giá trị của secret có id `value`; `BASIC_AUTH` → `Basic base64(username:password)`; `KEYCLOAK_AUTH` → `Bearer <token>`, grant `password` hoặc `client_credentials` (mặc định). Mật khẩu/client secret ưu tiên `passwordSecretId`/`clientSecretId`, không có thì `password`/`clientSecret`.
 
 - [ ] **Step 1:** Test `MetadataResolver`: đủ 5 kiểu; thiếu username, tokenUrl hoặc secret reference → `FILE_08`.
 - [ ] **Step 2:** Test `HttpTokenFetcher` với server giả: gửi form-urlencoded, lấy `access_token`; thiếu token hoặc non-2xx → `FILE_08`, lỗi không chứa client secret.
-- [ ] **Step 3:** Test route: 401/403/2xx như Task 3; response không có `config.password`, `config.clientSecret`; `PUT` thiếu hai trường đó ở một metadata cùng `key` thì DB giữ giá trị cũ; `getUploadTarget` không id lấy kho `default_active` + `ACTIVE`, kho `INACTIVE` → `FILE_02`.
+- [ ] **Step 3:** Test route: 401/403/2xx như Task 3; GET trả 200 với `viewer`; response không có `config.password`, `config.clientSecret`; `PUT` thiếu hai trường đó ở một metadata cùng `key` thì DB giữ giá trị cũ; `getUploadTarget` không id lấy kho `default_active` + `ACTIVE`, kho `INACTIVE` → `FILE_02`.
 - [ ] **Step 4:** Chạy → FAIL, cài đặt, chạy lại → PASS.
 - [ ] **Step 5:** `git commit -m "feat: upload storages API and metadata resolution"`
 
@@ -200,9 +200,9 @@ Trường Mongo: `storage_id, file_name, file_url, mime_type, meta_data, created
 - Consumes: `FileRepository`, `SecretCipher`, `StorageSecretRepository`.
 - Produces: `findUnreadableSecrets(repository, cipher): Promise<string[]>` (id không giải được); lệnh `npm run verify:secrets` in số lượng và id, thoát mã 1 nếu có lỗi.
 
-`/v1/admin/upload-files`: `GET` (phân trang, lọc `fileName`, `storageId`, `mimeType`), `GET /:id`, `DELETE /:id` (chỉ xoá bản ghi, không gỡ khỏi Pinata, như hiện tại).
+`/v1/admin/upload-files`: `GET` (phân trang, lọc `fileName`, `storageId`, `mimeType`), `GET /:id`, `DELETE /:id` (chỉ xoá bản ghi, không gỡ khỏi Pinata, như hiện tại). GET dùng `Permissions.view`, DELETE dùng `Permissions.manage`.
 
-- [ ] **Step 1:** Test route 401/403/2xx, lọc và phân trang, xoá rồi tải → 404.
+- [ ] **Step 1:** Test route 401/403/2xx (GET: `viewer` 200; DELETE: `viewer` 403), lọc và phân trang, xoá rồi tải → 404.
 - [ ] **Step 2:** Test script: 1 secret tốt + 1 hỏng → trả đúng id hỏng; output không chứa giá trị.
 - [ ] **Step 3:** Chạy → FAIL, cài đặt, chạy → PASS.
 - [ ] **Step 4:** `git commit -m "feat: admin file API and legacy secret check"`
@@ -221,19 +221,32 @@ Trường Mongo: `storage_id, file_name, file_url, mime_type, meta_data, created
   1. Lấy từ cluster tên database đang dùng (điền `MONGODB_DB`), khoá mã hoá secret (điền `SECRET_ENCRYPTION_KEY`) và ingress host (phải là `api.169.58.153.62.nip.io`, địa chỉ web đang khai).
   2. Sao lưu ba collection.
   3. Chạy `npm run verify:secrets` trên bản sao dữ liệu. Có lỗi thì dừng, nhập lại secret đó.
-  4. Xoá Deployment và Service cũ (selector `app:` đổi thành `app.kubernetes.io/name`, `apply` đè sẽ lỗi), rồi deploy.
-  5. Đo RAM sau một ngày.
+  4. Trên Keycloak: tạo role mới (Task 10), chuyển người dùng từ group `file-storage-*` sang `file-*`, deploy web (Task 11).
+  5. Xoá Deployment và Service cũ (selector `app:` đổi thành `app.kubernetes.io/name`, `apply` đè sẽ lỗi), rồi deploy.
+  6. Đo RAM sau một ngày, rồi xoá role và group `file-storage-*` còn lại trên Keycloak.
 - [ ] **Step 4:** `git commit -m "feat!: replace java service with node"`
 
 ### Task 10: Keycloak (`server-install`)
 
 **Package:** `platform/110-keycloak/realm`
 
-**Files:** Modify `roles/file-storage.yaml` (thêm `FILE_STORAGE_SERVICE`, không composite), `clients/dev-tool-web.yaml` (mapper `file-mcrs-audience`), `clients/README.md`; create `clients/file-mcrs.yaml` (chép `tool-mcrs.yaml`, secret `${FILE_MCRS_CLIENT_SECRET}`).
+**Files:** Create `roles/file.yaml` (`FILE_VIEWER`; `FILE_ADMIN` composite `FILE_VIEWER`; `FILE_SERVICE`; group `file-viewers`, `file-admins`), `clients/file-mcrs.yaml` (chép `tool-mcrs.yaml`, secret `${FILE_MCRS_CLIENT_SECRET}`); delete `roles/file-storage.yaml`; modify `clients/dev-tool-web.yaml` (mapper `file-mcrs-audience`; đổi `FILE_STORAGE_VIEWER|ADMIN` thành `FILE_VIEWER|ADMIN`), `clients/README.md`.
 
 - [ ] **Step 1:** Sửa file như trên.
-- [ ] **Step 2:** `bash platform/110-keycloak/realm/merge.sh && node platform/110-keycloak/realm/verify-all.mjs` → không lỗi; realm sinh ra có client `file-mcrs` và role mới.
-- [ ] **Step 3:** `git commit -m "feat(keycloak): file-mcrs client and service role"`
+- [ ] **Step 2:** `bash platform/110-keycloak/realm/merge.sh && node platform/110-keycloak/realm/verify-all.mjs` → không lỗi; realm sinh ra có client `file-mcrs`, ba role mới, không còn `FILE_STORAGE_`.
+- [ ] **Step 3:** `git commit -m "feat(keycloak)!: file-mcrs client and FILE_* roles"`
+
+### Task 11: Role trên web (`dev-tool-web`)
+
+**Package:** `src/app/core/auth`
+
+**Files:** Modify `permission.service.ts`; test `permission.service.spec.ts`.
+
+Đọc trước `docs/standards/rules/fe-code-structure-rules.md`. Chỉ đổi tên role `FILE_STORAGE_VIEWER|ADMIN` thành `FILE_VIEWER|ADMIN`; tên quyền của web (`FILE_STORAGE_READ`, `FILE_STORAGE_CONFIG_WRITE`, `FILE_STORAGE_SECRET_WRITE`) giữ nguyên.
+
+- [ ] **Step 1:** Test: user có `FILE_VIEWER` có `FILE_STORAGE_READ`, không có `FILE_STORAGE_CONFIG_WRITE`; `FILE_ADMIN` có cả ba quyền; `FILE_STORAGE_ADMIN` không còn cấp quyền nào.
+- [ ] **Step 2:** `npm run test` → FAIL, sửa, chạy lại → PASS.
+- [ ] **Step 3:** `git commit -m "feat(auth)!: use FILE_* roles"`
 
 ---
 
@@ -251,4 +264,4 @@ Trường Mongo: `storage_id, file_name, file_url, mime_type, meta_data, created
 
 Ngoại lệ ghi trong PR: `fetch` trực tiếp ở `integrations/pinata`, `integrations/auth`; vitest thay `node:test` (theo `tool-mcrs`); không sinh OpenAPI (như `tool-mcrs`).
 
-Việc ở ngoài plan: admin tạo `file-mcrs-secret` và đặt `FILE_MCRS_CLIENT_SECRET`; gán group `file-storage-admins` cho người dùng.
+Việc ở ngoài plan: admin tạo `file-mcrs-secret` và đặt `FILE_MCRS_CLIENT_SECRET`; gán group `file-admins` / `file-viewers` cho người dùng.
