@@ -7,7 +7,8 @@ Không ghi giá trị secret vào file này.
 Khai trong `server-install`, nhánh `feature/20261224_chapter_audio` (`platform/110-keycloak/realm/`).
 
 ## 2. Secret K8s
-**Chưa có cả hai khoá** (đã kiểm ngày 2026-12-24).
+Ngày 2026-12-24: `KEYCLOAK_CLIENT_SECRET` **đã thêm** (chép từ Keycloak bằng Job tạm trong cụm, đã xoá). `VAST_AI_API_KEY` **chưa có**.
+File `server-install/k8s-deployment/manifests/secrets/ai-agent-sdk-secret.yaml` chưa có khoá này; khi dựng lại cụm phải thêm.
 
 | Secret | Khoá cần thêm | Giá trị |
 |---|---|---|
