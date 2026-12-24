@@ -90,3 +90,16 @@ nếu đúng vậy thì chặn đường `/v1/public/files/upload`.
 
 Theo yêu cầu, phần nhận multipart nằm trong core lib (`withMultipart`, `core-web` 1.4.0). Upload ghi qua file tạm theo
 stream và đẩy lên Pinata theo stream; 5 file 50 MB đồng thời dùng đỉnh khoảng 107 MB RAM.
+
+## Hỗ trợ màn "Kho file" của dev-tool-web
+
+| Web cần | file-mcrs |
+|---|---|
+| Cột dung lượng | lưu `file_size` khi upload, admin API trả `size`; file cũ không có |
+| Người xem tải được file | `GET /v1/download/{id}` cho `FILE_VIEWER` |
+| Thêm khoá cấu hình mới gửi `config: null` | nhận, coi là rỗng |
+| Chỉ một kho mang nhãn "Mặc định" | đặt mặc định một kho đang bật thì bỏ cờ các kho cùng loại |
+
+Chưa khớp, để web xử lý: hộp thoại xoá kho nói file trong kho sẽ không tải được nữa (thực tế link vẫn chạy vì file
+đọc theo `file_url`); khoá `BASIC_AUTH`, `KEYCLOAK_AUTH` chưa có ô nhập cấu hình; chip "Tài liệu" chỉ lọc
+`application/*`; ô giá trị của key dạng text để trống nghĩa là giữ giá trị cũ nhưng không ghi chú.
