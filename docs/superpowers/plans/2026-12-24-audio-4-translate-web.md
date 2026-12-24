@@ -81,6 +81,9 @@ kết quả agent là `{casts: [...]}` (schema đầu ra phải là object như 
 nhân vật nào thì không gọi AI. Web thêm kiểu "Theo nhân vật" ở tab Giọng đọc.
 
 ## D. Cấu hình hệ thống (HỎI TRƯỚC khi áp dụng)
+
+Tiến độ: role/audience đã khai trong `server-install` (chưa áp); phần làm tay ở `2026-12-24-audio-4d-config.md`.
+
 - [ ] `server-install` Keycloak: role `NOVEL_TRANSLATE_SERVICE`; service account sdk có `TOOL_SERVICE`, `FILE_SERVICE`,
   `NOVEL_TRANSLATE_SERVICE`; translate có `TOOL_SERVICE`, `AI_SDK_SERVICE`; job-service có `AI_SDK_SERVICE`; mỗi dòng ghi lý do.
 - [ ] Secret: `KEYCLOAK_CLIENT_SECRET` cho sdk, `VAST_AI_API_KEY` cho tool-mcrs.
