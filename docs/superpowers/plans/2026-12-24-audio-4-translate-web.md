@@ -1,0 +1,70 @@
+# Audio 4: translate-service, web, job-service, Keycloak
+
+**Spec:** §5.4–5.7. Hợp đồng: `2026-12-24-audio-0-overview.md`.
+
+## A. novel-translate-service
+**Chạy:** `npm run typecheck && npm test && npm run build`. Package: `src/modules/audio/{domain,application,infrastructure,api}`
+(theo kiểu đặt tên camelCase sẵn có của repo).
+
+### A1: Dựng `items` theo giọng
+**Files:** `domain/{audioSettings.ts, splitSpeech.ts, buildItems.ts}` (+test)
+**Produces:**
+```ts
+type AudioSettings = { novelId; llmType; mode:'SINGLE'|'DIALOGUE'|'CHARACTER'; narratorVoice; dialogueVoice: string|null; characterVoices: Record<string /*glossaryId*/, string> };
+splitSpeech(text): { text: string; speech: boolean }[]
+buildItems(title, segments, settings, casting?: {segmentId; index; speakerId|null}[]): { text: string; voice: string }[]
+```
+Thoại là phần trong `“…”` hoặc `"…"`; ngoặc không đóng → coi là lời kể. Tiêu đề đọc bằng giọng kể. Phần chỉ có dấu câu bị bỏ.
+- [ ] Test đỏ: `Hắn nói: “Đi thôi.” Rồi đi.` → kể/thoại/kể; ngoặc hở; SINGLE giữ nguyên đoạn; CHARACTER không có casting → giọng thoại. → xanh → commit.
+
+### A2: Cài đặt, bản ghi audio, API cho web
+**Files:** `infrastructure/{audioSettingsRepository,chapterAudioRepository,httpAudioQueue,httpTtsProfiles}.ts`,
+`application/audioService.ts`, `api/audioRoutes.ts`, `app.ts`, `common/security/permissions.ts`, `.env.example`, `cicd/k8s/config.env` (`TOOL_MCRS_BASE_URL`)
+- `ChapterAudio = { novelId, chapterId, status:'CASTING'|'QUEUED'|'DONE'|'FAILED', recordId, fileId|null, translationJobId|null, error|null, updatedAt }`.
+- `GET /v1/tts-profiles`, `GET|PUT /v1/novels/:id/audio-settings`, `POST /v1/novels/:id/audio {chapterIds}` (≤ 200, `EXECUTE`),
+  `GET /v1/novels/:id/audio` → thêm `stale` khi `translationJobId` khác bản dịch đang chọn (`findForChapter` với bản đã duyệt).
+- Chưa có cài đặt → 409; chương chưa dịch bị bỏ và báo trong kết quả; chương đang `QUEUED` không gửi lại.
+- [ ] Test đỏ (queue giả) + 401/403/2xx. → xanh → commit.
+
+### A3: API nội bộ cho sdk
+**Files:** `api/audioInternalRoutes.ts`, `application/audioService.ts`, `main.ts`
+- Role `NOVEL_TRANSLATE_SERVICE` → quyền `NOVEL_TRANSLATE_AUDIO_SOURCE` (chỉ quyền này).
+- `contents` (≤ 50): bản dịch đọc tại lúc gọi; `callback`: chỉ nhận khi `recordId` khớp, gọi lại là vô hại.
+- `QUEUED` quá 24 giờ → `FAILED` (trong vòng reconciler 60 s sẵn có).
+- [ ] Test đỏ: chương xoá → `NOT_TRANSLATED`, chương khác vẫn trả; callback lạ bị bỏ; 401/403/2xx. → xanh → commit, push.
+
+## B. dev-tool-web
+**Chạy:** `npm run test && npm run lint && npm run typecheck && npm run build`, e2e 375px và 1440px. Đọc UI/UX Pro Max và Taste Skill trước.
+
+### B1: `tool-mcrs` — trang "Cấu hình máy" và cột lượt thuê
+**Files:** `features/tool-mcrs/{api/tts-profiles-api.service.ts, models/tts-profile.{dto,model,mapper}.ts, stores/tts-profiles.store.ts,
+pages/tts-profiles/*, components/tts-profile/*}`, routes `/tool-mcrs/tts-profiles`, nav, i18n vi/en, `pages/machines/*`
+- Ghi cần `TOOL_MACHINE_WRITE`. Bảng `app-table`, form trong `app-drawer`, xoá có xác nhận.
+- Cột "Máy thuê": `llmType`, trạng thái, lý do — cần tool-mcrs thêm `GET /v1/admin/rentals` (không khoá); thêm cùng task, test 401/403/2xx.
+- [ ] Spec đỏ → xanh, story, e2e → commit.
+
+### B2: Audio ở màn hình dịch
+**Files:** `features/novel-translate/{api/audio-api.service.ts, models/audio.{dto,model,mapper}.ts, stores/audio.store.ts,
+components/audio-settings-tab/*}`, `pages/novel-detail/*`, `shared/ui/audio-player/*` (mới, có spec + story), i18n
+- Tab cài giọng; nút "Chuyển audio" trên `nt-selection-bar`; cột trạng thái; nhãn "audio cũ".
+- Nghe: tải blob từ file-mcrs `/v1/download/:fileId` bằng HttpClient rồi tạo object URL (cần đăng nhập, role `FILE_VIEWER`); revoke khi đóng.
+- Làm mới trạng thái mỗi 30 s khi còn chương đang chờ.
+- [ ] Spec đỏ → xanh, e2e → commit, push.
+
+## C. Giọng theo nhân vật (làm sau cùng)
+### C1: Việc `VOICE_CAST` trong hàng đợi AI của translate
+**Files:** `work-queue/domain/workItem.ts`, `work-queue/application/{starters,workRequests}.ts`, `audio/domain/{castPrompt,castResult}.ts`,
+`audio/infrastructure/castingRepository.ts`, `audio/application/audioService.ts`, route callback theo mẫu `translation-job`
+- Đầu vào: các câu thoại `{segmentId, index, text}` cùng đoạn trước sau, danh sách nhân vật (glossary `person`: id, tên, bí danh).
+- Kết quả (Zod): `[{segmentId, index, speakerId|null}]`; id lạ → `null`. Lưu theo `translationJobId`.
+- `POST audio` ở kiểu CHARACTER: chưa có casting → `CASTING`, xong mới tạo bản ghi ở sdk.
+- [ ] Test đỏ: dùng lại casting cùng bản dịch; agent trả rác → mọi câu dùng giọng thoại, vẫn chuyển audio. → xanh → commit, push.
+
+## D. Cấu hình hệ thống (HỎI TRƯỚC khi áp dụng)
+- [ ] `server-install` Keycloak: role `NOVEL_TRANSLATE_SERVICE`; service account sdk có `TOOL_SERVICE`, `FILE_SERVICE`,
+  `NOVEL_TRANSLATE_SERVICE`; translate có `TOOL_SERVICE`, `AI_SDK_SERVICE`; job-service có `AI_SDK_SERVICE`; mỗi dòng ghi lý do.
+- [ ] Secret: `KEYCLOAK_CLIENT_SECRET` cho sdk, `VAST_AI_API_KEY` cho tool-mcrs.
+- [ ] job-service (cấu hình qua API/màn hình, không sửa code): secret loại `KEYCLOAK_CLIENT_CREDENTIALS`, service target
+  `ai-agent-sdk-service`, job `*/5 * * * *` `POST /v1/internal/audio/dispatch`.
+- [ ] Nghiệm thu: chuyển 2 chương, chờ quét, nghe được, máy bị huỷ; gọi quét hai lần không thuê hai máy;
+  khởi động lại sdk giữa chừng vẫn xong và không còn máy nào.
