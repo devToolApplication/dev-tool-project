@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import threading
 import time
 
 import numpy as np
@@ -185,3 +186,22 @@ def test_unknown_job_is_404(engine):
 def test_full_queue_is_429():
     api = client(FakeEngine(delay=0.3), max_pending=2)
     assert [post(api, ONE).status_code for _ in range(3)] == [202, 202, 429]
+
+
+def test_status_reports_busy_pending_and_accepted_jobs():
+    gate = threading.Event()
+    api = client(FakeEngine(gate=gate))
+    status = lambda: api.get("/v1/status", headers=AUTH).json()
+    assert api.get("/v1/status").status_code == 401
+    assert status() == {"busy": False, "pending": 0, "acceptedJobs": 0}
+    job_id = post(api, ONE).json()["id"]
+    for _ in range(200):
+        if status()["busy"]:
+            break
+        time.sleep(0.01)
+    assert status() == {"busy": True, "pending": 0, "acceptedJobs": 1}
+    second = post(api, ONE).json()["id"]
+    assert status() == {"busy": True, "pending": 1, "acceptedJobs": 2}
+    gate.set()
+    wait(api, job_id), wait(api, second)
+    assert status() == {"busy": False, "pending": 0, "acceptedJobs": 2}

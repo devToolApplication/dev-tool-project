@@ -93,6 +93,7 @@ class Jobs:
         self.engine, self.max_pending = engine, max_pending
         self.items: "OrderedDict[str, Job]" = OrderedDict()
         self.lock = threading.Lock()
+        self.accepted = 0
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.folder = Path(tempfile.mkdtemp(prefix="tts-"))
 
@@ -102,6 +103,7 @@ class Jobs:
                 raise HTTPException(429, "Queue is full")
             job = Job(id=uuid.uuid4().hex, contents=contents)
             self.items[job.id] = job
+            self.accepted += 1
             self._forget_old()
         self.pool.submit(self._run, job)
         return job
@@ -111,6 +113,11 @@ class Jobs:
         if job is None:
             raise HTTPException(404, "Job not found")
         return job
+
+    def status(self) -> dict:
+        with self.lock:
+            states = [job.status for job in self.items.values()]
+            return {"busy": "running" in states, "pending": states.count("queued"), "acceptedJobs": self.accepted}
 
     def _forget_old(self) -> None:
         finished = [job for job in self.items.values() if job.status in ("done", "failed")]
@@ -187,6 +194,10 @@ def create_app(engine: Engine, api_key: str, max_chars: int = 100_000, max_pendi
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @api.get("/status")
+    def status():
+        return jobs.status()
 
     @api.get("/voices")
     def voices():
