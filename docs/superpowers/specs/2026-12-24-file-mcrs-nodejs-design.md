@@ -100,19 +100,14 @@ stream và đẩy lên Pinata theo stream; 5 file 50 MB đồng thời dùng đ�
 | Thêm khoá cấu hình mới gửi `config: null` | nhận, coi là rỗng |
 | Chỉ một kho mang nhãn "Mặc định" | đặt mặc định một kho đang bật thì bỏ cờ các kho cùng loại |
 
-### Còn chưa khớp (rà ngày 2026-12-24, web ở `df54217`)
+### Đã khớp sau đợt rà ngày 2026-12-24
 
-file-mcrs:
-1. Tắt secret ("Đang bật" = tắt) không có tác dụng: upload vẫn dùng secret đó.
-2. Đổi tên hoặc đổi kiểu dòng key dạng text mà để trống ô giá trị thì key bị xoá.
-3. Dòng kiểu SECRET chưa chọn secret vẫn lưu được; upload sau đó mới lỗi.
-4. Thông báo lỗi bằng tiếng Anh, web hiện nguyên văn.
+file-mcrs (`e0ea2a5`):
+- Secret không ở trạng thái `ACTIVE` thì không dùng được (`FILE_14`). Khác bản Java.
+- Đổi kiểu dòng key mà để trống thì giữ giá trị cũ; đổi tên mà để trống thì từ chối (`FILE_12`).
+- Không lưu dòng SECRET chưa chọn secret (`FILE_11`), BASIC_AUTH hay KEYCLOAK_AUTH thiếu cấu hình (`FILE_13`).
+- `mimeType` khi tìm file nhận nhiều tiền tố cách nhau bằng dấu phẩy.
 
-dev-tool-web:
-1. Xem trước SVG bị vỡ (file-mcrs cố ý chỉ cho tải SVG).
-2. Xoá hết file ở trang 2 thì hiện "Chưa có file nào", dù trang 1 còn.
-3. Không có kho mặc định thì upload báo lỗi; hộp thoại vẫn gợi ý "kho mặc định".
-4. Hộp thoại xoá kho nói file sẽ không tải được (link vẫn chạy).
-5. BASIC_AUTH, KEYCLOAK_AUTH chưa có ô nhập cấu hình.
-6. Chip "Tài liệu" bỏ sót `text/*`.
-7. Người chỉ xem thấy tiêu đề "Sửa kho" và id secret thay cho tên.
+dev-tool-web: dịch mã lỗi `FILE_xx`; ô nhập cấu hình BASIC_AUTH, KEYCLOAK_AUTH; gợi ý để trống giữ key;
+bắt chọn kho khi không có kho mặc định; không xem trước SVG; lùi trang khi trang cuối rỗng; chip "Tài liệu"
+gồm `text/*`; người xem không thấy id secret; sửa câu xác nhận xoá kho.
