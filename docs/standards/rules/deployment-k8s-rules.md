@@ -32,6 +32,7 @@
 5. **Ứng dụng tự kiểm tra cấu hình lúc khởi động.** Thiếu biến bắt buộc thì service không lên. Không có giá trị mặc định trỏ tới hạ tầng thật (core lib đã làm vậy).
 6. **Actuator không ra internet.** Health và metrics chạy trên cổng quản trị riêng, chỉ trong cụm thấy được.
 7. **Manifest của service nằm trong repo service.** Hạ tầng dùng chung (Mongo, Redis, Keycloak, Elastic, ingress, cert-manager) và giá trị secret nằm trong `server-install`.
+8. **Jenkins chỉ build `master`.** CẤM sửa nhánh của job Jenkins (branch specifier), kể cả sửa tạm để deploy thử rồi trả lại. Muốn deploy code ở nhánh khác thì merge vào `master` trước (mục 8.4).
 
 ---
 
@@ -558,6 +559,7 @@ Pipeline chỉ thay đúng các biến: `SERVICE_NAME`, `NAMESPACE`, `DOCKER_REG
 ### 8.4. Quy tắc khác
 
 - Script trong thư viện bắt đầu bằng `set -euo pipefail` và có test trong repo `jenkins-build`.
+- **Job của service luôn để `*/master`.** CẤM đổi branch specifier của job (trên giao diện, API hay công cụ MCP), kể cả đổi tạm rồi trả lại. Code chưa vào `master` thì chưa deploy được: cần deploy thử thì xin chủ repo duyệt merge vào `master`, không trỏ job sang nhánh feature.
 - Không bao giờ in Secret. Log dạng `EVENT key=value` giống ứng dụng, không emoji.
 - Kubeconfig của Jenkins dùng ServiceAccount chỉ có quyền trong namespace `dev-tool-application` (Role + RoleBinding), không phải `cluster-admin`. Service mới PHẢI được khai trong Role này (`server-install`) trước lần deploy đầu.
 
@@ -654,4 +656,5 @@ Quy tắc:
 - [ ] Base image ghim version; user không phải root; `ENTRYPOINT` dạng mảng (Node.js gọi `node` trực tiếp, image không chứa token npm)
 - [ ] Tag image theo commit, không `latest`
 - [ ] `Jenkinsfile` chỉ gọi `beServicePipeline`; không có script deploy riêng trong repo service
+- [ ] Job Jenkins vẫn trỏ `*/master`; bản deploy được build từ `master` (mục 8.4)
 - [ ] Đã chạy test trên máy và ghi kết quả vào PR (pipeline không chạy test, mục 8.1)
