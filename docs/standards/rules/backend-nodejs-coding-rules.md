@@ -876,7 +876,7 @@ export const Permissions = {
 
 - Mọi router trong `api/` tạo bằng `secureRoutes({ defaultPermission, routes })`, tương đương `@PreAuthorize` mức class. Route cần quyền cao hơn ghi `permission` riêng (thay thế quyền mặc định). Cấm `Router()` trần trong `api/` trừ `api/anonymous/`.
 - Đường dẫn: `/v1/public/**` (khai báo trong `PUBLIC_ROUTES`, code ở `api/anonymous`), `/v1/admin/**` (quản trị), `/v1/**` (người dùng), `/v1/internal/**` (chỉ service khác, role `<PREFIX>_SERVICE`). Public route chỉ đến từ cấu hình `PUBLIC_ROUTES`, không mở bằng code.
-- Danh tính lấy từ `RequestContext` (`userId()`, `requireUserId()`, `hasRole()`, `isServiceAccount()`), không tin `createdBy`, user ID, role trong body/header. Header `userId`/`username` chỉ được core nhận khi người gọi là service account; service không tự đọc header.
+- Danh tính lấy từ `RequestContext` (`userId()`, `requireUserId()`, `hasRole()`, `isServiceAccount()`), không tin `createdBy`, user ID, role trong body/header. Header `userId`/`username` chỉ được core nhận khi người gọi là service account; service không tự đọc header. Service nhận token của hơn một realm thì khai theo đường dẫn bằng `SECURITY_REALMS` (core ≥ 1.3.0, xem README của core); realm cho người dùng tự đăng ký đặt `*_FORWARDED_IDENTITY=false`.
 - Quyền theo dữ liệu (chủ bản ghi, tenant) kiểm tra trong application service, lọc trong query. Bản ghi không được xem trả **404**, không trả 403.
 - Cấm dùng tài khoản admin Keycloak (`KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD`) trong service, kể cả cho MCP/tool. Cần quản lý user thì dùng service account riêng với đúng role `realm-management` cần thiết.
 - Rate limit phù hợp cho task execution, callback, admin, streaming và token endpoints; giới hạn request body, timeouts và số kết nối.
