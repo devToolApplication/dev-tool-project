@@ -43,7 +43,7 @@ web [Chuyển audio] (1..n chương)
 job-service (5 phút một lần)
  -> ai-agent-sdk-service  POST /v1/internal/audio/dispatch   (trả lời ngay, chạy nền)
       gom bản ghi WAITING theo llmType
-      với từng llmType, lần lượt:
+      với từng llmType, lần lượt (mỗi loại đúng một máy):
         -> tool-mcrs              thuê máy, chờ READY
       mỗi máy, lặp đến khi hết bản ghi:
         -> novel-translate-service  lấy nội dung n chương trong một lần gọi
@@ -102,7 +102,7 @@ Trạng thái: `WAITING -> RUNNING -> DONE | FAILED | CANCELLED`. Một chương
 
 **Một lượt quét**
 1. Bản ghi `RUNNING` không còn nhịp sống (pod vừa khởi động lại) trả về `WAITING`.
-2. Gom `WAITING` theo `llmType`. Thuê máy **lần lượt** từng loại; máy nào `READY` thì xử lý ngay,
+2. Gom `WAITING` theo `llmType`. **Mỗi loại đúng một máy**, dù bao nhiêu chương; thuê lần lượt từng loại, máy nào `READY` thì xử lý ngay,
    các loại chạy **song song** với nhau.
 3. Mỗi máy: lấy `n` bản ghi cũ nhất, gọi translate lấy nội dung cả lô một lần, gửi worker một lô.
    Nhận đủ MP3 thì gửi lô tiếp theo trước, rồi mới upload và callback, để máy không nằm không.
