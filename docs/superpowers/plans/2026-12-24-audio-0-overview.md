@@ -35,6 +35,7 @@
 - `POST /v1/internal/rentals {llmType}`, `GET|DELETE /v1/internal/rentals/{id}` →
   `{id, llmType, status, batchSize, endpoint:{host,port}|null, certPem|null, apiKey|null, error|null}`
   `status`: `RENTING|INSTALLING|READY|DESTROYING|FAILED|RELEASED`
+  (response còn có `batchSize`; trường `null` bị core bỏ khỏi JSON nên bên gọi coi thiếu là `null`)
 
 **sdk (role `AI_SDK_SERVICE`)**
 - `POST /v1/internal/audio/records {llmType, chapters:[{novelId, chapterId}]}` (≤ 200) → `{records:[{id, novelId, chapterId, status}]}`

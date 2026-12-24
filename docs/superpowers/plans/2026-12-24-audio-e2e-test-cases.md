@@ -66,7 +66,7 @@ Cấu hình máy `vieneu-v3` và `vieneu-v3-b`, `batchSize = 8`.
 | D10 | P1 | G | Lệnh huỷ Vast trả lỗi | Lượt ở `DESTROYING`, thử lại mỗi phút, có thông báo; không thuê máy thứ hai cùng loại |
 | D11 | P1 | G | Máy sống quá thời gian tối đa | Bị huỷ kể cả đang bận |
 | D12 | P1 | G | Có máy người dùng tự thuê (nhãn khác) | Không bị đụng |
-| D13 | P1 | G | Máy nhãn `tmdev-` không có bản ghi | Bị huỷ; máy nhãn `tm-` không bị đụng |
+| D13 | P1 | G | Máy nhãn `tmdev-<uuid>` không có bản ghi | Bị huỷ; máy nhãn `tm-` không bị đụng |
 | D14 | P1 | G | Gọi quét hai lần liền, hoặc hai pod | Một lượt chạy, một máy mỗi loại |
 | D15 | P1 | G | Upload `file-mcrs` lỗi | Không báo `DONE`; thử lại |
 | D16 | P1 | G | translate tắt lúc callback | Lượt quét sau gửi lại; web nhận `DONE` |
