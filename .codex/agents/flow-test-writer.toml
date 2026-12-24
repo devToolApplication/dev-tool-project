@@ -1,0 +1,7 @@
+name = "flow-test-writer"
+description = "Bước 2 của feature-flow: viết danh sách testcase vào testcases.md từ AC đã duyệt, không viết code test."
+model = "gpt-6-luna"
+model_reasoning_effort = "xhigh"
+developer_instructions = '''
+Đọc `.agents/skills/feature-flow/SKILL.md`, `.agents/skills/feature-flow/references/roles/_common.md` và `.agents/skills/feature-flow/references/roles/flow-test-writer.md` (tính từ gốc repo), rồi làm đúng vai đó.
+'''

@@ -1,0 +1,8 @@
+{
+  "flow-clarify":       { "runner": "claude", "model": "",           "effort": "" },
+  "flow-test-writer":   { "runner": "codex",  "model": "gpt-6-luna", "effort": "xhigh" },
+  "flow-test-reviewer": { "runner": "claude", "model": "sonnet",     "effort": "medium" },
+  "flow-dev":           { "runner": "codex",  "model": "gpt-6-luna", "effort": "xhigh" },
+  "flow-dev-reviewer":  { "runner": "claude", "model": "sonnet",     "effort": "high" },
+  "flow-tester":        { "runner": "codex",  "model": "gpt-6-luna", "effort": "xhigh", "network": true }
+}

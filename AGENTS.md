@@ -42,6 +42,8 @@ Bắt buộc đọc file quy tắc ở trên và file hướng dẫn của servi
 
 ## Định tuyến skill (Claude Code)
 
+Thêm/sửa tính năng, đổi hành vi hoặc luồng → skill `feature-flow` (`.agents/skills/feature-flow/SKILL.md`): làm rõ yêu cầu → viết testcase → review testcase → dev → review dev → test; thiết kế chung ở `docs/system-design/`.
+
 Khi yêu cầu khớp một skill có sẵn thì gọi skill đó; khi phân vân thì gọi. Product ideas → `/office-hours`; strategy/scope → `/plan-ceo-review`; architecture → `/plan-eng-review`; design system → `/design-consultation` hoặc `/plan-design-review`; full review → `/autoplan`; bug/error → `/investigate`; QA → `/qa` hoặc `/qa-only`; review diff → `/review`; visual polish → `/design-review`; ship/deploy/PR → `/ship` hoặc `/land-and-deploy`; lưu/khôi phục ngữ cảnh → `/context-save`, `/context-restore`; viết spec/issue → `/spec`.
 
 ---
@@ -62,6 +64,7 @@ Khi yêu cầu khớp một skill có sẵn thì gọi skill đó; khi phân vâ
 | `api-reviewer` | API / Contract Reviewer | Review độc lập API contracts, REST/GraphQL schemas, DTOs, backward compatibility |
 | `uiux-reviewer` | UI/UX & A11y Reviewer | Review độc lập giao diện FE, design tokens, responsive, a11y và states |
 | `main-orchestrator` | Lead Orchestrator | Phân rã DAG, điều phối song song subagents và kiểm soát quality gates |
+| `flow-clarify`, `flow-test-writer`, `flow-test-reviewer`, `flow-dev`, `flow-dev-reviewer`, `flow-tester` | Feature flow | Mỗi agent một bước của skill `feature-flow` (định nghĩa ở `.codex/agents/` và `.claude/agents/` của repo) |
 
 ## Quy định Spawn Subagent trong Codex
 

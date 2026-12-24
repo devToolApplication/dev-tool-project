@@ -1168,12 +1168,12 @@ Body review chuẩn `Get-AgtFx 'review-ok.json'` (02 §40):
   3. A `DELETE` `$nb`.
      → Mong đợi: 403 `NOTE_FORBIDDEN`.
   4. A `DELETE` `$na`.
-     → Mong đợi: 204; đọc lại không còn.
+     → Mong đợi: 200, envelope; đọc lại không còn.
   5. VIEWER và AI `PATCH`/`DELETE` `$nb`.
      → Mong đợi: 403.
 - Không được xảy ra: OPERATOR sửa note người khác.
 - Dọn dẹp: không.
-- Tự động hoá: JUnit E2E — `AGT091_operatorOwnNotesOnly` | đã có trong plan: Task 3 Step 1 (OPERATOR A sửa note của B → 403; xoá trả 204).
+- Tự động hoá: JUnit E2E — `AGT091_operatorOwnNotesOnly` | đã có trong plan: Task 3 Step 1 (OPERATOR A sửa note của B → 403; xoá trả 200).
 
 ### AGT-092 ADMIN sửa/xoá mọi ghi chú, có `audit_log`
 - Ưu tiên: P1 · Loại: Sec · Chạy với: Mongo thật
@@ -1185,7 +1185,7 @@ Body review chuẩn `Get-AgtFx 'review-ok.json'` (02 §40):
   1. ADMIN `PATCH $nb`.
      → Mong đợi: 200; `audit_log` có 1 bản ghi (actor admin, hành động sửa note, `noteId = $nb`).
   2. ADMIN `DELETE $nb`.
-     → Mong đợi: 204; thêm 1 bản ghi `audit_log`.
+     → Mong đợi: 200, envelope; thêm 1 bản ghi `audit_log`.
   3. ADMIN `PATCH $nadm`.
      → Mong đợi: 200; ghi lại có tạo `audit_log` hay không (plan chỉ bắt buộc khi sửa note người khác).
 - Không được xảy ra: ADMIN sửa note người khác mà không để dấu vết.
