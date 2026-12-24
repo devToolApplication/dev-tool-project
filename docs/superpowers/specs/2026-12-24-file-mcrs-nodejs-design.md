@@ -1,6 +1,6 @@
 # Chuyển file-mcrs sang Node.js (bản gọn): Design
 
-Trạng thái: **chờ duyệt**
+Trạng thái: **đã duyệt** (tên role chỉnh lại khi viết plan)
 
 ## 1. Mục đích
 
@@ -39,12 +39,12 @@ Viết lại `file-mcrs` bằng Node.js trên bộ core lib `@devtoolapplication
 
 | Đường dẫn | Ai gọi được |
 |---|---|
-| `POST /v1/upload` | `FILE_ADMIN`, `FILE_SERVICE` |
-| `GET /v1/download/{fileId}` | `FILE_ADMIN`, `FILE_SERVICE` |
+| `POST /v1/upload` | `FILE_STORAGE_ADMIN`, `FILE_STORAGE_SERVICE` |
+| `GET /v1/download/{fileId}` | `FILE_STORAGE_ADMIN`, `FILE_STORAGE_SERVICE` |
 | `GET /v1/public/files/view/{fileId}`, `GET /v1/public/files/download/{fileId}` | công khai |
-| `/v1/admin/upload-files` (xem, phân trang, xoá) | `FILE_ADMIN` |
-| `/v1/admin/upload-storages` (thêm, xem, sửa, xoá) | `FILE_ADMIN` |
-| `/v1/admin/storage-secrets` (thêm, xem, sửa, xoá) | `FILE_ADMIN` |
+| `/v1/admin/upload-files` (xem, phân trang, xoá) | `FILE_STORAGE_ADMIN` |
+| `/v1/admin/upload-storages` (thêm, xem, sửa, xoá) | `FILE_STORAGE_ADMIN` |
+| `/v1/admin/storage-secrets` (thêm, xem, sửa, xoá) | `FILE_STORAGE_ADMIN` |
 
 Đường dẫn giữ như cũ. Khung phản hồi, mã lỗi và phân trang theo chuẩn Node.js, khác bản Java; chưa thấy
 code nào trong các repo đang gọi nên không làm lớp tương thích.
@@ -73,7 +73,7 @@ code nào trong các repo đang gọi nên không làm lớp tương thích.
 ## 8. Đề xuất của người viết, cần người duyệt xem lại
 
 1. Bỏ hẳn upload công khai; upload và `/v1/download` bắt buộc đăng nhập.
-2. Đổi role `file_admin` thành `FILE_ADMIN`, thêm `FILE_SERVICE` cho service gọi. Cần tạo trên Keycloak.
+2. Đổi role `file_admin` thành `FILE_STORAGE_ADMIN` (realm và web đã có sẵn), thêm `FILE_STORAGE_SERVICE` cho service gọi.
 3. API admin không trả `secretValue` nữa (hiện trả bản mã).
 
 ## 9. Để người làm quyết
