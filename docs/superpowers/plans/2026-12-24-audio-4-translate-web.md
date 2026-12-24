@@ -73,7 +73,12 @@ components/audio-settings-tab/*}`, `pages/novel-detail/*`, `shared/ui/audio-play
 - Đầu vào: các câu thoại `{segmentId, index, text}` cùng đoạn trước sau, danh sách nhân vật (glossary `person`: id, tên, bí danh).
 - Kết quả (Zod): `[{segmentId, index, speakerId|null}]`; id lạ → `null`. Lưu theo `translationJobId`.
 - `POST audio` ở kiểu CHARACTER: chưa có casting → `CASTING`, xong mới tạo bản ghi ở sdk.
-- [ ] Test đỏ: dùng lại casting cùng bản dịch; agent trả rác → mọi câu dùng giọng thoại, vẫn chuyển audio. → xanh → commit, push.
+- [x] Test đỏ: dùng lại casting cùng bản dịch; agent trả rác → mọi câu dùng giọng thoại, vẫn chuyển audio. → xanh → commit, push.
+
+**Lệch so với kế hoạch (C):** `castPrompt`/`castResult` gộp vào `audio/domain/casting.ts` và `application/voiceCasting.ts`;
+kết quả agent là `{casts: [...]}` (schema đầu ra phải là object như các bước khác); thêm mục `VOICE_CAST` vào skill
+`novel-translation` ở sdk; agent không gọi được hoặc im quá hạn thì vẫn chuyển audio bằng giọng thoại; chưa gán giọng cho
+nhân vật nào thì không gọi AI. Web thêm kiểu "Theo nhân vật" ở tab Giọng đọc.
 
 ## D. Cấu hình hệ thống (HỎI TRƯỚC khi áp dụng)
 - [ ] `server-install` Keycloak: role `NOVEL_TRANSLATE_SERVICE`; service account sdk có `TOOL_SERVICE`, `FILE_SERVICE`,
