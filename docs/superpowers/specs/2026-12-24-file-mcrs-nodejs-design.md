@@ -100,6 +100,19 @@ stream và đẩy lên Pinata theo stream; 5 file 50 MB đồng thời dùng đ�
 | Thêm khoá cấu hình mới gửi `config: null` | nhận, coi là rỗng |
 | Chỉ một kho mang nhãn "Mặc định" | đặt mặc định một kho đang bật thì bỏ cờ các kho cùng loại |
 
-Chưa khớp, để web xử lý: hộp thoại xoá kho nói file trong kho sẽ không tải được nữa (thực tế link vẫn chạy vì file
-đọc theo `file_url`); khoá `BASIC_AUTH`, `KEYCLOAK_AUTH` chưa có ô nhập cấu hình; chip "Tài liệu" chỉ lọc
-`application/*`; ô giá trị của key dạng text để trống nghĩa là giữ giá trị cũ nhưng không ghi chú.
+### Còn chưa khớp (rà ngày 2026-12-24, web ở `df54217`)
+
+file-mcrs:
+1. Tắt secret ("Đang bật" = tắt) không có tác dụng: upload vẫn dùng secret đó.
+2. Đổi tên hoặc đổi kiểu dòng key dạng text mà để trống ô giá trị thì key bị xoá.
+3. Dòng kiểu SECRET chưa chọn secret vẫn lưu được; upload sau đó mới lỗi.
+4. Thông báo lỗi bằng tiếng Anh, web hiện nguyên văn.
+
+dev-tool-web:
+1. Xem trước SVG bị vỡ (file-mcrs cố ý chỉ cho tải SVG).
+2. Xoá hết file ở trang 2 thì hiện "Chưa có file nào", dù trang 1 còn.
+3. Không có kho mặc định thì upload báo lỗi; hộp thoại vẫn gợi ý "kho mặc định".
+4. Hộp thoại xoá kho nói file sẽ không tải được (link vẫn chạy).
+5. BASIC_AUTH, KEYCLOAK_AUTH chưa có ô nhập cấu hình.
+6. Chip "Tài liệu" bỏ sót `text/*`.
+7. Người chỉ xem thấy tiêu đề "Sửa kho" và id secret thay cho tên.
