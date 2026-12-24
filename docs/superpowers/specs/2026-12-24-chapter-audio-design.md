@@ -1,116 +1,139 @@
-# Chuyển chương đã dịch thành audio bằng máy GPU thuê: Design
+# Chuyển chương đã dịch thành audio trên máy GPU thuê: Design
 
-Trạng thái: **chờ duyệt**
+Trạng thái: **chờ duyệt** (bản viết lại, thay bản trước cùng ngày)
 
 ## 1. Mục đích
 
-Sau khi có bản dịch, người vận hành bấm một nút ở màn hình dịch để chương đó thành audio, đọc bằng một
-model chuyển văn bản thành giọng nói chạy trên máy GPU thuê ở Vast.ai.
+Thỉnh thoảng chuyển vài chục chương đã dịch thành audio. Chỉ trả tiền máy GPU trong lúc đang đọc.
 
 ## 2. Mục tiêu, ngoài phạm vi, không được xảy ra
 
 **Mục tiêu**
-- Một nút "Chuyển audio" cho từng chương; thấy trạng thái, nghe thử được tại chỗ.
-- Máy đang tắt hoặc chưa có thì hệ thống tự bật hoặc tự thuê.
-- `tool-mcrs` cho thấy đang thuê máy nào, máy nào đang bật, và có nút tắt.
+- Chọn một hoặc nhiều chương, bấm "Chuyển audio", xong thì nghe được tại màn hình dịch.
+- Ba kiểu giọng: một giọng; kể chuyện và lời thoại; theo nhân vật.
+- `tool-mcrs` tự thuê và huỷ máy theo cấu hình của từng `llmType`.
+- Máy thuê không làm gì thì bị huỷ.
 
-**Ngoài đợt này:** phát audio trên web đọc truyện; chuyển cả loạt chương; tự tắt máy khi rảnh;
-chọn nhiều giọng theo nhân vật.
+**Ngoài đợt này:** phát audio trên web đọc truyện; danh sách máy có thể thuê, lịch sử thuê, nút Thuê tay.
 
 **Không được xảy ra**
-- Thuê máy vượt giá trần, hoặc thuê máy thứ hai khi máy TTS trước vẫn còn.
-- Báo "xong" khi chưa có file audio nghe được.
-- Audio cũ được hiểu là khớp với bản dịch mới.
-- Người ngoài gọi được máy TTS; API key Vast xuất hiện trong log hoặc trả về trình duyệt.
+- Máy chạy quên, tiếp tục tính tiền.
+- Hai máy cùng `llmType`, hoặc thuê máy vượt giá trần.
+- Huỷ máy người dùng tự thuê trên console Vast.
+- Báo "xong" khi chưa có file nghe được.
+- Người ngoài gọi được máy TTS; khoá Vast lộ ra log hoặc trình duyệt.
 
-## 3. Ràng buộc
+## 3. Cách đã cân nhắc
 
-- Tuân theo `docs/standards/rules/` (Node.js, FE, Keycloak, K8s).
-- `novel-translate-service` gọi `ai-agent-sdk-service` bằng service account, kiểu "gửi việc rồi nhận callback".
-- `ai-agent-sdk-service` chạy một replica; callback của nó chỉ đi tới địa chỉ `http` nội bộ được cho phép.
-- Vast.ai: máy dừng **vẫn tính phí ổ đĩa**; bật lại có thể kẹt ở `SCHEDULING` vì GPU đã bị người khác thuê;
-  cổng mở ra ngoài là IP công cộng với số cổng ngẫu nhiên, không có TLS sẵn.
+| Cách | Được | Mất | Chọn |
+|---|---|---|---|
+| Dùng chung một máy theo hàng đợi, hết hàng thì huỷ | Chờ cài một lần | sdk giữ hàng đợi | **Đã chọn** |
+| Mỗi chương một máy | Đơn giản | Chương nào cũng chờ cài và trả tiền chờ | Bỏ |
+| Tắt máy thay vì huỷ | Bật lại không cài | Vẫn phí ổ đĩa, có khi không bật lại được | Bỏ |
 
-## 4. Các cách đã cân nhắc
-
-| Quyết định | Đã chọn | Cách bỏ và lý do |
-|---|---|---|
-| Ai điều khiển máy | `ai-agent-sdk-service` | Theo luồng người dùng nêu; `tool-mcrs` chỉ xem và tắt |
-| Cách sdk làm việc này | API riêng, code thường, không LLM | Agent LLM: tốn token cho việc cố định, dễ sai bước, khó chờ máy khởi động |
-| Khi nào bật máy | Khi bấm chuyển audio | Thuê và bật tay: dễ quên. Vast Serverless: khó kiểm soát giá và máy |
-
-## 5. Luồng
+## 4. Luồng
 
 ```
-dev-tool-web  [Chuyển audio]
-  -> novel-translate-service   tạo việc audio, gửi văn bản đã dịch
-  -> ai-agent-sdk-service      module audio: đảm bảo có máy -> gửi văn bản -> chờ
-       -> máy Vast (TTS worker)  đọc từng đoạn, ghép thành một file MP3
-  -> ai-agent-sdk-service      tải MP3 về, lưu vào file-mcrs
-  -> callback                  trả fileId cho novel-translate-service
+web [Chuyển audio] (1..n chương)
+ -> novel-translate-service   dựng danh sách {text, voice} cho từng chương
+ -> ai-agent-sdk-service      xếp hàng theo llmType
+      -> tool-mcrs            POST rentals {llmType}  (đã có máy thì trả máy đó)
+      <- ip, port, chứng chỉ, khoá, khi READY
+      -> máy Vast             gửi một chương một lần, chờ, tải MP3
+      -> file-mcrs            lưu MP3
+      -> callback             {fileId} về novel-translate-service
+      hàng trống -> tool-mcrs  DELETE rental (huỷ máy)
 ```
 
-**Đảm bảo có máy** (chỉ xét máy gắn nhãn `novel-tts`):
-1. Đang chạy và worker trả lời: dùng.
-2. Đang dừng: bật. Kẹt `SCHEDULING` quá thời hạn hoặc bật lỗi: huỷ máy đó, thuê máy khác.
-3. Không có: tìm máy đã xác minh, rẻ nhất trong giá trần và thuộc loại GPU cho phép, rồi thuê.
+## 5. Từng service
 
-Huỷ máy `novel-tts` không mất gì cần giữ vì worker không lưu dữ liệu.
+### 5.1 tool-mcrs
 
-## 6. Từng phần
+**Cấu hình máy** (mới, có màn hình thêm/sửa/xoá), mỗi `llmType` một bản:
+`llmType` (duy nhất), tên, image Docker, script cài đặt chạy khi máy khởi động, biến môi trường không bí mật,
+dung lượng đĩa, danh sách GPU cho phép, giá trần mỗi giờ, cổng dịch vụ, hạn cài đặt (mặc định 15 phút),
+thời gian rảnh trước khi huỷ (2 phút), thời gian sống tối đa (4 giờ), danh sách giọng, số việc tối đa, bật/tắt.
 
-### dev-tool-web (màn hình dịch)
-Nút "Chuyển audio" khi chương đã có bản dịch. Trạng thái: đang chờ, đang khởi động máy, đang đọc, xong, lỗi
-(kèm lý do, bấm lại được). Xong thì có trình phát. Bản dịch đổi sau đó thì gắn nhãn "audio cũ".
+**API nội bộ** (role `TOOL_SERVICE`):
+- `GET /v1/internal/tts-profiles`: `llmType`, tên, giọng.
+- `POST /v1/internal/rentals {llmType}`: trả lượt thuê đang sống nếu có, không thì thuê mới.
+- `GET /v1/internal/rentals/{id}`: `RENTING | INSTALLING | READY | FAILED | RELEASED`; khi `READY` kèm ip, cổng,
+  chứng chỉ, khoá API của lượt thuê.
+- `DELETE /v1/internal/rentals/{id}`: huỷ máy. Gọi lại nhiều lần vẫn an toàn.
 
-### novel-translate-service
-- Lấy bản dịch theo đúng quy tắc đăng truyện hiện có: bản đã duyệt, rồi bản qua QA, rồi bản mới nhất.
-- Lưu cho mỗi chương: trạng thái, `fileId`, bản dịch đã dùng (`jobId`), lỗi, thời điểm.
-- Một chương chỉ có một việc audio đang chạy. Việc quá hạn mà không có callback thì đánh dấu lỗi.
+**Thuê:** ghi bản ghi trước, rồi tìm offer đã xác minh, rẻ nhất trong giá trần và đúng loại GPU, thuê với nhãn
+`tm-<rentalId>`; offer bị người khác lấy thì thử offer kế (tối đa 3).
+Mỗi lượt thuê sinh khoá API và chứng chỉ TLS tự ký riêng, đưa vào máy bằng biến môi trường; sdk ghim đúng
+chứng chỉ đó. Khoá và private key lưu mã hoá.
 
-### ai-agent-sdk-service (module mới `audio`)
-- API nội bộ (role `AI_SDK_SERVICE`): tạo việc, xem trạng thái, huỷ; xong thì callback.
-- Việc lưu trong MongoDB, chạy lần lượt từng việc; pod khởi động lại thì chạy tiếp.
-- Toàn bộ lời gọi Vast nằm trong một integration. Cấu hình: giá trần mỗi giờ, loại GPU, image worker.
+**Kiểm mỗi phút** (chỉ máy có nhãn `tm-`; khoá trong Mongo để chỉ một pod chạy):
 
-### TTS worker (image chạy trên máy Vast)
-HTTP server: nhận văn bản, tự chia đoạn theo giới hạn của model, trả một file MP3.
-Kênh sdk ↔ worker phải mã hoá và xác thực, vì đi qua internet công cộng.
+| Tình huống | Làm |
+|---|---|
+| Đang cài, chưa quá hạn cài | Để yên; worker trả lời thì chuyển `READY` |
+| Quá hạn cài mà chưa trả lời | Huỷ, `FAILED` |
+| Worker báo không có việc quá thời gian rảnh | Huỷ |
+| Đã `READY` nhưng 3 lần liền không trả lời | Huỷ |
+| Sống quá thời gian tối đa | Huỷ |
+| Máy nhãn `tm-` không có bản ghi | Huỷ |
 
-### tool-mcrs
-- Danh sách mọi máy đang thuê: GPU, giá mỗi giờ, trạng thái, nhãn.
-- **Tắt** (dừng, còn phí ổ đĩa) và **Huỷ** (hết phí, có bước xác nhận).
-- Xem: `TOOL_VIEWER`, `TOOL_ADMIN`. Tắt và huỷ: `TOOL_ADMIN`, có audit log.
+Lệnh huỷ lỗi thì phút sau làm lại, và báo qua thông báo của `tool-mcrs`.
 
-### Bí mật
-`VAST_AI_API_KEY` thêm vào secret của `ai-agent-sdk-service` và `tool-mcrs`. Nên tạo key giới hạn quyền
-(tìm máy, xem và điều khiển instance) thay vì key toàn quyền.
+Màn hình "Máy thuê" hiện thêm `llmType`, trạng thái lượt thuê, lý do bị huỷ.
 
-## 7. Đề xuất của người viết, cần người duyệt xem lại
+### 5.2 ai-agent-sdk-service (module mới `audio`, không LLM)
+- `POST /v1/internal/audio/jobs {llmType, items:[{text,voice}], callbackUrl, ref}`, xem, huỷ. Role `AI_SDK_SERVICE`.
+- Việc lưu Mongo; mỗi `llmType` chạy lần lượt; pod khởi động lại thì chạy tiếp.
+- Một chương gửi máy một lần: `n` là số đoạn của chương.
+- Máy hỏng giữa chừng: thuê lại một lần cho chương đó. Thuê lỗi: đánh lỗi các việc đang chờ của `llmType` đó.
+- Hàng trống thì huỷ máy. Gọi `tool-mcrs` bằng service account.
 
-1. Audio lưu ở `file-mcrs`. Hiện nó chỉ lưu lên **Pinata (IPFS công khai)**: ai có link đều tải được, và
-   khó thu hồi hẳn.
-2. Chưa có máy thì tự thuê trong giá trần.
-3. Có cả nút Huỷ, không chỉ Tắt.
-4. Chuyển khi đang có bản dịch, không bắt buộc đã duyệt.
-5. Model thử đầu tiên là VieNeu-TTS v3 (bản mở); chốt sau khi nghe thử.
+### 5.3 Worker trên máy (`tools/tts-worker`)
+- `POST /v1/jobs {items:[{text,voice}]}`, `GET /v1/jobs/{id}`, `GET /v1/jobs/{id}/audio`: một MP3 cho cả lô.
+- `GET /v1/status`: đang đọc hay không, số việc chờ, lúc hoạt động cuối.
+- Nhận chứng chỉ và khoá từ biến môi trường.
+- Cài bằng script: tải mã từ repo này (public) ở một commit cố định rồi chạy `start.sh`. Không cần registry.
 
-## 8. Để người làm quyết
+### 5.4 novel-translate-service
+- Lấy bản dịch theo quy tắc đăng truyện: đã duyệt, rồi qua QA, rồi mới nhất.
+- Cài đặt audio mỗi truyện: `llmType`, kiểu giọng, giọng kể, giọng thoại, giọng từng nhân vật
+  (nhân vật lấy từ bảng thuật ngữ loại `person`).
+- Dựng `items`: kiểu một giọng giữ nguyên đoạn. Hai kiểu kia tách đoạn tại dấu ngoặc kép.
+- Kiểu theo nhân vật: thêm một loại việc trong hàng đợi AI hiện có, hỏi LLM mỗi câu thoại do ai nói; lưu theo
+  bản dịch để không hỏi lại. Không xác định được thì dùng giọng thoại.
+- Lưu mỗi chương: trạng thái, `fileId`, bản dịch đã dùng, lỗi. Bản dịch đổi thì gắn "audio cũ".
+- Một chương chỉ một việc đang chạy; quá hạn không có callback thì đánh lỗi.
 
-- Kiểm tra trước khi code: quyền và giới hạn dung lượng upload của `file-mcrs`; giấy phép đúng checkpoint.
-- Cách mã hoá kênh tới worker, thời hạn chờ, chất lượng MP3, tên biến cấu hình, chỗ để mã nguồn worker.
+### 5.5 dev-tool-web
+- `tool-mcrs`: trang "Cấu hình máy"; bổ sung cột ở trang "Máy thuê".
+- Dịch truyện: cài đặt giọng theo truyện; chọn nhiều chương và "Chuyển audio"; trạng thái; trình phát.
 
-## 9. Kiểm thử
+### 5.6 Cấu hình hệ thống
+- Keycloak: service account của sdk được role `TOOL_SERVICE`; của translate được `TOOL_SERVICE`.
+- sdk thêm địa chỉ `tool-mcrs`, `file-mcrs`; `VAST_AI_API_KEY` chỉ nằm ở secret `tool-mcrs`.
 
-Test cho từng service theo chuẩn, Vast và worker được giả lập trong test. Nghiệm thu thật: chuyển một
-chương khi chưa có máy, một chương khi máy đang dừng, rồi tắt và huỷ từ `tool-mcrs`.
+## 6. Người viết tự quyết, cần bạn xem
 
-## 10. Thứ tự
+1. `llmType` là mã của một cấu hình máy, ví dụ `vieneu-v3`.
+2. Một lần gửi là cả chương, không cắt nhỏ hơn.
+3. Audio lưu ở `file-mcrs`, hiện đẩy lên **Pinata (IPFS công khai)**: ai có link đều tải được, khó thu hồi.
+4. Cho chuyển cả bản dịch chưa duyệt.
 
-1. Thử giọng: thuê một máy, đọc một chương bằng model ứng viên, người duyệt nghe và chọn.
-2. `tool-mcrs` xem, tắt, huỷ máy.
-3. Module audio trong sdk và TTS worker.
-4. Nút và trạng thái ở màn hình dịch.
+## 7. Thứ tự
 
-Việc **chuyển `file-mcrs` sang Node.js** là một design riêng. Nó giữ nguyên API nên design này không đổi
-theo; nên làm xong trước bước 3.
+1. Worker nhận `items`, `status`; thử trên máy phát triển.
+2. `tool-mcrs`: cấu hình máy, thuê/huỷ, kiểm mỗi phút. Thử thật với một máy rẻ (hỏi trước khi thuê).
+3. sdk module `audio`.
+4. translate-service và web, kiểu một giọng và kể/thoại.
+5. Kiểu theo nhân vật.
+
+## 8. Kiểm thử
+
+Test theo chuẩn từng service; Vast, máy và file-mcrs được giả lập. Đồng hồ giả cho các luật huỷ máy.
+Nghiệm thu thật: chuyển 2 chương khi chưa có máy, xong thì máy bị huỷ; tắt sdk giữa chừng thì
+`tool-mcrs` vẫn huỷ máy.
+
+## 9. Cần kiểm trước khi code
+
+Cách Vast trả ip và cổng đã ánh xạ; script cài chạy đúng trên image đã chọn; tốc độ VieNeu trên GPU;
+giới hạn upload của `file-mcrs`.
