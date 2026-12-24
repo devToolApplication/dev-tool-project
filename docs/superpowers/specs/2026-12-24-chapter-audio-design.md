@@ -1,6 +1,6 @@
 # Chuyển chương đã dịch thành audio trên máy GPU thuê: Design
 
-Trạng thái: **chờ duyệt** (bản viết lại, thay bản trước cùng ngày)
+Trạng thái: **đã duyệt** (thêm nút huỷ theo yêu cầu khi duyệt)
 
 ## 1. Mục đích
 
@@ -140,10 +140,12 @@ từ request. Gọi `tool-mcrs`, `file-mcrs`, translate bằng service account.
   cho service account của sdk (tên role chốt theo chuẩn phân quyền khi lập kế hoạch).
 - Bản dịch được lấy **tại lúc đọc**, nên chương sửa trong lúc chờ sẽ đọc bản mới.
 - Nhận callback theo chương; quá 24 giờ không có thì đánh lỗi.
+- **Huỷ:** người dùng huỷ được chương còn đang chờ (kể cả đang gán giọng). translate gọi sdk huỷ bản ghi `WAITING`;
+  chương đang đọc thì không huỷ được và báo lại. File audio cũ (nếu có) giữ nguyên.
 
 ### 5.5 dev-tool-web
 - `tool-mcrs`: trang "Cấu hình máy"; bổ sung cột ở trang "Máy thuê".
-- Dịch truyện: cài đặt giọng theo truyện; chọn nhiều chương và "Chuyển audio"; trạng thái; trình phát.
+- Dịch truyện: cài đặt giọng theo truyện; chọn nhiều chương và "Chuyển audio" hoặc "Huỷ audio"; trạng thái; trình phát.
 
 ### 5.6 job-service (chỉ cấu hình, không sửa code)
 - Thêm `ai-agent-sdk-service` vào danh mục service đích.

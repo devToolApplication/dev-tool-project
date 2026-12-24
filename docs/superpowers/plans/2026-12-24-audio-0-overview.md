@@ -44,6 +44,7 @@
 - `POST /v1/internal/audio/contents {chapters:[{novelId, chapterId}]}` (≤ 50) →
   `[{novelId, chapterId, translationJobId|null, items:[{text, voice}], error: null|"NOT_TRANSLATED"}]`
 - `POST /v1/internal/audio/callback {recordId, novelId, chapterId, status:"DONE"|"FAILED", fileId?, translationJobId?, error?}`
+- Web (không phải nội bộ): `POST /v1/novels/:id/audio/cancel {chapterIds}` → `{cancelled, running}`
 
 ## Review Focus
 1. Hai lời gọi thuê cùng `llmType` cùng lúc → chỉ một máy (unique index ở tool-mcrs).

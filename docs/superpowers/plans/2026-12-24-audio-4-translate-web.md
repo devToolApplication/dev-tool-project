@@ -20,9 +20,13 @@ Thoại là phần trong `“…”` hoặc `"…"`; ngoặc không đóng → c
 ### A2: Cài đặt, bản ghi audio, API cho web
 **Files:** `infrastructure/{audioSettingsRepository,chapterAudioRepository,httpAudioQueue,httpTtsProfiles}.ts`,
 `application/audioService.ts`, `api/audioRoutes.ts`, `app.ts`, `common/security/permissions.ts`, `.env.example`, `cicd/k8s/config.env` (`TOOL_MCRS_BASE_URL`)
-- `ChapterAudio = { novelId, chapterId, status:'CASTING'|'QUEUED'|'DONE'|'FAILED', recordId, fileId|null, translationJobId|null, error|null, updatedAt }`.
+- `ChapterAudio = { novelId, chapterId, status:'CASTING'|'QUEUED'|'DONE'|'FAILED'|'CANCELLED', recordId, fileId|null, translationJobId|null, error|null, updatedAt }`.
 - `GET /v1/tts-profiles`, `GET|PUT /v1/novels/:id/audio-settings`, `POST /v1/novels/:id/audio {chapterIds}` (≤ 200, `EXECUTE`),
   `GET /v1/novels/:id/audio` → thêm `stale` khi `translationJobId` khác bản dịch đang chọn (`findForChapter` với bản đã duyệt).
+- `POST /v1/novels/:id/audio/cancel {chapterIds}` (≤ 200, `EXECUTE`) → `{cancelled: string[], running: string[]}`:
+  `QUEUED` thì gọi sdk `records/{recordId}/cancel` (sdk trả 409 → vào `running`), `CASTING` thì huỷ tại chỗ; trạng thái khác bỏ qua.
+  Giữ `fileId` cũ. Kết quả casting hoặc callback đến sau khi huỷ bị bỏ.
+- [ ] Test đỏ: chờ → `CANCELLED`; đang đọc → `running`, giữ `QUEUED`; huỷ lúc `CASTING` thì casting xong không tạo bản ghi; 401/403/2xx.
 - Chưa có cài đặt → 409; chương chưa dịch bị bỏ và báo trong kết quả; chương đang `QUEUED` không gửi lại.
 - [ ] Test đỏ (queue giả) + 401/403/2xx. → xanh → commit.
 
@@ -46,7 +50,7 @@ pages/tts-profiles/*, components/tts-profile/*}`, routes `/tool-mcrs/tts-profile
 ### B2: Audio ở màn hình dịch
 **Files:** `features/novel-translate/{api/audio-api.service.ts, models/audio.{dto,model,mapper}.ts, stores/audio.store.ts,
 components/audio-settings-tab/*}`, `pages/novel-detail/*`, `shared/ui/audio-player/*` (mới, có spec + story), i18n
-- Tab cài giọng; nút "Chuyển audio" trên `nt-selection-bar`; cột trạng thái; nhãn "audio cũ".
+- Tab cài giọng; nút "Chuyển audio" và "Huỷ audio" (có xác nhận; báo số chương đang đọc nên không huỷ được) trên `nt-selection-bar`; cột trạng thái; nhãn "audio cũ".
 - Nghe: tải blob từ file-mcrs `/v1/download/:fileId` bằng HttpClient rồi tạo object URL (cần đăng nhập, role `FILE_VIEWER`); revoke khi đóng.
 - Làm mới trạng thái mỗi 30 s khi còn chương đang chờ.
 - [ ] Spec đỏ → xanh, e2e → commit, push.

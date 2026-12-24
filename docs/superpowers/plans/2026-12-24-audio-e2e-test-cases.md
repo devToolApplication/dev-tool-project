@@ -94,6 +94,7 @@ Cấu hình máy `vieneu-v3` và `vieneu-v3-b`, `batchSize = 8`.
 
 ## Điểm thiết kế còn hở, lộ ra khi viết test
 
-1. **Không có nút huỷ trên web.** sdk có API huỷ bản ghi chờ, nhưng translate và web không gọi.
+1. **Nút huỷ trên web:** đã chốt thêm. Test: huỷ chương đang chờ → `CANCELLED`, không thuê máy cho nó, audio cũ vẫn nghe được;
+   huỷ chương đang đọc → báo không huỷ được, chương vẫn xong; huỷ lúc đang gán giọng → không tạo bản ghi ở sdk.
 2. **Mẻ quá dài:** quá 4 giờ máy bị huỷ, sdk chỉ thuê lại một lần trong một lượt quét.
 3. **Bấm nhầm số lượng lớn:** chưa có ước tính thời gian hay tiền trước khi chuyển.
