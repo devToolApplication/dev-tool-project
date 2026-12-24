@@ -15,7 +15,7 @@ splitSpeech(text): { text: string; speech: boolean }[]
 buildItems(title, segments, settings, casting?: {segmentId; index; speakerId|null}[]): { text: string; voice: string }[]
 ```
 Thoại là phần trong `“…”` hoặc `"…"`; ngoặc không đóng → coi là lời kể. Tiêu đề đọc bằng giọng kể. Phần chỉ có dấu câu bị bỏ.
-- [ ] Test đỏ: `Hắn nói: “Đi thôi.” Rồi đi.` → kể/thoại/kể; ngoặc hở; SINGLE giữ nguyên đoạn; CHARACTER không có casting → giọng thoại. → xanh → commit.
+- [x] Test đỏ: `Hắn nói: “Đi thôi.” Rồi đi.` → kể/thoại/kể; ngoặc hở; SINGLE giữ nguyên đoạn; CHARACTER không có casting → giọng thoại. → xanh → commit.
 
 ### A2: Cài đặt, bản ghi audio, API cho web
 **Files:** `infrastructure/{audioSettingsRepository,chapterAudioRepository,httpAudioQueue,httpTtsProfiles}.ts`,
@@ -26,16 +26,18 @@ Thoại là phần trong `“…”` hoặc `"…"`; ngoặc không đóng → c
 - `POST /v1/novels/:id/audio/cancel {chapterIds}` (≤ 200, `EXECUTE`) → `{cancelled: string[], running: string[]}`:
   `QUEUED` thì gọi sdk `records/{recordId}/cancel` (sdk trả 409 → vào `running`), `CASTING` thì huỷ tại chỗ; trạng thái khác bỏ qua.
   Giữ `fileId` cũ. Kết quả casting hoặc callback đến sau khi huỷ bị bỏ.
-- [ ] Test đỏ: chờ → `CANCELLED`; đang đọc → `running`, giữ `QUEUED`; huỷ lúc `CASTING` thì casting xong không tạo bản ghi; 401/403/2xx.
+- [x] Test đỏ: chờ → `CANCELLED`; đang đọc → `running`, giữ `QUEUED`; huỷ lúc `CASTING` thì casting xong không tạo bản ghi; 401/403/2xx.
 - Chưa có cài đặt → 409; chương chưa dịch bị bỏ và báo trong kết quả; chương đang `QUEUED` không gửi lại.
-- [ ] Test đỏ (queue giả) + 401/403/2xx. → xanh → commit.
+- [x] Test đỏ (queue giả) + 401/403/2xx. → xanh → commit.
 
 ### A3: API nội bộ cho sdk
 **Files:** `api/audioInternalRoutes.ts`, `application/audioService.ts`, `main.ts`
 - Role `NOVEL_TRANSLATE_SERVICE` → quyền `NOVEL_TRANSLATE_AUDIO_SOURCE` (chỉ quyền này).
 - `contents` (≤ 50): bản dịch đọc tại lúc gọi; `callback`: chỉ nhận khi `recordId` khớp, gọi lại là vô hại.
 - `QUEUED` quá 24 giờ → `FAILED` (trong vòng reconciler 60 s sẵn có).
-- [ ] Test đỏ: chương xoá → `NOT_TRANSLATED`, chương khác vẫn trả; callback lạ bị bỏ; 401/403/2xx. → xanh → commit, push.
+- [x] Test đỏ: chương xoá → `NOT_TRANSLATED`, chương khác vẫn trả; callback lạ bị bỏ; 401/403/2xx. → xanh → commit, push.
+
+Làm khác plan ở phần A (2026-12-24): chỉ đọc tiêu đề đã dịch (tiêu đề gốc là tiếng Trung); trạng thái `CASTING` và test huỷ lúc casting chuyển sang phần C.
 
 ## B. dev-tool-web
 **Chạy:** `npm run test && npm run lint && npm run typecheck && npm run build`, e2e 375px và 1440px. Đọc UI/UX Pro Max và Taste Skill trước.
