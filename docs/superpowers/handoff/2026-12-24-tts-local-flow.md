@@ -4,8 +4,7 @@
 "chạy full service trên máy này test thử 1 luồng dịch + convert" — chạy ổn trên máy này rồi mới đẩy lên máy thuê.
 
 ## Đã có
-- `tools/tts-worker` (nhánh `claude/peaceful-noether-b7rct4`): 14 unit test qua. **Chưa chạy trọn vẹn với VieNeu**:
-  lần thử bị hết giờ chờ vì máy đang tranh CPU. Cần chạy `start.sh`, gửi một job ngắn, tải MP3.
+- `tools/tts-worker` (nhánh `claude/peaceful-noether-b7rct4`): 14 unit test qua, đã chạy thật với VieNeu qua HTTPS trên localhost.
 - VieNeu 3.9.1 chạy CPU được (4 giây audio ≈ 2,6 giây trên 4 nhân, lúc máy rảnh). Giọng đã dùng: Quỳnh Anh.
 - Environment `dev-tool-web` đã có `NINE_ROUTER_API_KEY`, `NINE_ROUTER_DOMAIN` (chỉ phiên mở sau mới thấy). Không in giá trị.
 - MongoDB trong cụm: pod `db/mongodb-0`, database `novel_translate` (`chapters`, `translations`, `chapterApprovals`).
