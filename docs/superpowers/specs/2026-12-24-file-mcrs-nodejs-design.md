@@ -85,3 +85,8 @@ Thư viện multipart, tên biến cấu hình, mã lỗi, cách chia file code.
 
 `cicd/k8s/.env.example` đặt `/v1/public/**` là công khai, gồm cả đường upload. Kiểm tra bản đang chạy;
 nếu đúng vậy thì chặn đường `/v1/public/files/upload`.
+
+## Bổ sung khi triển khai
+
+Theo yêu cầu, phần nhận multipart nằm trong core lib (`withMultipart`, `core-web` 1.4.0). Upload ghi qua file tạm theo
+stream và đẩy lên Pinata theo stream; 5 file 50 MB đồng thời dùng đỉnh khoảng 107 MB RAM.

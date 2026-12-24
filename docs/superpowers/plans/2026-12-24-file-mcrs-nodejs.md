@@ -35,6 +35,13 @@
 4. Tua audio (`Range: bytes=…`): trả 206 đúng đoạn (Task 7).
 5. Sửa kho mà không gửi lại mật khẩu/client secret: giá trị cũ còn nguyên (Task 4).
 
+## Thay đổi khi triển khai
+
+- Core lib thêm `withMultipart` (`core-web`, bản 1.4.0); Task 6 dùng nó thay vì tự viết `readMultipartUpload`, và
+  `file-mcrs` phụ thuộc core 1.4.0.
+- Task 5 đẩy file lên Pinata bằng `node:http` thay vì `fetch` + `openAsBlob` (đo được 5 file 50 MB: 356 MB so với
+  107 MB RAM).
+
 ## Cấu trúc
 
 ```
