@@ -47,7 +47,7 @@ Làm khác plan ở phần A (2026-12-24): chỉ đọc tiêu đề đã dịch 
 pages/tts-profiles/*, components/tts-profile/*}`, routes `/tool-mcrs/tts-profiles`, nav, i18n vi/en, `pages/machines/*`
 - Ghi cần `TOOL_MACHINE_WRITE`. Bảng `app-table`, form trong `app-drawer`, xoá có xác nhận.
 - Cột "Máy thuê": `llmType`, trạng thái, lý do — cần tool-mcrs thêm `GET /v1/admin/rentals` (không khoá); thêm cùng task, test 401/403/2xx.
-- [ ] Spec đỏ → xanh, story, e2e → commit.
+- [x] Spec đỏ → xanh, story, e2e → commit.
 
 ### B2: Audio ở màn hình dịch
 **Files:** `features/novel-translate/{api/audio-api.service.ts, models/audio.{dto,model,mapper}.ts, stores/audio.store.ts,
@@ -55,7 +55,16 @@ components/audio-settings-tab/*}`, `pages/novel-detail/*`, `shared/ui/audio-play
 - Tab cài giọng; nút "Chuyển audio" và "Huỷ audio" (có xác nhận; báo số chương đang đọc nên không huỷ được) trên `nt-selection-bar`; cột trạng thái; nhãn "audio cũ".
 - Nghe: tải blob từ file-mcrs `/v1/download/:fileId` bằng HttpClient rồi tạo object URL (cần đăng nhập, role `FILE_VIEWER`); revoke khi đóng.
 - Làm mới trạng thái mỗi 30 s khi còn chương đang chờ.
-- [ ] Spec đỏ → xanh, e2e → commit, push.
+- [x] Spec đỏ → xanh, e2e → commit, push.
+
+**Đã làm khác plan ở B (2026-12-24):**
+- `GET /v1/admin/rentals` đã có sẵn ở tool-mcrs từ phần 2, không phải thêm.
+- Không tạo mapper cho cấu hình máy và audio: JSON của BE dùng nguyên được (rule FE 5.2).
+- Màn cấu hình máy không có story riêng (dùng `app-list-page` đã có story); `app-audio-player` có story.
+- `app-audio-player` đặt ở `shared/ui/patterns/`; repo không có thư mục `audio-player` sẵn.
+- Sửa lỗi ở `app-input-multi` dùng chung: giá trị nạp qua `formControlName` không hiện.
+- Tab giọng đọc mới có hai kiểu (một giọng, giọng dẫn và thoại); kiểu theo nhân vật thêm ở phần C.
+- e2e chạy bằng Chromium cài sẵn, API giả; chưa chạy WebKit và chưa chạy với Keycloak thật.
 
 ## C. Giọng theo nhân vật (làm sau cùng)
 ### C1: Việc `VOICE_CAST` trong hàng đợi AI của translate
