@@ -18,11 +18,11 @@ Người đọc mở trang và chuyển chương gần như tức thì, và vẫ
 
 ## Phạm vi
 
-**Làm:** sửa kết nối Mongo, bật nén, đặt web và Redis cạnh reader, cache Redis cho API đọc, tải trước trang khi người đọc sắp mở.
+**Làm:** sửa kết nối Mongo, bật nén, đặt web và Redis cạnh reader, cache Redis cho API đọc.
 
-**Không làm:** CDN; cache HTML trong Redis; cắt một chương thành nhiều đoạn; thư viện `core-redis`; sửa việc tra DNS trong cụm chậm (đo được 0,2–2,7 s, làm việc riêng).
+**Không làm:** thay đổi tải trước ở giao diện (người dùng đã bỏ phương án A); CDN; cache HTML trong Redis; cắt một chương thành nhiều đoạn; thư viện `core-redis`; sửa việc tra DNS trong cụm chậm (đo được 0,2–2,7 s, làm việc riêng).
 
-**Không được để xảy ra:** Redis hỏng làm người đọc thấy lỗi; truyện đã gỡ vẫn đọc được lâu; việc tải ngầm làm khựng giao diện.
+**Không được để xảy ra:** Redis hỏng làm người đọc thấy lỗi; truyện đã gỡ vẫn đọc được lâu.
 
 ## Phương án đã chọn
 
@@ -32,22 +32,9 @@ Người đọc mở trang và chuyển chương gần như tức thì, và vẫ
 - C: cache cả trang HTML ở web. Chỉ nhanh lần mở đầu.
 - Cache trong bộ nhớ reader thay cho Redis: người dùng chọn Redis và dời cạnh reader.
 
-**Tải trước giao diện**
-- **A (chọn):** tải trước theo ý định của người đọc.
-- B: để service worker trả bản cũ rồi cập nhật. Lần đầu vẫn chờ.
-- C: chỉ tải trước mã trang. Vẫn chờ dữ liệu.
+**Giao diện:** giữ nguyên, không thêm tải trước theo link.
 
-**Tải trước khi đang đọc chương:** người dùng quyết giữ như hiện tại (tải ngay khi chương hiện ra, lưu 3 chương kế).
-
-## Bước 1: việc nhỏ, hiệu quả lớn
-
-1. Thêm `directConnection=true` vào `MONGODB_URI` của `mongodb-secret` trong namespace `dev-tool-application`, rồi khởi động lại các service dùng nó. Secret dùng chung, nên phải liệt kê service bị ảnh hưởng và xin duyệt trước khi đổi.
-2. Bật gzip ở ingress-nginx (cấu hình chung trong `server-install`), áp cho cả web và API.
-3. Thêm `nodeSelector: be-service: "true"` cho `novel-convert-web`.
-
-Đo lại sau bước này.
-
-## Bước 2: cache Redis
+## Làm trước: cache Redis
 
 **Hạ tầng**
 - Chart Redis đổi `nodeSelector` sang `be-service: "true"`; đặt `maxmemory 128mb`, `maxmemory-policy allkeys-lru`; đổi mật khẩu (mật khẩu cũ đã bị commit), không commit mật khẩu mới.
@@ -62,24 +49,21 @@ Người đọc mở trang và chuyển chương gần như tức thì, và vẫ
 - Redis quá 50 ms hoặc lỗi thì đọc Mongo, ghi log cảnh báo có giãn cách. Không đưa Redis vào readiness. Không khai `REDIS_URL` thì tắt cache.
 - Nếu tăng phiên bản thất bại lúc gỡ truyện, bản cũ còn sống tối đa bằng TTL (10 phút).
 
-## Bước 3: tải trước giao diện
+## Làm sau (chưa lên plan): việc nhỏ, hiệu quả lớn
 
-- Giữ nguyên tải trước chương kế và lưu 3 chương khi đang đọc.
-- Rê chuột, chạm hoặc focus vào link truyện/chương: tải ngầm mã trang và dữ liệu.
-- Link chỉ hiện trên màn hình: tải mã trang, chưa tải dữ liệu.
-- Dữ liệu truyện, mục lục, danh sách đã xem: hiện ngay bản đang có rồi cập nhật ngầm; giữ tối đa 5 phút trong bộ nhớ.
-- Tải ngầm chạy lúc trình duyệt rảnh, tối đa 2 yêu cầu cùng lúc; lỗi thì im lặng.
-- Bật tiết kiệm dữ liệu hoặc mạng 2G: không tải trước theo link.
+1. Thêm `directConnection=true` vào `MONGODB_URI` của `mongodb-secret` trong namespace `dev-tool-application`, rồi khởi động lại các service dùng nó. Secret dùng chung, nên phải liệt kê service bị ảnh hưởng và xin duyệt trước khi đổi.
+2. Bật gzip ở ingress-nginx (cấu hình chung trong `server-install`), áp cho cả web và API.
+3. Thêm `nodeSelector: be-service: "true"` cho `novel-convert-web`.
+
+Mục 1 quyết định tốc độ của mọi lượt trượt cache.
 
 ## Tiêu chí đạt
 
-- Thời gian server đọc một chương (p50) dưới 50 ms.
-- File JS/CSS/JSON lớn được gửi ở dạng nén.
+- Lượt trúng cache trả lời ở server dưới 20 ms (p50).
 - Tắt Redis, web và API vẫn đọc được.
 - Gỡ truyện: không còn đọc được ngay (Redis bình thường).
-- Link đã rê/chạm vào: bấm là có nội dung, không hiện trạng thái chờ.
 
 ## Kiểm thử
 
 - Reader: unit test cho khóa, TTL, đường dẫn được cache; integration test cho trúng/trượt, tăng phiên bản khi đăng/gỡ, Redis lỗi.
-- Web: unit test cho chiến lược tải trước và bộ nhớ tạm; đo lại các số ở bảng hiện trạng trên bản chạy thật.
+- Đo lại thời gian trả lời trên bản chạy thật.
