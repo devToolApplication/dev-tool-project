@@ -1,6 +1,7 @@
 """HTTP API đọc văn bản tiếng Việt thành MP3. Chạy trên máy GPU/CPU thuê, gọi qua IP công khai."""
 
 import os
+import re
 import secrets
 import subprocess
 import tempfile
@@ -20,6 +21,9 @@ from pydantic import BaseModel
 MIN_KEY_LENGTH = 24
 PARAGRAPH_PAUSE_SECONDS = 0.45
 KEEP_FINISHED = 20
+MAX_CONTENTS = 50
+CONTENT_ID = re.compile(r"[A-Za-z0-9._-]{1,128}")
+GPU_CHUNK = 64
 
 
 class Engine(Protocol):
@@ -27,30 +31,59 @@ class Engine(Protocol):
 
     def voices(self) -> list[str]: ...
 
-    def synthesize(self, text: str, voice: Optional[str]) -> np.ndarray: ...
+    def synthesize_batch(self, texts: list[str], voice: Optional[str]) -> list[np.ndarray]: ...
+
+
+class Item(BaseModel):
+    text: str
+    voice: Optional[str] = None
+
+
+class ContentRequest(BaseModel):
+    id: str
+    items: list[Item]
+
+
+class JobRequest(BaseModel):
+    contents: list[ContentRequest]
 
 
 @dataclass
-class Job:
+class Content:
     id: str
-    total: int
+    items: list[tuple[str, Optional[str]]]
     status: str = "queued"
     done: int = 0
     error: Optional[str] = None
     audio: Optional[Path] = None
 
     def view(self) -> dict:
-        return {"id": self.id, "status": self.status, "done": self.done, "total": self.total, "error": self.error}
+        return {"id": self.id, "status": self.status, "done": self.done, "total": len(self.items), "error": self.error}
+
+    def fail(self) -> None:
+        self.status, self.error = "failed", "Synthesis failed"
 
 
-class JobRequest(BaseModel):
-    text: str
-    voice: Optional[str] = None
+@dataclass
+class Job:
+    id: str
+    contents: list[Content]
+    status: str = "queued"
+
+    def view(self) -> dict:
+        return {"id": self.id, "status": self.status, "contents": [content.view() for content in self.contents]}
 
 
-def paragraphs(text: str) -> list[str]:
-    """Mỗi dòng một đoạn; bỏ dòng chỉ có dấu câu."""
-    return [line.strip() for line in text.splitlines() if any(char.isalnum() for char in line)]
+Group = tuple[Optional[str], list[tuple[int, int, str]]]
+
+
+def group_by_voice(contents: list[Content], chunk: int = GPU_CHUNK) -> list[Group]:
+    """infer_batch chỉ nhận một giọng mỗi lần: gộp đoạn cùng giọng của mọi chương, cắt khối `chunk` đoạn."""
+    voices: dict[Optional[str], list[tuple[int, int, str]]] = {}
+    for content_index, content in enumerate(contents):
+        for item_index, (text, voice) in enumerate(content.items):
+            voices.setdefault(voice, []).append((content_index, item_index, text))
+    return [(voice, rows[at : at + chunk]) for voice, rows in voices.items() for at in range(0, len(rows), chunk)]
 
 
 class Jobs:
@@ -63,14 +96,14 @@ class Jobs:
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.folder = Path(tempfile.mkdtemp(prefix="tts-"))
 
-    def submit(self, lines: list[str], voice: Optional[str]) -> Job:
+    def submit(self, contents: list[Content]) -> Job:
         with self.lock:
             if sum(job.status in ("queued", "running") for job in self.items.values()) >= self.max_pending:
                 raise HTTPException(429, "Queue is full")
-            job = Job(id=uuid.uuid4().hex, total=len(lines))
+            job = Job(id=uuid.uuid4().hex, contents=contents)
             self.items[job.id] = job
             self._forget_old()
-        self.pool.submit(self._run, job, lines, voice)
+        self.pool.submit(self._run, job)
         return job
 
     def get(self, job_id: str) -> Job:
@@ -82,30 +115,61 @@ class Jobs:
     def _forget_old(self) -> None:
         finished = [job for job in self.items.values() if job.status in ("done", "failed")]
         for job in finished[: max(0, len(finished) - KEEP_FINISHED)]:
-            if job.audio:
-                job.audio.unlink(missing_ok=True)
+            for content in job.contents:
+                if content.audio:
+                    content.audio.unlink(missing_ok=True)
             del self.items[job.id]
 
-    def _run(self, job: Job, lines: list[str], voice: Optional[str]) -> None:
+    def _run(self, job: Job) -> None:
         job.status = "running"
+        for content in job.contents:
+            content.status = "running"
+        for voice, rows in group_by_voice(job.contents):
+            self._read(job, voice, [row for row in rows if job.contents[row[0]].status == "running"])
+        job.status = "done" if any(content.status == "done" for content in job.contents) else "failed"
+
+    def _part(self, job: Job, content_index: int, item_index: int) -> Path:
+        # Đặt tên theo số thứ tự, không theo id do bên gọi gửi.
+        return self.folder / f"{job.id}-{content_index}-{item_index}.pcm"
+
+    def _read(self, job: Job, voice: Optional[str], rows: list[tuple[int, int, str]]) -> None:
+        if not rows:
+            return
+        try:
+            audios = self.engine.synthesize_batch([text for _, _, text in rows], voice)
+            for (content_index, item_index, _), audio in zip(rows, audios, strict=True):
+                pcm = (np.clip(np.asarray(audio), -1, 1) * 32767).astype("<i2").tobytes()
+                self._part(job, content_index, item_index).write_bytes(pcm)
+                job.contents[content_index].done += 1
+        except Exception as error:  # noqa: BLE001 - lỗi của model không được làm chết hàng đợi
+            print(f"job {job.id} failed: {type(error).__name__}", flush=True)
+            for content_index, _, _ in rows:
+                job.contents[content_index].fail()
+        for content_index in sorted({row[0] for row in rows}):
+            content = job.contents[content_index]
+            if content.status == "running" and content.done == len(content.items):
+                self._encode(job, content_index)
+
+    def _encode(self, job: Job, content_index: int) -> None:
+        content = job.contents[content_index]
         try:
             rate = self.engine.sample_rate
             pause = bytes(int(rate * PARAGRAPH_PAUSE_SECONDS) * 2)
-            raw = self.folder / f"{job.id}.pcm"
+            raw = self.folder / f"{job.id}-{content_index}.pcm"
             with raw.open("wb") as out:
-                for line in lines:
-                    audio = np.asarray(self.engine.synthesize(line, voice))
-                    out.write((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
+                for item_index in range(len(content.items)):
+                    part = self._part(job, content_index, item_index)
+                    out.write(part.read_bytes())
                     out.write(pause)
-                    job.done += 1
+                    part.unlink()
             mp3 = raw.with_suffix(".mp3")
             command = ["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1"]
             subprocess.run([*command, "-i", str(raw), "-b:a", "64k", str(mp3)], check=True)
             raw.unlink()
-            job.audio, job.status = mp3, "done"
-        except Exception as error:  # noqa: BLE001 - lỗi của model không được làm chết hàng đợi
-            print(f"job {job.id} failed: {type(error).__name__}", flush=True)
-            job.status, job.error = "failed", f"Synthesis failed at paragraph {min(job.done + 1, job.total)}"
+            content.audio, content.status = mp3, "done"
+        except Exception as error:  # noqa: BLE001
+            print(f"job {job.id} encode failed: {type(error).__name__}", flush=True)
+            content.fail()
 
 
 def create_app(engine: Engine, api_key: str, max_chars: int = 100_000, max_pending: int = 5) -> FastAPI:
@@ -128,27 +192,39 @@ def create_app(engine: Engine, api_key: str, max_chars: int = 100_000, max_pendi
     def voices():
         return {"voices": engine.voices()}
 
+    def to_content(request: ContentRequest) -> Content:
+        if not CONTENT_ID.fullmatch(request.id):
+            raise HTTPException(422, "Invalid content id")
+        if sum(len(item.text) for item in request.items) > max_chars:
+            raise HTTPException(422, f"Content is longer than {max_chars} characters")
+        if any(item.voice is not None and item.voice not in engine.voices() for item in request.items):
+            raise HTTPException(422, "Unknown voice")
+        # Đoạn chỉ có dấu câu làm model đọc ra tiếng lạ: bỏ.
+        items = [(item.text.strip(), item.voice) for item in request.items if any(c.isalnum() for c in item.text)]
+        if not items:
+            raise HTTPException(422, "Content is empty")
+        return Content(request.id, items)
+
     @api.post("/jobs", status_code=202)
     def create_job(request: JobRequest):
-        lines = paragraphs(request.text)
-        if not lines:
-            raise HTTPException(422, "Text is empty")
-        if len(request.text) > max_chars:
-            raise HTTPException(422, f"Text is longer than {max_chars} characters")
-        if request.voice is not None and request.voice not in engine.voices():
-            raise HTTPException(422, "Unknown voice")
-        return jobs.submit(lines, request.voice).view()
+        if not 1 <= len(request.contents) <= MAX_CONTENTS:
+            raise HTTPException(422, f"A job needs 1 to {MAX_CONTENTS} contents")
+        if len({content.id for content in request.contents}) != len(request.contents):
+            raise HTTPException(422, "Duplicate content id")
+        return jobs.submit([to_content(content) for content in request.contents]).view()
 
     @api.get("/jobs/{job_id}")
     def job_status(job_id: str):
         return jobs.get(job_id).view()
 
-    @api.get("/jobs/{job_id}/audio")
-    def job_audio(job_id: str):
-        job = jobs.get(job_id)
-        if job.status != "done":
+    @api.get("/jobs/{job_id}/contents/{content_id}/audio")
+    def content_audio(job_id: str, content_id: str):
+        content = next((c for c in jobs.get(job_id).contents if c.id == content_id), None)
+        if content is None:
+            raise HTTPException(404, "Content not found")
+        if content.status != "done":
             raise HTTPException(409, "Audio is not ready")
-        return FileResponse(job.audio, media_type="audio/mpeg", filename=f"{job_id}.mp3")
+        return FileResponse(content.audio, media_type="audio/mpeg", filename=f"{content_id}.mp3")
 
     app.include_router(api)
     return app
