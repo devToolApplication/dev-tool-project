@@ -65,6 +65,6 @@ Job:
     "path": "/v1/internal/audio/dispatch",
     "method": "POST"
   },
-  "concurrencyPolicy": "FORBID"
+  "concurrencyPolicy": "SKIP_IF_RUNNING"
 }
 ```
