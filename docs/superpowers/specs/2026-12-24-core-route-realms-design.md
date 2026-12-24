@@ -54,9 +54,27 @@ Không khai `SECURITY_REALMS` thì service chạy y như trước.
    `ROUTES` sai mẫu (cùng cú pháp `PUBLIC_ROUTES`, bắt đầu `/v1/`).
 6. `request.authContext.realm` ghi tên realm đã xác thực (`default` hoặc tên đã khai).
 
+## Cổng vào nằm trong core, sau này chuyển lên gateway
+
+Ba việc "đường này có cần token không, dùng realm nào, token đúng không" nằm trong **một khối riêng**, là package mới
+`core-gateway`:
+
+- Vào: phương thức, đường dẫn, header `Authorization`, cấu hình ở trên. Ra: danh tính (`authContext`, có `realm`) hoặc 401.
+- Không phụ thuộc `core-starter` hay code của service; `core-starter` chỉ gắn nó vào trước router.
+- Service chỉ đọc `request.authContext`, không biết ai đã kiểm token.
+
+Khi có gateway thật:
+
+1. Chép bảng đường dẫn → realm sang cấu hình gateway (hoặc dựng gateway Node dùng luôn `core-gateway`).
+2. Gateway chuyển nguyên header `Authorization` xuống service. Service vẫn kiểm token như cũ, không phải sửa gì.
+
+Làm bây giờ: chỉ phần kiểm token. **Không** làm chuyển tiếp request (ingress đang làm), và không làm chế độ service tin
+header danh tính do gateway gửi: muốn bỏ kiểm token ở service thì phải chặn được mọi đường vào ngoài gateway, sẽ thiết kế
+khi có gateway.
+
 ## Thay đổi ở từng nơi
 
-- **develop-tool-nodejs-core-lib** (`core-security`, `core-starter`): cấu hình, chọn validator theo đường dẫn, test 401/200
+- **develop-tool-nodejs-core-lib** (`core-gateway` mới, `core-security`, `core-starter`): cấu hình, chọn validator theo đường dẫn, test 401/200
   cho từng cặp realm–đường dẫn, kể cả viết hoa. Bản 1.3.0.
 - **novel-reader-service**: lên core 1.3.0 (đang 1.1.0, nên nhận cả thay đổi của 1.2.0); `me/state` thành
   `PUT /v1/me/state`, bỏ phần tự kiểm token và biến `READER_ISSUER_URI`/`READER_AUDIENCE`; cập nhật `config.env`;
