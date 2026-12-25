@@ -88,7 +88,7 @@ Không được chuyển token sang `--config` vì sẽ lộ trên dòng lệnh.
 
 1. Trong `agent-home/agents/*/codex/config.toml`, thay header `Authorization = "Bearer ${X}"` bằng `bearer_token_env_var = "X"`.
 2. Giá trị không bí mật còn dùng `${VAR}` (ví dụ `url`) được truyền qua tuỳ chọn `config` của SDK.
-3. Gặp `${VAR}` ở header hay chỗ chứa bí mật khác: trả `BLOCKED_CONFIG`, không gửi chuỗi chưa bung.
+3. Gặp `${VAR}` ở header hay chỗ chứa bí mật khác: task thất bại với message bắt đầu bằng `BLOCKED_CONFIG:`, không gửi chuỗi chưa bung.
 4. `McpConfigResolver` (dùng cho preflight) đọc thêm `bearer_token_env_var`.
 
 Đã thử trên `codex-cli 0.180.0`: `bearer_token_env_var` và ghi đè `url` bằng `-c` đều được nhận (`codex mcp get`). Chưa thử kết nối thật tới MCP server.

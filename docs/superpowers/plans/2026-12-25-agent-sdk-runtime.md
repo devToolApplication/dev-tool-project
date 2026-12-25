@@ -29,7 +29,7 @@ Mọi đường dẫn dưới đây tính từ `services/ai-agent-sdk-service` (
 2. CLI không chịu thoát khi nhận SIGTERM → task vẫn kết thúc `TIMEOUT`, không giữ slot hàng đợi (Task 3).
 3. CLI thoát mã 0 mà không có event kết thúc → `FAILED`, không phải thành công rỗng (Task 3, 4).
 4. Claude báo lỗi API bằng `subtype: "success"` + `is_error: true` → `FAILED`, không có `finalText` (Task 4).
-5. Agent home tự tạo còn header `Bearer ${X}` → `BLOCKED_CONFIG`, không spawn, không gửi chuỗi chưa bung (Task 3).
+5. Agent home tự tạo còn header `Bearer ${X}` → task `FAILED` với message bắt đầu bằng `BLOCKED_CONFIG:`, không spawn, không gửi chuỗi chưa bung (Task 3).
 
 ## Sự thật đã kiểm chứng (không cần dò lại)
 
@@ -305,7 +305,7 @@ assert.deepEqual(overrides, { mcp_servers: { NovelTranslateMcp: { url: "https://
 ```
 
 - [ ] **Step 5: Chạy** `node --test --import tsx "src/integrations/codex/*.test.ts"`. Expected: FAIL, không tìm thấy module.
-- [ ] **Step 6: Cài đặt `CodexConfigOverrides.ts`.** Đọc bằng `smol-toml`; chỉ `mcp_servers.<name>.url` được bung và đưa vào overrides.
+- [ ] **Step 6: Cài đặt `CodexConfigOverrides.ts`.** Đọc bằng `smol-toml`; chỉ `mcp_servers.<name>.url` được bung và đưa vào overrides. Lỗi là `Error("BLOCKED_CONFIG: …")` chỉ nêu tên server và tên biến; `AgentExecutionResult` không có status này nên task thành `FAILED` với message đó.
 - [ ] **Step 7: Cài đặt `CodexSdkRuntime.ts`.**
   - `new Codex({ env: { ...environment, CODEX_HOME, CODEX_PROJECT_HOME, CODEX_AUTH_CREDENTIALS_STORE: "file" }, config, codexPathOverride })`.
   - `ThreadOptions`: `workingDirectory`, `skipGitRepoCheck: true`, `model`, `modelReasoningEffort` (ép kiểu chuỗi), và khi `mcpRequirements` không rỗng thì thêm `sandboxMode`, `approvalPolicy`.
