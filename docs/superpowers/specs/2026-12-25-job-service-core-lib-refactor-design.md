@@ -76,7 +76,7 @@ Token cho `SECRET_REF` loại Keycloak dùng `KeycloakTokenService` của core; 
 |---|---|
 | `develop-tool-nodejs-core-lib` | mục 6 |
 | `dev-tool-web` | `service-targets-api`, `secrets-api`: `data` không còn bọc `{serviceTarget}`/`{options}`; rà các màn dùng mã lỗi và phân trang (đã đọc được cả hai dạng) |
-| `server-install` | thêm `SECRET_ENCRYPTION_KEY` vào `job-service-secret`; gỡ secret và ingress của quant-backtest |
+| `server-install` | thêm `JOB_SECRET_ENCRYPTION_KEY` vào `job-service-secret`; cấp Jenkins quyền đọc secret này; gỡ secret và ingress của quant-backtest |
 | `dev-tool-project` | cập nhật con trỏ submodule, spec/memory liên quan |
 
 Đã tìm trong `trade-bot-mcrs`, `ai-agent-mcrs`, `tool-mcrs`, `novel-translate-service`, `mcp-platform`: không thấy chỗ nào gọi API job-service. Các job trong DB gọi sang service khác không đổi hợp đồng.

@@ -25,6 +25,9 @@
 - Giới hạn rule: file ≤ 400 dòng, function ≤ 40, ≤ 4 tham số, ≤ 7 dependency, lồng ≤ 3; không `any`; không `JSON.parse` trong `modules/`; không `response.json(` trong controller.
 - TDD: test đỏ trước. Mỗi endpoint có ca 401 `COMMON_401`, 403 `COMMON_403`, 2xx.
 - Tên biến khóa mã hóa là `JOB_SECRET_ENCRYPTION_KEY` (chuẩn 9.5 bắt buộc tiền tố; khác tên trong spec mục 7).
+- Đổi tên biến (cũ → mới): `APP_MODE→JOB_APP_MODE`, `SCHEDULER_ENABLED→JOB_SCHEDULER_ENABLED`, `REDIS_ENABLED→JOB_PROGRESS_ENABLED`, `REALTIME_PROGRESS_CHANNEL→JOB_PROGRESS_CHANNEL`, `MONGODB_DATABASE→MONGODB_DB`, `LOG_ELASTIC_BASE_URL→LOG_ELASTIC_URL`, `PORT→SERVER_PORT`, `BASE_PATH→CONTEXT_PATH`, `APPLICATION_NAME→APP_NAME`.
+- Router nhận từ `application.createRouter()` (như `novel-reader-service`) để OpenAPI theo được mount: mọi `createXxxRouter(router, controller)`.
+- `API_TOKEN` và secret/ingress quant trên cluster **chỉ xóa ở Task C5**, sau khi bản mới ổn định: pod cũ cần chúng khi rollback.
 
 ## Review Focus
 
@@ -88,15 +91,15 @@ test("accepts a 300000 ms timeout", ...)             // assert.doesNotThrow(() =
 
 **Files:**
 - Move: `src/` → `legacy/src/`, `server.ts` → `legacy/server.ts` (`git mv`)
-- Create: `.npmrc` (`@devtoolapplication:registry=https://npm.pkg.github.com`), `tsconfig.build.json`, `eslint.config.js`, `.dependency-cruiser.cjs` (copy từ `novel-reader-service`, thêm rule §14.2), `test/support/mongo.ts`, `test/fixtures/legacy-documents.json`, `test/fixtures/generate-legacy.ts`
-- Modify: `package.json` (scripts `dev,start,build,typecheck,test,lint,arch:check` như `novel-reader-service`; bỏ `axios, mongoose, jose, cors, swagger-ui-express, dotenv`; thêm core 1.5.0, `mongodb-memory-server`), `tsconfig.json`
+- Create: `.npmrc` (`@devtoolapplication:registry=https://npm.pkg.github.com`), `tsconfig.build.json`, `eslint.config.js`, `.dependency-cruiser.cjs` (copy từ `novel-reader-service`, thêm rule §14.2), `test/support/mongo.ts`, `test/fixtures/legacy-documents.json` (script sinh chỉ dùng một lần, không commit)
+- Modify: `package.json` (scripts `dev,start,build,typecheck,test,lint,arch:check` như `novel-reader-service`; bỏ `axios, mongoose, jose, cors, swagger-ui-express, dotenv`; thêm core 1.5.0, `mongodb-memory-server`; giữ `helmet`), `tsconfig.json`
 
 **Interfaces:**
 - Produces: `startTestMongo(): Promise<{ db: Db; stop(): Promise<void> }>` trong `test/support/mongo.ts`; fixture có key `jobConfigs, jobRuns, auditLogs, serviceTargets, secrets`, mỗi document đúng như Mongoose ghi.
 
-- [ ] **Step 1:** Trước khi move, viết `generate-legacy.ts` dùng các repository Mongoose hiện tại ghi: một job `URL` tối giản (chỉ field bắt buộc, `headers: {}`), một job `SERVICE` có `injectJobContext`, một job `auth.type=KEYCLOAK_CLIENT_CREDENTIALS`, một job `quant-backtest-run-x`, một run `SUCCESS`, một audit log, một service target, một secret `PLAINTEXT` và một `KEYCLOAK_CLIENT_CREDENTIALS` mã hóa bằng khóa `Buffer.alloc(32,7)`. Dump ra JSON (EJSON).
-- [ ] **Step 2:** Chạy `npx tsx test/fixtures/generate-legacy.ts` → file fixture có đủ 5 key; đọc lại `getIndexes()` của từng collection và lưu vào key `indexes`.
-- [ ] **Step 3:** Move code sang `legacy/`, loại `legacy` khỏi tsconfig/test/lint. `npm install` rồi `npm run typecheck` → PASS (chưa có `src`).
+- [ ] **Step 1:** `npm install` thêm `mongodb-memory-server` (giữ nguyên mongoose ở bước này). Viết `generate-legacy.ts` dùng repository Mongoose hiện tại ghi: một job `URL` tối giản (chỉ field bắt buộc, `headers: {}`), một job `SERVICE` có `injectJobContext`, một job `quant-backtest-run-x`, một job đã soft delete (có `deletedBy`), một run `SUCCESS`, một audit log (`actor` dạng object), một service target, hai secret `PLAINTEXT` và `KEYCLOAK_CLIENT_CREDENTIALS` (`scope: ""`) mã hóa bằng khóa `Buffer.alloc(32,7)`. Job `auth.type=KEYCLOAK_CLIENT_CREDENTIALS` chèn bằng driver thô vì enum Mongoose chỉ nhận `NONE|SECRET_REF`.
+- [ ] **Step 2:** Chạy generator **một lần**, lưu EJSON đủ 5 key và key `indexes` (từ `getIndexes()`). Rồi xóa `generate-legacy.ts`: chỉ commit file JSON.
+- [ ] **Step 3:** `git mv` code sang `legacy/`, loại `legacy` khỏi tsconfig/test/lint; đổi dependency theo danh sách trên. Tạo `src/app.ts` rỗng (`export {};`) để `tsc` không báo "no inputs". `npm run typecheck` → PASS.
 - [ ] **Step 4:** Commit `chore: scaffold core-lib layout and capture legacy fixtures`.
 
 ### Task B2: common và integrations
@@ -108,7 +111,7 @@ test("accepts a 300000 ms timeout", ...)             // assert.doesNotThrow(() =
 **Interfaces (Produces):**
 
 ```ts
-// JobServiceErrorCode: {code, status}
+// JobServiceErrorCode: {code, message, status} (ErrorCode của core bắt buộc message)
 SERVICE_NOT_FOUND JOB_01 400 · SERVICE_IN_USE JOB_02 409 · SECRET_NOT_FOUND JOB_03 400
 IDEMPOTENCY_KEY_REQUIRED JOB_04 400 · IDEMPOTENCY_KEY_REUSED JOB_05 409
 SCHEDULER_UNAVAILABLE JOB_06 503 · IDEMPOTENCY_IN_PROGRESS JOB_07 409
@@ -119,6 +122,7 @@ interface AuthHeaderProvider { resolveHeaders(auth: OutboundAuth): Promise<Recor
 type TargetRequest = { method: HttpMethod; url: string; headers: Record<string,string>; body?: unknown; timeoutMs: number; followRedirects: boolean };
 type TargetResponse = { status: number; body: unknown };
 interface TargetHttpClient { send(request: TargetRequest): Promise<TargetResponse> }   // mọi status đều resolve
+class TargetRequestError extends Error { kind: "NETWORK" | "TIMEOUT" | "TOO_LARGE"; code?: string }   // send chỉ ném loại này
 type CatalogService = { code; name; baseUrl; defaultTimeoutMs; defaultHeaders; auth: OutboundAuth; enabled };
 interface ServiceCatalog { findByCode(code: string): Promise<CatalogService | undefined> }
 interface JobScheduler { sync(job: {id, cron, timezone, enabled, deleted: boolean}): Promise<void>; cancel(configId: string): Promise<void>; enqueue(configId: string, runId: string): Promise<void> }
@@ -144,10 +148,20 @@ test("redirects are not followed when any sensitive header is present")  // init
 test("non-JSON response body is returned as text")
 test("a new token provider is used after the client secret changes")      // khóa cache gồm sha256(secret)
 test("restoreMaskedHeaders keeps the stored value for ***")
+// các test adapter dùng CoreTargetHttpClient thật với fetcher giả
+test("an oversized response throws TargetRequestError TOO_LARGE")
+test("connection refused is NETWORK with the node error code; slow response is TIMEOUT within timeoutMs in total")
+test("a caller Content-Type is kept; x-www-form-urlencoded object is form encoded")
+test("an empty object body is not sent")
+test("keycloak scope \"\" is not sent")
 ```
 
 - [ ] **Step 2:** `npm test` → FAIL.
 - [ ] **Step 3:** `CoreTargetHttpClient.send`: `createApiClient({ baseUrl: url.origin, auth: "NONE", allowCallerAuthorization: true, returnErrorResponses: true, followRedirects, timeoutMs, maxResponseBytes: 16 * 1024 * 1024, retry: { maxAttempts: 1, baseDelayMs: 0, maxDelayMs: 0 } })`, `path = url.pathname + url.search`; body parse bằng `JsonCodec.tryParse`, thất bại thì giữ chuỗi. Constructor nhận `fetcher?` cho test.
+  - Body: `GET/HEAD`, `undefined` hoặc `{}` → không gửi (Mongoose `minimize` đang bỏ `{}`). Không có Content-Type → object dùng `json`; `application/x-www-form-urlencoded` → `form`; loại khác → `body` là chuỗi đã serialize. Không dùng `json` khi job đã đặt Content-Type vì core ghi đè header.
+  - Lỗi: core bọc mọi lỗi (cả `RangeError` quá cỡ) thành `ExternalServiceException`; mở `cause` để phân loại `TargetRequestError`.
+  - Truyền `signal: AbortSignal.timeout(timeoutMs)` vì core tính timeout kết nối và đọc riêng (tổng có thể gấp đôi).
+  - `KeycloakClientTokenProvider`: scope rỗng → `undefined`. Khác bản cũ: `expires_in` bắt buộc, client secret gửi trong form thay cho Basic auth (ghi trong PR).
 - [ ] **Step 4:** `npm test`, `npm run typecheck` → PASS. Commit `feat: common ports and integration adapters`.
 
 ### Task B3: module `secret`
@@ -158,7 +172,7 @@ test("restoreMaskedHeaders keeps the stored value for ***")
 
 **Interfaces:**
 - Consumes: `AuthHeaderProvider`, `AuditFields`, `AesGcmSecretCipher`, `KeycloakClientTokenProvider`, `Permissions`.
-- Produces: `class SecretAuthHeaderService implements AuthHeaderProvider`; `SecretQueryService.existsByCode(code): Promise<boolean>`; `createSecretRouter(controller: SecretController): Router`.
+- Produces: `class SecretAuthHeaderService implements AuthHeaderProvider`; `SecretQueryService.existsByCode(code): Promise<boolean>`; `createSecretRouter(router: Router, controller: SecretController): Router`.
 
 - [ ] **Step 1: Test đỏ**
 
@@ -188,7 +202,7 @@ test("GET /options returns data as an array")
 
 **Interfaces:**
 - Consumes: `TargetHttpClient`, `AuthHeaderProvider`, `AuditRecorder`, `JobUsageQuery`, `SecretExists` (lắp `SecretQueryService.existsByCode` vào ở `main.ts`).
-- Produces: `ServiceTargetQueryService implements ServiceCatalog`; `createServiceTargetRouter(controller)`.
+- Produces: `ServiceTargetQueryService implements ServiceCatalog`; `createServiceTargetRouter(router, controller)`.
 
 - [ ] **Step 1: Test đỏ**
 
@@ -196,7 +210,7 @@ test("GET /options returns data as an array")
 test("unknown secretCode -> JOB_03; duplicate code -> COMMON_409; unknown code -> COMMON_404")
 test("delete of a used service -> JOB_02 with job codes in errorMessage and no data")
 test("update ignores code in body and keeps masked defaultHeaders")
-test("check returns SECRET_UNAVAILABLE, 401 hint, REDIRECT and network code without a response body")
+test("check returns SECRET_UNAVAILABLE, 401 hint, REDIRECT and TargetRequestError code without a response body")
 test("response data is the service itself, not {serviceTarget}")
 // HTTP: GET /, /options, /:code -> CAN_READ; POST /, PUT, DELETE -> CAN_WRITE_CONFIG; POST /:code/actions/check -> CAN_OPERATE
 ```
@@ -232,12 +246,14 @@ test("delete sets deletedAt, deletedBy and returns the config with 200")
 test("missing key -> JOB_04; same key other body -> JOB_05; replay returns first body without calling action")
 test("failed action releases the key")
 test("two concurrent calls with one key run the action once, the other gets JOB_07")
+test("an IN_PROGRESS key older than 10 minutes can be reserved again")
+test("a failure in complete after a successful action does not release the key")
 // HTTP: GET /auth-types, /, /:code -> CAN_READ; POST /, PUT, DELETE -> CAN_WRITE_CONFIG; enable/disable -> CAN_OPERATE
 test("POST create returns 200; GET /auth-types returns data array; list returns PageResponse")
 ```
 
 - [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** `MongoIdempotencyStore`: collection `job_idempotency`, unique `{key:1}`, TTL `{created_at:1}` 86400 giây; `reserve` = `insertOne`, trùng (11000) thì đọc lại. `scope` = `METHOD:path`. Idempotency áp cho create, enable, disable, run. Sort cho phép `createdAt, updatedAt, code, name`. Index giữ đúng key như spec mục 9, field thời gian đổi sang `created_at`/`updated_at`.
+- [ ] **Step 3:** `MongoIdempotencyStore`: collection `job_idempotency`, unique `{key:1}`, TTL `{expires_at:1}` (`expireAfterSeconds: 0`); IN_PROGRESS hết hạn sau 10 phút, DONE sau 24 giờ; `reserve` = `insertOne`, trùng (11000) thì đọc lại và thay document đã quá `expires_at` (TTL của Mongo xóa trễ). `scope` = `METHOD:path`. Idempotency áp cho create, enable, disable, run. Sort cho phép `createdAt, updatedAt, code, name`. Index giữ đúng key như spec mục 9, field thời gian đổi sang `created_at`/`updated_at`.
 - [ ] **Step 4:** PASS. Commit `feat(job-config): standard module with persistent idempotency`.
 
 ### Task B6: module `job-run` (chạy job)
@@ -254,9 +270,10 @@ test("POST create returns 200; GET /auth-types returns data array; list returns 
 
 ```ts
 test("2xx is SUCCESS; 3xx/4xx/5xx is FAILED and stores status and body")
-test("retry only on retryOnStatusCodes or network error")
+test("retry only on retryOnStatusCodes, NETWORK or TIMEOUT")
+test("TOO_LARGE is never retried")
 test("a text response body is stored as a string")
-test("an oversized response marks the run FAILED, not RUNNING")   // fake send ném RangeError
+test("an oversized response marks the run FAILED, not RUNNING")   // fake send ném TargetRequestError kind "TOO_LARGE"
 test("a progress publish failure does not fail the run")
 test("startRun without a scheduler -> JOB_06")
 // HTTP: POST /v1/admin/job-configs/:code/actions/run -> CAN_OPERATE; GET /:code/runs -> CAN_READ; sort createdAt,startedAt,status
@@ -273,12 +290,16 @@ test("startRun without a scheduler -> JOB_06")
 **Files:** Create `integrations/agenda/AgendaJobScheduler.ts` (+ test chuyển từ `jobSchedulerAgenda.test.ts`), `app.ts`, `main.ts`, `app.test.ts`; Delete `legacy/`, `scripts/seed_agent_jobs.mjs`, `scripts/migrateFromAiAgentSdk.ts`
 
 **Interfaces:**
-- Produces: `class AgendaJobScheduler implements JobScheduler { start(handler: (configId, triggerType, runId?) => Promise<void>): Promise<void>; stop(): Promise<void> }`; `buildApp(config, deps): Application` (không listen).
+- Produces: `class AgendaJobScheduler implements JobScheduler { prepare(handler: (configId, triggerType, runId?) => Promise<void>): Promise<void>; start(): Promise<void>; stop(): Promise<void> }` (`prepare`: define job, chờ `ready`, tạo index; chưa xử lý job nào); `buildApp(config, deps): Application` (không listen).
 
 - [ ] **Step 1: Test đỏ**
 
 ```ts
-test("start creates agenda_manual_run_id_unique before processing")
+test("prepare creates agenda_manual_run_id_unique without processing jobs")
+test("an overdue scheduled job is not executed after resync then start")        // không chạy bù (spec mục 8)
+test("stop waits for a running job up to 25s before unlocking")
+test("startup logs whether the scheduler is enabled")
+test("responses carry x-content-type-options: nosniff")
 test("sync replaces the repeating job; enqueue is idempotent per runId")
 test("an agenda job document written by the legacy scheduler is picked up")   // data {configId, triggerType:"SCHEDULED"}
 test("JOB_APP_MODE=api answers runs with JOB_06; worker registers no routes")
@@ -287,7 +308,9 @@ test("readiness is DOWN when mongo ping fails")
 ```
 
 - [ ] **Step 2:** FAIL.
-- [ ] **Step 3:** `main.ts`: `createCoreProperties` + `createMongoProperties` + `JobProperties` → `connectMongo` → `ensureIndexes()` mọi repository → lắp → `onShutdown` (mongo, redis, agenda; đóng theo thứ tự ngược) → `app.start()` → nếu worker: `scheduler.start()` rồi resync job enabled. Scheduler không chạy thì `JobScheduler` là bản ném `JOB_06` cho `enqueue`, no-op cho `sync/cancel`.
+- [ ] **Step 3:** `main.ts`: `createCoreProperties` + `createMongoProperties` + `JobProperties` → `connectMongo` → `ensureIndexes()` mọi repository → lắp → `onShutdown` (mongo, redis, agenda; đóng theo thứ tự ngược) → `app.start()` → nếu worker: `scheduler.prepare()` → resync job enabled → **rồi mới** `scheduler.start()` (Agenda khóa job quá hạn ngay khi start). Log `event=JOB_SCHEDULER enabled=true|false`. Scheduler không chạy thì `JobScheduler` là bản ném `JOB_06` cho `enqueue`, no-op cho `sync/cancel`.
+  - `stop()`: `drain` có timeout 25 giây rồi `stop` (core cho shutdown 30 giây; `agenda.stop()` một mình mở khóa job đang chạy). Job bị cắt giữa chừng vẫn là `RUNNING` như hiện nay (ngoài phạm vi spec), log `warn` kèm runId.
+  - Security header: core không cung cấp thì `router.use(helmet())`.
 - [ ] **Step 4:** Xóa `legacy/`; `npm run lint && npm run typecheck && npm test && npm run build && npm run arch:check` → PASS hết.
 - [ ] **Step 5:** Commit `feat!: run job-service on core-starter and drop quant-backtest`.
 
@@ -298,7 +321,7 @@ test("readiness is DOWN when mongo ping fails")
 **Files:** Create `scripts/migrate-to-standard.ts`, `scripts/migration/{secrets,auditFields,legacyJobs}.ts`, `scripts/migrate-to-standard.test.ts`; Modify `package.json` (`"migrate:standard": "tsx scripts/migrate-to-standard.ts"`)
 
 **Interfaces:**
-- Produces: `migrate(db: Db, options: {apply: boolean; key: string; legacyKey?: string}): Promise<{reencrypted: number; audited: number; disabledJobs: string[]; droppedIndexes: string[]; problems: string[]}>`; CLI đọc `MONGODB_URI`, `MONGODB_DB`, `JOB_SECRET_ENCRYPTION_KEY`, `JOB_LEGACY_ENCRYPTION_KEY`; không có `--apply` thì chỉ báo cáo; `problems` khác rỗng → exit 1.
+- Produces: `migrate(db: Db, options: {apply: boolean; key: string; legacyKey?: string}): Promise<{reencrypted: number; audited: number; disabledJobs: string[]; droppedIndexes: string[]; strippedHeaders: string[]; problems: string[]; blockers: string[]}>`; CLI đọc `MONGODB_URI`, `MONGODB_DB`, `JOB_SECRET_ENCRYPTION_KEY`, `JOB_LEGACY_ENCRYPTION_KEY`; không có `--apply` thì chỉ báo cáo; `problems` khác rỗng → exit 1. `blockers` (secret không giải được mà job/service đang bật dùng) khác rỗng thì `--apply` không ghi gì. Script chạy từ bản checkout repo trên máy vào được Mongo (port-forward), không chạy trong image (image không có `scripts/` và `tsx`).
 
 - [ ] **Step 1: Test đỏ** (nạp fixture B1 kèm index cũ)
 
@@ -306,23 +329,27 @@ test("readiness is DOWN when mongo ping fails")
 test("report mode changes nothing")
 test("re-encrypts secrets from the 32x0x07 key; they decrypt with the new key")
 test("renames audit fields: createdBy.userId -> created_by, missing actor -> service-account-job-service")
-test("disables quant* and legacy-auth jobs and removes their agenda_jobs documents")
+test("disables quant-* and legacy-auth jobs, removes their agenda_jobs documents and lists their codes")
+test("converts deletedBy and audit log actor objects to userId strings")
+test("lists jobs and services whose headers traceId, userId or username core will strip")
+test("reads secrets encrypted with JOB_LEGACY_ENCRYPTION_KEY, as base64 or 32-char utf8, mixed with the 0x07 key")
+test("--apply writes nothing while blockers is not empty")
 test("drops indexes on createdAt/updatedAt")
 test("second run reports zero changes")
 test("an unreadable secret is listed, left untouched, and others still migrate")
 test("reports a secret whose tokenField is not access_token")
 ```
 
-- [ ] **Step 2:** FAIL. **Step 3:** Cài đặt; `legacyKey` mặc định `Buffer.alloc(32,7)` và chỉ dùng khi khóa mới không giải được. **Step 4:** PASS. Commit `feat: data migration to the standard schema`.
+- [ ] **Step 2:** FAIL. **Step 3:** Cài đặt; giải mã thử lần lượt khóa mới → `legacyKey` (base64 32 byte, hoặc utf8 đúng 32 ký tự như `crypto.ts` cũ) → `Buffer.alloc(32,7)`. **Step 4:** PASS. Commit `feat: data migration to the standard schema`.
 
 ### Task B9: deploy và tài liệu
 
 **Package:** `cicd/k8s`, gốc repo
 
-**Files:** Modify `cicd/k8s/{config.env,deployment.yaml}`, `Dockerfile`, `CLAUDE.md`, `README.md`; Create `.env.example`, `src/deploy.test.ts`
+**Files:** Modify `cicd/k8s/{config.env,deployment.yaml}`, `Dockerfile`, `CLAUDE.md`, `README.md`; Create `.env.example`, `cicd/k8s/{secret.keys,secret.example.env}`, `.gitignore` (ngoại lệ theo rule Deploy §2), `src/deploy.test.ts`
 
-- [ ] **Step 1:** Test `deploy.test.ts`: `config.env` có `APP_NAME=job-service`, `CONTEXT_PATH=/job-service`, `MONGODB_DB=job-service`, `LOG_HTTP_BODY=false`, `LOG_LEVEL=info`, `OAUTH2_AUDIENCE=job-service`; không có `PORT=`, `BASE_PATH`, `API_TOKEN`; `deployment.yaml` có `MONGODB_URI, REDIS_URL, LOG_ELASTIC_USERNAME, LOG_ELASTIC_PASSWORD, JOB_SECRET_ENCRYPTION_KEY` lấy từ `secretKeyRef`, port 8080/8081, `terminationGracePeriodSeconds: 45`; Jenkinsfile gọi `beServicePipeline`. FAIL.
-- [ ] **Step 2:** Viết theo khuôn `novel-reader-service` (probe, `preStop`, securityContext, `elastic-ca`, ServiceMonitor), Service `80→http`, Ingress chỉ path `/job-service/v1`. **Giữ selector `app: ${SERVICE_NAME}`** (selector của Deployment đang chạy không đổi được). Biến để một chỗ trong `config.env`, bỏ env inline trùng; `OPENAPI_TITLE/DESCRIPTION/VERSION`, `OAUTH2_ISSUER_URI` giữ realm hiện tại, `LOG_ELASTIC_URL=https://elasticsearch-es-http.system-infra.svc:9200`. Dockerfile: `dist/main.js`, `EXPOSE 8080 8081`, `USER 1000:1000`.
+- [ ] **Step 1:** Test `deploy.test.ts`: `config.env` có `APP_NAME=job-service`, `CONTEXT_PATH=/job-service`, `MONGODB_DB=job-service`, `LOG_HTTP_BODY=false`, `LOG_LEVEL=info`, `OAUTH2_AUDIENCE=job-service`; không có `PORT=`, `BASE_PATH`, `API_TOKEN`; `deployment.yaml` có `MONGODB_URI, REDIS_URL, LOG_ELASTIC_USERNAME, LOG_ELASTIC_PASSWORD, JOB_SECRET_ENCRYPTION_KEY` lấy từ `secretKeyRef`, port 8080/8081, `terminationGracePeriodSeconds: 45`; Jenkinsfile gọi `beServicePipeline`. Test còn **nạp chính `config.env`** (kèm giá trị giả cho secret) qua `createCoreProperties`, `createMongoProperties`, `JobProperties` và assert: scheduler bật (`JOB_SCHEDULER_ENABLED=true`, mặc định là tắt), `LOG_ELASTIC_ENABLED=true` (core mặc định tắt) + `LOG_ELASTIC_URL`, `OAUTH2_ISSUER_URI`, `OAUTH2_FORWARDED_IDENTITY=false`, `CORS_ALLOWED_ORIGINS`, ba biến `OPENAPI_*`, `HTTP_BODY_LIMIT=10mb` (giữ như hiện tại, core mặc định 1mb). `secret.keys` đúng một dòng `JOB_SECRET_ENCRYPTION_KEY`; `resources.requests.memory = limits.memory = 1Gi`; `NODE_OPTIONS=--max-old-space-size=768`; không mount `keycloak-secret` (rule Deploy §4.2). FAIL.
+- [ ] **Step 2:** Viết theo khuôn `novel-reader-service` (probe, `preStop`, securityContext, `elastic-ca`, ServiceMonitor), Service `80→http`, Ingress chỉ path `/job-service/v1`. **Giữ selector `app: ${SERVICE_NAME}`** (selector của Deployment đang chạy không đổi được). Biến để một chỗ trong `config.env`, bỏ env inline trùng; `OPENAPI_TITLE/DESCRIPTION/VERSION`, `OAUTH2_ISSUER_URI` giữ realm hiện tại, `LOG_ELASTIC_URL=https://elasticsearch-es-http.system-infra.svc:9200`. Dockerfile: `dist/main.js`, `EXPOSE 8080 8081`, `USER 1000:1000`. CORS chỉ cho origin devtool là chủ ý (spec): web chạy ở localhost trỏ API production sẽ bị chặn, ghi trong PR.
 - [ ] **Step 3:** PASS; `docker build .` thành công nếu máy có Docker (không có thì ghi "chưa kiểm" trong PR). Commit `chore: deploy job-service the standard way`.
 
 ---
@@ -341,26 +368,41 @@ test("reports a secret whose tokenField is not access_token")
 
 ### Task C2: server-install
 
-**Package:** `k8s-deployment/manifests/secrets`, tài liệu
+**Package:** `k8s-deployment/{manifests/secrets,charts/4.jenkins-agent}`, tài liệu
 
-**Files:** Modify `k8s-deployment/manifests/secrets/job-service-secret.yaml` (bỏ `API_TOKEN`, thêm `JOB_SECRET_ENCRYPTION_KEY: ""`), `k8s-deployment/README.md`
+**Files:** Modify `k8s-deployment/manifests/secrets/job-service-secret.yaml` (thêm `JOB_SECRET_ENCRYPTION_KEY: ""`, **giữ** `API_TOKEN` tới C5), `k8s-deployment/charts/4.jenkins-agent/values.yaml` (`{name: job-service, secret: true, serviceMonitor: true}`), `k8s-deployment/README.md`
 
-- [ ] **Step 1:** Sửa file mẫu, ghi trong README cách sinh khóa: `openssl rand -base64 32`. Không commit giá trị.
-- [ ] **Step 2:** `node platform/110-keycloak/realm/verify-job-service.mjs` (chạy từ `realm/`) → vẫn PASS, vì không đổi role. Commit `chore(job-service): encryption key secret`.
+- [ ] **Step 1:** Sửa file. README ghi cách sinh khóa (`openssl rand -base64 32`) và cảnh báo: file mẫu để giá trị rỗng, **không apply nguyên file** lên secret đang chạy (sẽ xóa trắng `JOB_SERVICE_CLIENT_SECRET`), chỉ `kubectl patch` thêm key.
+- [ ] **Step 2:** `helm template` chart jenkins-agent → Role có `get job-service-secret` và quyền ServiceMonitor. `node platform/110-keycloak/realm/verify-job-service.mjs` → PASS. Commit `chore(job-service): encryption key and jenkins permissions`.
+- [ ] **Step 3 (cần người dùng):** áp chart jenkins-agent **trước** lần deploy đầu.
 
-### Task C3: khung bảo trì và đồng bộ
+### Task C3: runbook và diễn tập
+
+**Package:** `dev-tool-project` (`docs/`)
+
+**Files:** Create `docs/superpowers/test-cases/2026-12-25-job-service-cutover.md`
+
+- [ ] **Step 1:** Viết runbook gồm đúng các phần:
+  - **Chuẩn bị:** liệt kê **tên key** của `keycloak-secret`, `job-service-secret` (không in giá trị): có `SECRET_ENCRYPTION_KEY` cũ thì dùng làm `JOB_LEGACY_ENCRYPTION_KEY`; có `KEYCLOAK_ISSUER_URI` thì so với `OAUTH2_ISSUER_URI` trong `config.env` (bản cũ ưu tiên biến này). Xác nhận secret `elastic-ca` có trong namespace (bản mới kiểm TLS, bản cũ bỏ qua). Ghi image tag đang chạy của job-service và web.
+  - **Diễn tập (spec mục 11), trước cửa sổ:** restore dump sang DB riêng → dry-run → `--apply` → `--apply` lần hai (không đổi gì) → chạy image mới trỏ DB đó với `JOB_SCHEDULER_ENABLED=false` → thử `mongorestore --drop` ngược lại.
+  - **Cutover:** `kubectl patch secret job-service-secret` thêm khóa mới → kiểm không còn run `RUNNING` → `scale --replicas=0`, xác nhận hết pod → `mongodump` → dry-run, xem `problems`, `blockers`, `strippedHeaders`, `disabledJobs` → `--apply` → deploy job-service, web → `rollout status`.
+  - **Kiểm:** probe UP; log có `JOB_SCHEDULER enabled=true`; web mở màn service; chạy tay một job bằng `curl -X POST .../job-service/v1/admin/job-configs/<code>/actions/run -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: cutover-1"`; `tradebot-tick` chạy đúng một lần mỗi lịch; log vào `logs-job-service-default`.
+  - **Rollout hỏng:** pipeline tự `rollout undo` về code cũ **trên dữ liệu đã chuyển** (không giải được secret mới). Phải `scale --replicas=0` ngay, xác nhận hết pod, rồi hoặc sửa và deploy lại, hoặc rollback đầy đủ.
+  - **Rollback đầy đủ:** scale 0 → `mongorestore --drop` → áp lại manifest, ConfigMap, Service, Ingress của commit cũ (rollout undo không trả Service/Ingress/Secret) → deploy image tag cũ của job-service và web. Run phát sinh sau khi mở lại sẽ mất.
+- [ ] **Step 2 (cần người dùng):** chạy phần Diễn tập, ghi kết quả vào runbook. Chưa đạt thì không mở cửa sổ. Commit `docs: job-service cutover runbook`.
+
+### Task C4: cutover và đồng bộ
 
 **Package:** `dev-tool-project` (`docs/`, submodule)
 
-- [ ] **Step 1:** Viết `docs/superpowers/test-cases/2026-12-25-job-service-cutover.md` gồm đúng các bước:
-  1. `kubectl get secret keycloak-secret job-service-secret -o json` chỉ liệt kê **tên key**; ghi nhận có `SECRET_ENCRYPTION_KEY` cũ không (có thì dùng làm `JOB_LEGACY_ENCRYPTION_KEY`, và nếu deployment mới cần biến nào khác trong `keycloak-secret` thì bổ sung trước khi tiếp).
-  2. Apply `job-service-secret` có khóa mới.
-  3. `scale deploy/job-service --replicas=0`; `mongodump` DB `job-service`.
-  4. `npm run migrate:standard` (báo cáo), xem `problems`, rồi `-- --apply`.
-  5. Deploy job-service và dev-tool-web; `rollout status`.
-  6. Kiểm: probe UP; web mở màn service; chạy tay một job; `tradebot-tick` chạy đúng một lần; log vào `logs-job-service-default`; secret `quant-backtest-secret`, `quant-backtest-ingress-tls` xóa nếu còn.
-  7. Rollback: scale 0, `mongorestore --drop`, deploy commit cũ của job-service và web.
-- [ ] **Step 2:** Cập nhật con trỏ submodule, ghi một note trạng thái vào `docs/memory/services/job-service/` (nếu basic-memory không chạy thì viết file trực tiếp). Đối chiếu checklist dưới đây, ghi kết quả vào PR. Commit `docs: job-service cutover runbook`.
+- [ ] **Step 1 (người dùng chạy, có hỗ trợ):** phần Cutover và Kiểm của runbook.
+- [ ] **Step 2:** Cập nhật con trỏ submodule, ghi một note trạng thái vào `docs/memory/services/job-service/` (nếu basic-memory không chạy thì viết file trực tiếp). Đối chiếu checklist dưới đây, ghi kết quả vào PR. Commit `docs: job-service cutover result`.
+
+### Task C5: dọn dẹp (sau ít nhất 7 ngày ổn định)
+
+**Package:** `server-install`
+
+- [ ] **Step 1:** Xóa `API_TOKEN` khỏi file mẫu và secret trên cluster; xóa `quant-backtest-secret`, `quant-backtest-ingress-tls` nếu còn. Commit `chore(job-service): drop unused secrets`.
 
 ## Đối chiếu checklist review (rule Node mục 14.3)
 
