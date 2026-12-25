@@ -89,7 +89,8 @@ Làm trong một khung bảo trì ngắn:
 3. Chạy script chuyển đổi (chạy lại được, có chế độ chỉ báo cáo):
    - Mã hóa lại secret bằng khóa thật. Hiện `cicd/k8s` không khai `SECRET_ENCRYPTION_KEY` và code khi thiếu **im lặng dùng khóa cố định `0x07 × 32`**; script nhận diện secret đang dùng khóa nào. (Chưa kiểm được trên cluster.)
    - Đổi field audit sang tên mới, tạo index mới theo `created_at`, xóa index cũ theo `createdAt`.
-   - Báo cáo và tắt job `quant-*`, job còn auth kiểu cũ (`BASIC`, `API_KEY`, `KEYCLOAK_CLIENT_CREDENTIALS`), secret có `tokenField` khác `access_token`.
+   - Job nhúng credential Keycloak (`auth.type = KEYCLOAK_CLIENT_CREDENTIALS`): chuyển thành Secret mã hóa dùng chung theo credential, đổi job sang `SECRET_REF`, giữ nguyên trạng thái bật/tắt. Không chuyển được thì tắt và báo cáo.
+   - Báo cáo và tắt job `quant-*`, job còn auth kiểu cũ (`BASIC`, `API_KEY`), secret có `tokenField` khác `access_token`.
 4. Deploy job-service mới cùng `dev-tool-web`.
 5. Kiểm: probe UP; web mở được màn service; chạy tay một job; một job định kỳ (`tradebot-tick`) chạy đúng một lần; log vào `logs-job-service-default`.
 

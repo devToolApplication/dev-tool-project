@@ -5,12 +5,13 @@ Mọi `<...>` bên dưới phải thay bằng giá trị thật. Không in, khô
 
 **Trạng thái:** chưa diễn tập trên dữ liệu thật. Phần Diễn tập chưa đạt thì không mở cửa sổ cutover.
 
-## Chặn cutover (phát hiện khi chạy cục bộ với định nghĩa job thật, 2026-12-25)
+## Lưu ý trước cutover (từ định nghĩa job thật, 2026-12-25)
 
-- 5 job dùng credential Keycloak nhúng trong job (`auth.type = KEYCLOAK_CLIENT_CREDENTIALS`). Bản mới không hỗ trợ: chạy là `FAILED Secret unavailable`.
-- Migration sẽ **tắt** 2 job đang bật trong số đó: `KOC_DISCOVERY_WORKFLOW_CONTINUOUS`, `AI_TASK_RECOVERY`.
-- Trước cutover phải chọn: chuyển credential thành Secret rồi đổi job sang `SECRET_REF` (tự động trong migration, hoặc làm tay trên web sau cutover).
-- `job_runs` đang có 18 run `RUNNING` kẹt từ trước, nên bước "không còn run RUNNING" không thể đạt nguyên văn: chỉ cần chắc không có run nào đang thực sự chạy.
+- 5 job nhúng credential Keycloak trong job. Bản đang chạy trên production **không hỗ trợ**, nên chúng đang `FAILED` (`Unsupported auth type`).
+- Migration chuyển credential thành Secret (`job-auth-<clientId>-<hash>`), đổi job sang `SECRET_REF`, không tắt job. Sau cutover hai job đang bật (`KOC_DISCOVERY_WORKFLOW_CONTINUOUS`, `AI_TASK_RECOVERY`) sẽ **bắt đầu chạy thật**. Chưa muốn thì tắt trước.
+- Client secret từng nằm dạng thô trong `job_configs` (có thể cả trong audit log và bản dump): nên đổi (rotate) client secret của các client này sau cutover.
+- **Còn chặn:** `KOC_DISCOVERY_WORKFLOW_CONTINUOUS` đặt timeout 7.200.000 ms; bản mới hỏng ngay với timeout trên 300.000 ms. Chưa xử lý.
+- `job_runs` có run `RUNNING` kẹt từ trước, nên bước "không còn run RUNNING" chỉ cần chắc không có run nào đang thực sự chạy.
 
 ## 0. Trước đó: publish core 1.5.0
 
@@ -79,6 +80,7 @@ npm run migrate:standard
 | `blockers` | job chặn việc ghi; có một mục thì `--apply` không ghi gì | sửa dữ liệu rồi chạy lại |
 | `problems` | secret không giải được hoặc không hỗ trợ | tạo lại secret đó sau cutover |
 | `disabledJobs` | job sẽ bị tắt | xác nhận chấp nhận được |
+| `convertedJobs` | job được chuyển credential sang Secret | kiểm danh sách đúng |
 | `strippedHeaders` | header vẫn lưu nhưng không được gửi đi | kiểm job có phụ thuộc không |
 
 Lệnh trả exit code 1 khi `problems` hoặc `blockers` không rỗng.
