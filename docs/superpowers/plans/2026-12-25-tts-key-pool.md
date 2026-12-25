@@ -160,6 +160,8 @@ Test repository chạy trên mongod thật, `@EnabledIfEnvironmentVariable(named
 
 Mỗi key thử tối đa một lần: id đã thử bị loại khỏi lần `claim` sau.
 
+Test case đã duyệt: `docs/superpowers/testcases/2026-12-25-tts-key-pool-testcases.md`. Quy tắc lỗi cuối, lỗi MP3 và key bị xoá giữa chừng làm theo mục "Đã chốt" ở đó.
+
 - [ ] **Step 1: Test hỏng** (`SpeechServiceTest`, provider và encoder giả)
 
 ```java
