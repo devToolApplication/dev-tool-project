@@ -69,6 +69,11 @@ Nhờ vậy không cần API xoá audio.
 - Gửi audio lỗi: ghi log, không làm hỏng việc đang chạy; lần **Đăng** sau gửi lại.
 - Gỡ chương hoặc gỡ truyện: không cần thêm gì, bản ghi và chương bị xoá cùng nhau.
 
+### file-mcrs
+
+- Thêm tên miền web đọc (`novel.169.58.153.62.nip.io`, `truyenconvertfull.click`) vào `CORS_ALLOWED_ORIGINS`
+  (`cicd/k8s/config.env`). Thiếu thì web đọc phát được nhưng không tải trước được MP3.
+
 ### novel-convert-web
 
 ```
@@ -81,7 +86,11 @@ Chương 5: …
 - Nguồn phát: `<FILE_PUBLIC_URL>/v1/public/files/view/<fileId>`. `FILE_PUBLIC_URL` là cấu hình mới của web;
   trống thì không hiện trình phát.
 - Phát, tạm dừng, tua, lùi/tiến 15 giây, chương trước/sau, tốc độ 0.75–2×.
-- Hết chương: chuyển sang chương sau và phát tiếp nếu chương đó có audio; không có thì dừng và báo.
+- Hết chương: tự chuyển sang chương sau (trang chữ đổi theo) và phát tiếp nếu chương đó có audio;
+  không có audio hoặc hết truyện thì dừng và báo.
+- **Tải sẵn chương sau:** khi đang nghe, tải trước nội dung và cả file MP3 của chương kế (một chương).
+  Hết chương thì phát ngay từ bản đã tải, kể cả khi màn hình đang khoá. Chưa tải xong thì phát thẳng từ
+  đường công khai. Bản đã tải chỉ giữ trong bộ nhớ, bỏ khi không còn dùng.
 - Nhớ tốc độ và chỗ đang nghe của chương trong trình duyệt. Nếu `fileId` đổi thì nghe lại từ đầu.
 - Điều khiển được từ màn hình khoá (Media Session).
 - Phần tử audio phải còn nguyên khi chuyển chương, nếu không điện thoại sẽ chặn phát tiếp.
@@ -95,7 +104,8 @@ Chương 5: …
 - File nằm ở Pinata và đi qua `file-mcrs`: nhiều người nghe thì tốn băng thông của cả hai. Chưa đo.
 - Chưa kiểm: phát thử một MP3 qua đường công khai trên cụm (có tua được không); audio hiện được tạo ở máy
   nào (`vieneu-tts` trên cụm đang 0 bản chạy). Kiểm hai việc này đầu tiên.
-- Thứ tự deploy: dịch vụ đọc, rồi dịch vụ dịch, rồi web.
+- Tải sẵn tốn thêm dữ liệu của người nghe: tối đa một chương không được nghe tới.
+- Thứ tự deploy: file-mcrs, dịch vụ đọc, rồi dịch vụ dịch, rồi web.
 - Mỗi phần có test; API mới có test 401/403/2xx.
 
 ## Để người làm tự quyết
