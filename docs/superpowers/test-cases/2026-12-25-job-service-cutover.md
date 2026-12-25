@@ -8,9 +8,9 @@ Mọi `<...>` bên dưới phải thay bằng giá trị thật. Không in, khô
 ## Lưu ý trước cutover (từ định nghĩa job thật, 2026-12-25)
 
 - 5 job nhúng credential Keycloak trong job. Bản đang chạy trên production **không hỗ trợ**, nên chúng đang `FAILED` (`Unsupported auth type`).
-- Migration chuyển credential thành Secret (`job-auth-<clientId>-<hash>`), đổi job sang `SECRET_REF`, không tắt job. Sau cutover hai job đang bật (`KOC_DISCOVERY_WORKFLOW_CONTINUOUS`, `AI_TASK_RECOVERY`) sẽ **bắt đầu chạy thật**. Chưa muốn thì tắt trước.
+- Migration chuyển credential thành Secret (`job-auth-<clientId>-<hash>`), đổi job sang `SECRET_REF`, không tắt job. Sau cutover job đang bật `AI_TASK_RECOVERY` sẽ **bắt đầu chạy thật**. Chưa muốn thì tắt trước.
 - Client secret từng nằm dạng thô trong `job_configs` (có thể cả trong audit log và bản dump): nên đổi (rotate) client secret của các client này sau cutover.
-- **Còn chặn:** `KOC_DISCOVERY_WORKFLOW_CONTINUOUS` đặt timeout 7.200.000 ms; bản mới hỏng ngay với timeout trên 300.000 ms. Chưa xử lý.
+- `KOC_DISCOVERY_WORKFLOW_CONTINUOUS` (timeout 2 giờ) đã được xóa mềm trên production ngày 2026-12-25 theo yêu cầu. Giới hạn còn lại: bản mới hỏng với job có timeout trên 300.000 ms (không job nào còn lại vượt mức này); đừng nạp thẳng job như vậy vào DB.
 - `job_runs` có run `RUNNING` kẹt từ trước, nên bước "không còn run RUNNING" chỉ cần chắc không có run nào đang thực sự chạy.
 
 ## 0. Trước đó: publish core 1.5.0
