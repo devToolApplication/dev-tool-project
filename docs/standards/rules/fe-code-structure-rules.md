@@ -643,6 +643,21 @@ export class RunReportHeaderComponent {
 }
 ```
 
+### 8.10. Gọi API lặp lại thì yêu cầu BE hỗ trợ batch
+
+- **PHẢI**: một màn hình cần gọi **cùng một API nhiều lần** (mỗi dòng, mỗi thẻ, mỗi id một request) thì yêu cầu BE mở API batch: nhận danh sách id, trả dữ liệu của cả danh sách trong một lần.
+- Không lách bằng `forEach` + `subscribe`, `forkJoin` hay `concatMap` trên danh sách id: số request vẫn tăng theo số dòng.
+- Component lá không tự gọi API cho dòng của nó; page/store gom id, gọi một lần rồi truyền dữ liệu xuống.
+- Áp dụng cả khi lưu, xoá, chạy lại nhiều mục cùng lúc.
+- Chưa có API batch thì ghi yêu cầu BE vào plan của tính năng trước khi làm giao diện. Yêu cầu BE cũng phải đọc dữ liệu một lượt, không lặp truy vấn theo từng id.
+
+```ts
+// Không
+rows.forEach((row) => this.api.status(row.id).subscribe(...));
+// Nên
+this.api.statuses(rows.map((row) => row.id)).subscribe(...);
+```
+
 ---
 
 ## 9. Quy tắc riêng của Angular
@@ -1235,6 +1250,7 @@ Code hiện có lệch rule ở các điểm sau. Không bắt sửa hết một
 
 **Lỗi**
 - [ ] API service không `catchError`; store ghi lỗi vào state; page hiện `app-error-state` hoặc toast với `errorMessage` của BE.
+- [ ] Không gọi cùng một API lặp theo từng dòng/id; cần thì đã yêu cầu BE hỗ trợ batch (mục 8.10).
 - [ ] Không dữ liệu giả khi lỗi; lỗi nghiệp vụ xử lý theo `errorCode`.
 
 **Shared và thư viện**
