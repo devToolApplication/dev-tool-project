@@ -181,3 +181,23 @@ KEYCLOAK    m2m       Service m2m  ●     —         —              Sửa ·
 - `ai-agent-mcrs` cho phép CORS từ origin của web; client `dev-tool-web` trên Keycloak có audience `ai-agent-mcrs`; gateway có đường tới service. Plan phải kiểm ba điều này.
 - API danh sách cần phân trang (`page`, `size`, `category`, `keyword`).
 
+
+### 11.5. Thiết kế (mockup `docs/superpowers/mockups/secret-screen.html`)
+
+Ảnh `secret-screen-{desktop,mobile}-*.png` cùng thư mục. Mockup là chuẩn khi khác mô tả ở trên.
+
+| Vùng | Shared component |
+|---|---|
+| Khung trang, breadcrumb, nút thêm | `app-page-shell`, `app-page-header`, `app-button` |
+| Ô tìm, Loại, Bật/tắt (hiện ngay trên trang) | `app-filter-panel` chế độ inline |
+| Bảng và thẻ trên điện thoại | `app-table` với `TableConfig<SecretRow>`, ô riêng cho tên + mã (`app-copyable-text`) và lượt hôm nay |
+| Trạng thái | `app-badge` |
+| Thêm, sửa | `app-drawer`, `app-form-input`, `app-alert` |
+| Xác nhận tắt, xoá | `app-confirm-dialog` |
+| Đang tải, trống, lỗi | `app-skeleton-table`, `app-empty-state`, `app-error-state` |
+
+- Bật/tắt là nút trên dòng như màn Cấu hình job, không dùng công tắc trong bảng.
+- Lỗi nhập hiện ngay dưới ô. Ô giá trị có nút hiện/ẩn khi đang gõ.
+- Trạng thái key luôn có chữ, không chỉ dựa vào màu.
+- Vùng bấm trên điện thoại tối thiểu 44px.
+- Cột "Tên" bắt buộc.
