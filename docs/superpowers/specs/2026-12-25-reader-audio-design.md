@@ -36,38 +36,31 @@ Nguồn audio:
 
 | Cách | Đổi lại |
 |---|---|
-| **Gửi khi đăng và khi tạo xong audio (đã chọn)** | đăng trước hay tạo audio trước đều được; thêm một API ở dịch vụ đọc |
-| Chỉ gửi kèm lúc đăng | ít việc nhất; tạo audio sau phải đăng lại |
+| **Gửi link công khai kèm lúc đăng (đã chọn)** | không thêm API; audio tạo sau khi đăng thì bấm **Đăng** lần nữa |
+| Thêm đường tự gửi khi tạo xong audio | không phải bấm lại; thêm một API và một chỗ gọi |
 | Dịch vụ đọc hỏi dịch vụ dịch | không lưu thêm; hai dịch vụ dính nhau |
 
 ## Thiết kế
 
 ### Quy tắc khớp chữ
 
-Audio chỉ được gửi khi bản dịch nó đọc (`ChapterAudio.translationJobId`) đúng là bản đã đăng của chương
-(`PublishedChapter.jobId`). Dịch vụ đọc tự bỏ audio của chương khi tiêu đề hoặc đoạn văn thay đổi.
-Nhờ vậy không cần API xoá audio.
+Link audio chỉ được gửi khi bản dịch mà audio đọc (`ChapterAudio.translationJobId`) đúng là bản đang đăng
+của chương. Mỗi lần gửi chương là gửi cả chữ lẫn link, nên chữ mới không bao giờ đi kèm audio cũ.
 
 ### novel-reader-service
 
-- `Chapter` có thêm `audioFileId` (tuỳ chọn).
-- API nội bộ mới, cùng quyền đăng: `PUT /v1/internal/stories/:sourceId/chapters/:number/audio`,
-  body `{ "fileId": "..." }`. Chạy lại cho cùng kết quả. Chương chưa đăng: 404.
-- `PUT .../chapters/:number` với nội dung khác bản đang có: xoá `audioFileId`. Nội dung không đổi: giữ.
-- API công khai đọc một chương trả thêm `audioFileId` khi có.
-- Đổi audio thì xoá cache như đổi chương.
+- `Chapter` có thêm `audioUrl` (tuỳ chọn).
+- `PUT /v1/internal/stories/:sourceId/chapters/:number` nhận thêm `audioUrl` (https, tuỳ chọn); không gửi
+  nghĩa là chương không có audio. Chỉ đổi link cũng tính là chương đã đổi.
+- API công khai đọc một chương trả thêm `audioUrl` khi có.
 
 ### novel-translate-service
 
-- Một thao tác "đồng bộ audio một chương": chương đã đăng, có audio khớp quy tắc trên, và khác file đã gửi
-  thì gọi API mới, rồi ghi `audioFileId` vào `PublishedChapter`.
-- Gọi thao tác đó ở hai chỗ:
-  1. Khi nhận kết quả audio `DONE`.
-  2. Khi bấm **Đăng**: cho mọi chương đã đăng, kể cả chương không gửi lại (để bù audio tạo trước khi có
-     tính năng này). Tối đa 200 file mỗi lần bấm.
-- Gửi lại một chương thì bản ghi `audioFileId` của nó về trống, để audio khớp được gửi lại.
-- Gửi audio lỗi: ghi log, không làm hỏng việc đang chạy; lần **Đăng** sau gửi lại.
-- Gỡ chương hoặc gỡ truyện: không cần thêm gì, bản ghi và chương bị xoá cùng nhau.
+- Cấu hình mới `FILE_PUBLIC_URL` (địa chỉ công khai của `file-mcrs`). Link gửi đi:
+  `<FILE_PUBLIC_URL>/v1/public/files/view/<fileId>`. Trống thì đăng không kèm audio.
+- `PublishedChapter` nhớ thêm `audioUrl` đã gửi.
+- Bấm **Đăng** gửi lại chương đã đăng khi bản dịch đổi **hoặc** link audio khớp đã đổi (nhờ vậy audio tạo
+  sau khi đăng cũng lên được). Giới hạn 200 chương mỗi lần như hiện tại.
 
 ### file-mcrs
 
@@ -82,16 +75,15 @@ Chương 5: …
 ──●────────────  03:12 / 14:40     1.0×
 ```
 
-- Chỉ hiện khi chương có `audioFileId`. Không tự phát khi mở trang.
-- Nguồn phát: `<FILE_PUBLIC_URL>/v1/public/files/view/<fileId>`. `FILE_PUBLIC_URL` là cấu hình mới của web;
-  trống thì không hiện trình phát.
+- Chỉ hiện khi chương có `audioUrl`. Không tự phát khi mở trang.
+- Nguồn phát: `audioUrl` của chương.
 - Phát, tạm dừng, tua, lùi/tiến 15 giây, chương trước/sau, tốc độ 0.75–2×.
 - Hết chương: tự chuyển sang chương sau (trang chữ đổi theo) và phát tiếp nếu chương đó có audio;
   không có audio hoặc hết truyện thì dừng và báo.
 - **Tải sẵn chương sau:** khi đang nghe, tải trước nội dung và cả file MP3 của chương kế (một chương).
   Hết chương thì phát ngay từ bản đã tải, kể cả khi màn hình đang khoá. Chưa tải xong thì phát thẳng từ
   đường công khai. Bản đã tải chỉ giữ trong bộ nhớ, bỏ khi không còn dùng.
-- Nhớ tốc độ và chỗ đang nghe của chương trong trình duyệt. Nếu `fileId` đổi thì nghe lại từ đầu.
+- Nhớ tốc độ và chỗ đang nghe của chương trong trình duyệt. Nếu `audioUrl` đổi thì nghe lại từ đầu.
 - Điều khiển được từ màn hình khoá (Media Session).
 - Phần tử audio phải còn nguyên khi chuyển chương, nếu không điện thoại sẽ chặn phát tiếp.
 - Lỗi tải audio: hiện một dòng báo trong trình phát, phần đọc không đổi.
@@ -105,8 +97,9 @@ Chương 5: …
 - Chưa kiểm: phát thử một MP3 qua đường công khai trên cụm (có tua được không); audio hiện được tạo ở máy
   nào (`vieneu-tts` trên cụm đang 0 bản chạy). Kiểm hai việc này đầu tiên.
 - Tải sẵn tốn thêm dữ liệu của người nghe: tối đa một chương không được nghe tới.
+- Link đầy đủ được lưu ở dịch vụ đọc: đổi tên miền của `file-mcrs` thì phải đăng lại.
 - Thứ tự deploy: file-mcrs, dịch vụ đọc, rồi dịch vụ dịch, rồi web.
-- Mỗi phần có test; API mới có test 401/403/2xx.
+- Mỗi phần có test.
 
 ## Để người làm tự quyết
 
