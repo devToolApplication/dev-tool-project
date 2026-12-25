@@ -118,7 +118,7 @@ Không được chuyển token sang `--config` vì sẽ lộ trên dòng lệnh.
 
 **Dọn tiến trình.** Hiện service giết cả process group (SIGTERM, sau 1 giây SIGKILL).
 - Claude: giữ nguyên bằng `spawnClaudeCodeProcess`.
-- Codex: SDK chỉ gửi SIGTERM cho tiến trình `codex`. Đã thử trên 0.180.0: `codex` tự dọn tiến trình MCP con và cháu, nên không cần wrapper. Nếu `codex` không thoát sau 5 giây, service trả kết quả và log warning, tiến trình đó có thể còn lại.
+- Codex: SDK chỉ gửi SIGTERM cho tiến trình `codex`. Đã thử trên 0.180.0: `codex` tự dọn tiến trình MCP con và cháu, nên không cần wrapper. Nếu `codex` không thoát sau 5 giây, service SIGKILL tiến trình đó (lấy qua `diagnostics_channel` vì SDK không lộ ra), chờ SDK dọn file tạm tối đa 1 giây rồi trả kết quả và log warning.
 
 ## 7. Kiểm thử
 
