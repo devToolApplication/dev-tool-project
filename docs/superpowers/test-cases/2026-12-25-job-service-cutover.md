@@ -5,6 +5,13 @@ Mọi `<...>` bên dưới phải thay bằng giá trị thật. Không in, khô
 
 **Trạng thái:** chưa diễn tập trên dữ liệu thật. Phần Diễn tập chưa đạt thì không mở cửa sổ cutover.
 
+## Chặn cutover (phát hiện khi chạy cục bộ với định nghĩa job thật, 2026-12-25)
+
+- 5 job dùng credential Keycloak nhúng trong job (`auth.type = KEYCLOAK_CLIENT_CREDENTIALS`). Bản mới không hỗ trợ: chạy là `FAILED Secret unavailable`.
+- Migration sẽ **tắt** 2 job đang bật trong số đó: `KOC_DISCOVERY_WORKFLOW_CONTINUOUS`, `AI_TASK_RECOVERY`.
+- Trước cutover phải chọn: chuyển credential thành Secret rồi đổi job sang `SECRET_REF` (tự động trong migration, hoặc làm tay trên web sau cutover).
+- `job_runs` đang có 18 run `RUNNING` kẹt từ trước, nên bước "không còn run RUNNING" không thể đạt nguyên văn: chỉ cần chắc không có run nào đang thực sự chạy.
+
 ## 0. Trước đó: publish core 1.5.0
 
 1. Merge nhánh core-lib, chạy workflow `Publish core packages` (`workflow_dispatch`).
