@@ -1,0 +1,282 @@
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mockup</title><style>:root {
+  --app-transparent: transparent;
+  --app-color-scheme: light;
+
+  /* Shared scale */
+  --app-space-1: 0.25rem;
+  --app-space-2: 0.5rem;
+  --app-space-3: 0.75rem;
+  --app-space-4: 1rem;
+  --app-radius-sm: 0.375rem;
+  --app-radius-md: 0.5rem;
+  --app-radius-lg: 0.75rem;
+  --app-font-size-xs: 0.75rem;
+  --app-font-size-sm: 0.875rem;
+  --app-font-size-md: 1rem;
+  --app-font-sans: 'Inter Variable', system-ui, sans-serif;
+  --app-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --app-space-6: 1.5rem;
+
+  /* Control sizing */
+  --app-control-height-sm: 2rem;
+  --app-control-height-md: 2.5rem;
+  --app-control-height-lg: 2.75rem;
+
+  /* Focus tokens */
+  --app-focus-width: 2px;
+  --app-focus-offset: 2px;
+  --app-focus-ring: color-mix(in srgb, var(--app-primary) 65%, transparent);
+
+  /* Typography tokens */
+  --app-line-height-tight: 1.25;
+  --app-font-weight-medium: 500;
+
+  /* Motion tokens */
+  --app-motion-fast: 120ms;
+  --app-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Shared stacking */
+  --app-z-content: 1;
+  --app-z-header: 20;
+  --app-z-sidebar-mask: 25;
+  --app-z-sidebar: 30;
+  --app-z-sidebar-flyout: 40;
+  --app-z-drawer: 2300;
+  --app-z-confirm-dialog: 2500;
+  --app-z-loading: 2600;
+
+  /* Badge */
+  --app-badge-gap: var(--app-space-1);
+  --app-badge-sm-padding: 0.1875rem var(--app-space-2);
+  --app-badge-md-padding: 0.3125rem 0.625rem;
+  --app-badge-sm-font-size: 0.6875rem;
+  --app-badge-md-font-size: var(--app-font-size-xs);
+
+  /* Colors — light */
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-surface-alt: #f8fafc;
+  --app-surface-soft: #f1f5f9;
+  --app-surface-strong: #ffffff;
+  --app-card-bg: var(--app-surface);
+  --app-card-bg-strong: var(--app-surface);
+  --app-card-surface: var(--app-surface);
+  --app-card-surface-strong: var(--app-surface);
+  --app-table-header-bg: #f8fafc;
+  --app-card-highlight: none;
+  --app-text: #0f172a;
+  --app-text-muted: #475569;
+  --app-text-soft: #334155;
+  --app-border: #e2e8f0;
+  --app-border-soft: #eef2f6;
+  --app-border-strong: #cbd5e1;
+  --app-primary: #4338ca;
+  --app-primary-hover: #3730a3;
+  --app-primary-active: #312e81;
+  --app-control-on-primary: #ffffff;
+  --app-input-bg: #f1f5f9;
+  --app-input-border: #cbd5e1;
+  --app-overlay-bg: #ffffff;
+  --app-overlay-text: var(--app-text);
+  --app-link: #4338ca;
+  --app-active-bg: #eef2ff;
+  --app-active-text: #3730a3;
+  --app-active-border: #c7d2fe;
+  --app-ok-bg: #dcfce7;
+  --app-ok-text: #166534;
+  --app-ok: #15803d;
+  --app-bad-bg: #fee2e2;
+  --app-bad-text: #991b1b;
+  --app-bad: #b91c1c;
+  --app-bad-border: #fecaca;
+  --app-warn-bg: #fef3c7;
+  --app-warn-text: #92400e;
+  --app-warn-border: #fde68a;
+  --app-ai-bg: #f5f3ff;
+  --app-ai-border: #c4b5fd;
+  --app-ai-text: #5b21b6;
+  --app-neutral-bg: #f1f5f9;
+  --app-neutral-text: #334155;
+  --app-candle-up: #16a34a;
+  --app-candle-down: #dc2626;
+  --app-chart-bg: #ffffff;
+  --app-chart-grid: #eef2f6;
+  --app-chart-zone: #f59e0b;
+  --app-chart-ma: #2563eb;
+  --app-custom-light-primary: #4338ca;
+  --app-custom-dark-primary: #22c55e;
+  --app-custom-light-surface: #ffffff;
+  --app-custom-dark-surface: #0b1220;
+  --app-custom-light-border: #e2e8f0;
+  --app-custom-dark-border: #1e293b;
+  --app-custom-light-success-text: #166534;
+  --app-custom-dark-success-text: #86efac;
+  --app-custom-light-danger-text: #991b1b;
+  --app-custom-dark-danger-text: #fca5a5;
+  --app-custom-light-select-bg: #ffffff;
+  --app-custom-dark-select-bg: #111827;
+  --app-custom-light-input-bg: #f1f5f9;
+  --app-custom-dark-input-bg: #111827;
+  --app-custom-light-select-text: var(--app-text);
+  --app-custom-dark-select-text: var(--app-text);
+  --app-custom-light-input-text: var(--app-text);
+  --app-custom-dark-input-text: var(--app-text);
+  --app-custom-light-text: var(--app-text);
+  --app-custom-dark-text: var(--app-text);
+  --app-custom-input-bg: var(--app-input-bg);
+  --app-custom-input-text: var(--app-text);
+  --app-tab-list-bg: var(--app-surface-alt);
+  --app-tab-list-border: var(--app-border);
+  --app-tab-text: var(--app-text-muted);
+  --app-tab-text-active: var(--app-text);
+  --app-tab-active-bg: var(--app-surface);
+  --app-sidebar-text: var(--app-text);
+  --app-sidebar-muted: var(--app-text-muted);
+  --app-sidebar-border: var(--app-border);
+  --app-sidebar-brand-bg: var(--app-primary);
+  --app-sidebar-brand-text: var(--app-control-on-primary);
+  --app-shell-sidebar-bg: var(--app-surface);
+  --app-layout-background: var(--app-bg);
+  --app-layout-stars: none;
+  --app-layout-stars-opacity: 0;
+  --app-layout-streaks: none;
+  --app-layout-streaks-opacity: 0;
+  --app-control-secondary-bg: var(--app-surface);
+  --app-control-secondary-border: var(--app-border-strong);
+  --app-control-secondary-text: var(--app-text);
+  --app-control-success-bg: var(--app-ok-bg);
+  --app-control-success-border: var(--app-ok);
+  --app-control-success-text: var(--app-ok-text);
+  --app-control-info-bg: var(--app-active-bg);
+  --app-control-info-border: var(--app-active-border);
+  --app-control-info-text: var(--app-active-text);
+  --app-control-warn-bg: var(--app-warn-bg);
+  --app-control-warn-border: var(--app-warn-border);
+  --app-control-warn-text: var(--app-warn-text);
+  --app-control-danger-bg: var(--app-bad-bg);
+  --app-control-danger-bg-hover: var(--app-bad-border);
+  --app-control-danger-border: var(--app-bad);
+  --app-control-danger-text: var(--app-bad-text);
+  --app-control-contrast-bg: #0f172a;
+  --app-control-contrast-border: #0f172a;
+  --app-control-contrast-text: #f8fafc;
+  --app-control-ai-bg: var(--app-ai-bg);
+  --app-control-ai-border: var(--app-ai-border);
+  --app-control-ai-text: var(--app-ai-text);
+  --app-chart-success: var(--app-candle-up);
+  --app-chart-danger: var(--app-candle-down);
+  --app-chart-overlay-text: #ffffff;
+  --app-chart-primary-fill: rgba(67,56,202,.12);
+  --app-chart-info-fill: rgba(37,99,235,.14);
+  --app-shadow-xs: 0 1px 2px rgba(15,23,42,.06);
+  --app-shadow-sm: 0 2px 6px rgba(15,23,42,.08);
+  --app-shadow-md: 0 6px 18px rgba(15,23,42,.1);
+  --app-shadow-lg: 0 12px 32px rgba(15,23,42,.12);
+  --app-shadow-overlay: 0 12px 32px rgba(15,23,42,.14);
+  --app-overlay-scrim: rgba(15,23,42,.35);
+}
+
+@layer utilities {
+  .bg-base {
+    background: var(--app-bg);
+  }
+  .bg-surface {
+    background: var(--app-surface);
+  }
+  .bg-surface-alt {
+    background: var(--app-surface-alt);
+  }
+  .text-base-foreground {
+    color: var(--app-text);
+  }
+  .border-default {
+    border-color: var(--app-border);
+  }
+  .app-bg-base {
+    background: var(--app-bg);
+  }
+  .app-bg-surface {
+    background: var(--app-surface);
+  }
+  .app-bg-card {
+    background: var(--app-card-surface);
+  }
+  .app-bg-card-strong {
+    background: var(--app-card-surface-strong);
+  }
+  .app-bg-soft {
+    background: var(--app-surface-soft);
+  }
+  .app-bg-primary {
+    background: var(--app-primary);
+  }
+  .app-bg-primary-soft {
+    background: var(--app-chart-primary-fill);
+  }
+  .app-text {
+    color: var(--app-text);
+  }
+  .app-text-muted {
+    color: var(--app-text-muted);
+  }
+  .app-text-soft {
+    color: var(--app-text-soft);
+  }
+  .app-text-danger {
+    color: var(--app-control-danger-text);
+  }
+  .app-text-success {
+    color: var(--app-control-success-text);
+  }
+  .app-text-primary {
+    color: var(--app-primary);
+  }
+  .app-text-overlay {
+    color: var(--app-chart-overlay-text);
+  }
+  .app-border {
+    border-color: var(--app-border);
+  }
+  .app-border-soft {
+    border-color: var(--app-border-soft);
+  }
+  .app-border-strong {
+    border-color: var(--app-border-strong);
+  }
+  .app-border-primary {
+    border-color: var(--app-primary);
+  }
+  .app-hover-border-primary:hover {
+    border-color: var(--app-primary);
+  }
+  .app-shadow-sm {
+    box-shadow: var(--app-shadow-sm);
+  }
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--app-font-family,system-ui);background:var(--app-bg,#f6f8fb);color:var(--app-text,#111827);font-size:14px;line-height:1.5;padding:24px;max-width:1200px;margin:auto}
+h1{font-size:22px}h2{font-size:13px;margin:32px 0 12px;text-transform:uppercase;letter-spacing:.06em;color:var(--app-text-muted,#6b7280)}
+.m{color:var(--app-text-muted,#6b7280);font-size:12px}
+.card{background:var(--app-surface,#fff);border:1px solid var(--app-border,#e5e7eb);border-radius:var(--app-radius-md,10px);padding:16px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.b{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--app-border,#e5e7eb);background:var(--app-surface,#fff);font-weight:600;font-size:13px}
+.b.p{background:var(--app-primary,#4f46e5);border-color:transparent;color:#fff}.b.d{color:#b91c1c}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.in{border:1px solid var(--app-border,#e5e7eb);border-radius:8px;min-height:36px;padding:6px 10px;background:var(--app-surface,#fff);min-width:150px}
+.chip{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.ok{background:#dcfce7;color:#166534}.off{background:#fef3c7;color:#92400e}.bad{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:var(--app-text-muted,#6b7280);padding:8px;border-bottom:1px solid var(--app-border,#e5e7eb)}
+td{padding:10px 8px;border-bottom:1px solid var(--app-border,#e5e7eb);vertical-align:middle}
+.acts{display:flex;gap:6px;flex-wrap:wrap}.acts .b{min-height:32px;padding:0 10px;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.dr label{display:block;font-weight:600;font-size:12px;margin:10px 0 4px}.dr .in{width:100%}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.alert{background:#fef3c7;color:#92400e;border-radius:8px;padding:10px 12px;font-size:13px;margin-top:10px}
+.books{display:grid;grid-template-columns:1fr;gap:10px}
+.sk{height:10px;border-radius:5px;background:var(--app-border,#e5e7eb);margin-top:8px}
+@media(max-width:700px){body{padding:12px}.two,.row{grid-template-columns:1fr}
+ thead{display:none}tr{display:block;border:1px solid var(--app-border,#e5e7eb);border-radius:10px;padding:8px;margin-bottom:10px}td{display:block;border:0;padding:4px}.in{width:100%}}
+</style><body><h2>Tìm nguồn · khi duyệt danh sách</h2><div class=books><div class=card><b>Vạn Cổ Thần Đế</b><div class=m>Phi Thiên Ngư · Huyền huyễn</div><div>Tám trăm năm trước, con trai Minh Đế bị vị hôn thê giết hại…</div></div><div class=card><b>Đại Phụng Đả Canh Nhân</b><div class=m>Mại Báo · Tiên hiệp</div><div class=sk></div><div class=sk style="width:70%"></div></div><div class=m style="text-align:center">… 30 cuốn; mô tả hiện dần …</div><div style="text-align:center"><span class="b p">Tải thêm</span></div></div>
+<h2>Đang tải · lỗi</h2><div class=acts><span class=b>◌ Đang tải…</span><span class="chip bad">Không tải thêm được. Bấm lại để thử.</span></div>
+<h2>Khi tìm theo từ khoá</h2><div class=alert>Chỉ xem được 30 kết quả đầu, hãy gõ tên cụ thể hơn.</div>
