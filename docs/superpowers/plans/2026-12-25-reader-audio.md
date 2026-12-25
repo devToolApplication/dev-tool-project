@@ -37,6 +37,8 @@
   `curl -sS -D - -o /dev/null -H 'Range: bytes=0-1023' https://api.169.58.153.62.nip.io/file-mcrs/v1/public/files/view/<fileId>`.
   Expected: `206`, `content-type: audio/mpeg`, có `content-range`. Ghi lại cả `content-length` của file đầy đủ.
 - [ ] **Step 2:** Xác định máy đang tạo giọng (biến `TOOL_MCRS_BASE_URL` và TTS profile đang bật; `vieneu-tts` trên cụm đang 0 bản chạy).
+  Kết quả Step 1 (25/12/2026): đạt. `206`, `audio/mpeg`, `content-range: bytes 0-1023/4190637`; tải đủ
+  4,2 MB mất khoảng 4 giây từ container làm việc. Step 2 chưa kiểm (không chặn việc viết code).
 - [ ] **Step 3:** Ghi hai kết quả vào plan này. Step 1 không đạt thì dừng và báo người dùng.
 
 ### Task 1: novel-reader-service nhận và trả `audioUrl`
