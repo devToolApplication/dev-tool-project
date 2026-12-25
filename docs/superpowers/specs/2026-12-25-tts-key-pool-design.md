@@ -12,7 +12,7 @@ Gửi một đoạn chữ, nhận ngay file MP3 có ngữ điệu (Gemini TTS). 
 
 Làm:
 - API tạo giọng nói, trả MP3 trong cùng request.
-- Pool key lưu database, có loại (`type`), thêm/sửa/tắt/xoá qua API.
+- Pool key lấy từ bảng secret sẵn có `ai_agent_secret`; loại key là `category`.
 - Xoay vòng, đếm lượt theo ngày, tự chuyển key khi hết lượt.
 - Một loại: `GOOGLE_TTS` (Gemini API).
 
@@ -28,7 +28,7 @@ Không được xảy ra: key xuất hiện trong log, response, thông báo l�
 | Phương án | Được | Mất |
 |---|---|---|
 | A. Key trong Secret K8s | Ít code | Đổi key phải khởi động lại, khó quản loại và hạn mức |
-| **B. Key mã hoá trong MongoDB, có API quản lý** (đã chọn) | Đổi ngay, xem được lượt còn lại, làm màn quản lý sau được | Nhiều code hơn, thêm một khoá mã hoá |
+| **B. Key mã hoá trong MongoDB, có API quản lý** (đã chọn, dùng bảng `ai_agent_secret` sẵn có) | Đổi ngay, xem được lượt còn lại, làm màn quản lý sau được | Nhiều code hơn |
 
 ## 4. Ràng buộc từ Google
 
@@ -50,7 +50,7 @@ Mọi đường dẫn nằm dưới context path `/ai-agent-mcrs`.
 | `text` | có | 1–5.000 ký tự. Đọc nguyên văn, cho phép thẻ như `<laugh>`, `<sigh>` |
 | `voice` | không | Tên giọng Gemini, mặc định `Kore` |
 | `style` | không | Chỉ dẫn ngữ điệu, tối đa 300 ký tự, ví dụ `furious, shouting` |
-| `type` | không | Loại key, mặc định `GOOGLE_TTS` |
+| `type` | không | Loại key = `category` trong bảng secret, mặc định `GOOGLE_TTS` |
 
 Thành công: `200`, `Content-Type: audio/mpeg`, thân là MP3 (mono, 128 kbps). Không bọc `ApiResponse`.
 Lỗi: `ApiResponse` chuẩn như các API khác.
@@ -59,25 +59,37 @@ Quyền: `AI_AGENT_SERVICE` hoặc `AI_AGENT_ADMIN`.
 
 ### 5.2. Quản lý key
 
-`/v1/admin/tts-keys`, quyền `AI_AGENT_ADMIN`.
+Key là một dòng trong `ai_agent_secret` (MongoDB của `ai-agent-mcrs`):
+
+| Cột | Giá trị |
+|---|---|
+| `category` | `GOOGLE_TTS` |
+| `code` | Tên key, duy nhất trong loại |
+| `secret_value` | API key, mã hoá định dạng `v1.` (AES-256-GCM) như dữ liệu đang có |
+| `enabled` | Bật/tắt |
+
+Bảng còn nhưng API quản lý đã bị gỡ khỏi `master` khi service chuyển sang cổng giao việc agent. Khôi phục một bản gọn theo chuẩn hiện tại (`modules/secret`), quyền `AI_AGENT_ADMIN`:
 
 | Method | Đường dẫn | Việc |
 |---|---|---|
-| GET | `/v1/admin/tts-keys` | Danh sách, kèm lượt đã dùng hôm nay và trạng thái |
-| POST | `/v1/admin/tts-keys` | Thêm: `name`, `type`, `apiKey`, `dailyLimit` (mặc định 10), `note` |
-| PUT | `/v1/admin/tts-keys/{id}` | Sửa `name`, `dailyLimit`, `note`, `enabled`, hoặc thay `apiKey` |
-| DELETE | `/v1/admin/tts-keys/{id}` | Xoá |
+| GET | `/v1/admin/ai-agent-secrets` | Danh sách (lọc `category`) |
+| POST | `/v1/admin/ai-agent-secrets` | Thêm |
+| PUT | `/v1/admin/ai-agent-secrets/{id}` | Sửa, bật/tắt, thay giá trị |
+| DELETE | `/v1/admin/ai-agent-secrets/{id}` | Xoá |
+| GET | `/v1/admin/tts-keys` | Lượt đã dùng hôm nay và trạng thái từng key TTS |
 
-`apiKey` chỉ ghi vào, không bao giờ trả ra; response chỉ có 4 ký tự cuối.
+Giá trị key chỉ ghi vào, không API nào trả ra (khác bản cũ có trả `value` cho admin).
+Không đổi cấu trúc bảng: `ai-agent-sdk-service` cũng đọc bảng này theo `code`.
 
-Trạng thái một key: `READY`, `EXHAUSTED` (hết lượt hôm nay), `INVALID` (Google từ chối key), `DISABLED` (người dùng tắt).
+Trạng thái một key TTS: `READY`, `EXHAUSTED` (hết lượt hôm nay), `INVALID` (Google từ chối key; thay giá trị thì xoá trạng thái này), `DISABLED`.
 
 ## 6. Xoay vòng và hạn mức
 
 - Key hợp lệ để chọn: đúng `type`, đang bật, không `INVALID`, chưa hết lượt hôm nay.
 - Chọn key **lâu nhất chưa dùng**. Việc chọn và cộng lượt là một thao tác nguyên tử trên MongoDB, đúng cả khi chạy nhiều pod.
-- "Ngày" tính theo `America/Los_Angeles` (Google đặt lại lượt lúc 0 giờ giờ Thái Bình Dương, khoảng 15:00 giờ Việt Nam vào mùa đông). Không cần job đặt lại: mỗi key lưu ngày của bộ đếm, sang ngày mới thì coi như 0.
+- "Ngày" tính theo `America/Los_Angeles` (Google đặt lại lượt lúc 0 giờ giờ Thái Bình Dương, khoảng 15:00 giờ Việt Nam vào mùa đông). Không cần job đặt lại: bộ đếm lưu trong collection riêng `tts_key_usage` kèm ngày, sang ngày mới thì coi như 0.
 - Lượt được tính khi đã gửi request sang Google, kể cả khi thất bại.
+- Hạn mức mỗi key mỗi ngày là một cấu hình chung theo loại (`tts.daily-limit`, mặc định 10).
 
 | Google trả về | Xử lý |
 |---|---|
@@ -100,13 +112,13 @@ Lỗi trả cho người gọi:
 - `modules/tts/{api, application, domain, infrastructure}`. `domain` chứa quy tắc chọn key, ngày hạn mức, và port `SpeechProvider` (mỗi `type` một bản).
 - `integrations/googletts`: gọi `POST https://generativelanguage.googleapis.com/v1beta/interactions`, header `x-goog-api-key`. `style` gửi trong `annotations[].speech_metadata.style`, không ghép vào `text`. Model cấu hình được, mặc định `gemini-3.8-flash-tts`.
 - `integrations/audio`: đổi WAV sang MP3.
-- MongoDB collection `tts_api_keys`.
-- Key mã hoá AES-256-GCM bằng `TTS_KEY_ENCRYPTION_KEY` (32 byte, base64) trong Secret của service. Thiếu biến này thì service không khởi động.
+- MongoDB: đọc `ai_agent_secret`, thêm collection `tts_key_usage` (lượt, ngày, lần dùng cuối, trạng thái).
+- Giải mã bằng đúng khoá đã mã hoá dữ liệu `v1.` hiện có, lấy từ Secret của service. Plan phải xác nhận tên biến và lớp mã hoá của core `1.0.0`. Thiếu khoá thì service không khởi động.
 
 ## 8. Phần liên quan ngoài service
 
 - `server-install`: thêm realm role `AI_AGENT_ADMIN`, gán cho quản trị viên; audience `ai-agent-mcrs` cho token người dùng nếu chưa có.
-- Secret `ai-agent-mcrs-secret`: thêm `TTS_KEY_ENCRYPTION_KEY`.
+- Secret `ai-agent-mcrs-secret`: bảo đảm có khoá mã hoá secret.
 - Cluster phải ra được `generativelanguage.googleapis.com`.
 
 ## 9. Kiểm thử
