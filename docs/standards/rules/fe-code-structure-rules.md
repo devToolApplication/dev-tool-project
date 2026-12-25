@@ -757,6 +757,8 @@ Không chắc → để trong feature. Chuyển lên shared khi feature thứ ha
 - **PHẢI** ô có hơn một phần tử là component `*-cell` gắn qua `customTemplateKey`.
 - **PHẢI** bảng có `filters`: không gọi `loadPage()` trong `ngOnInit` (filter tự phát lần đầu); bind cả `(search)` và `(resetFilter)`.
 - **NÊN** cột phụ ẩn trên mobile; bảng dài dùng chế độ thẻ trên mobile khi `app-table` hỗ trợ.
+- **PHẢI** nút thao tác trên dòng khai báo bằng `TableConfig.rowActions` và xử lý ở output `rowAction`; không tự vẽ cột `actions`.
+- **PHẢI** màn không dùng được `app-list-page` mà vẫn cần chip và bộ lọc thì dùng `app-list-toolbar`.
 
 ### 10.5. Bộ lọc (`app-filter-panel`)
 
@@ -793,6 +795,15 @@ Không chắc → để trong feature. Chuyển lên shared khi feature thứ ha
 - **PHẢI** một trọng tâm chính trong khung nhìn đầu tiên; phần còn lại hạ xuống phụ hoặc nâng cao.
 - **PHẢI** mỗi vùng tải dữ liệu có đủ ba trạng thái: đang tải (`app-loading-skeleton`/`app-skeleton-*`), rỗng (`app-empty-state`), lỗi (`app-error-state` có `errorMessage`).
 - Skeleton giữ đúng kích thước vùng thật để trang không nhảy.
+
+**Chuẩn màn danh sách** (mẫu: Trade Bot > Setup):
+
+1. **PHẢI** đầu trang có tiêu đề, một dòng mô tả, nút chính ở góc phải. Màn mở từ menu không có breadcrumb; màn chi tiết giữ đường về màn cha, không có "Home".
+2. **PHẢI** số liệu tổng dùng `app-stat-strip`, không thẻ rời, không viết thành câu.
+3. **PHẢI** lọc theo trạng thái hoặc loại là chip, trường còn lại sau nút "Lọc"; màn chỉ có một ô tìm kiếm thì hiện luôn.
+4. **PHẢI** nút trên dòng là icon có `ariaLabel` và chú thích, cột cuối; xoá luôn hỏi xác nhận; bấm nút không mở dòng.
+5. **PHẢI** ngày giờ `dd/MM/yyyy HH:mm` qua `shared/utils/date-time.ts` (lịch sử chạy job thêm giây). Ngoại lệ: thời gian tương đối, nhật ký gọi AI, trục biểu đồ.
+6. **PHẢI** đủ ba trạng thái tải, rỗng, lỗi.
 
 ### 11.5. A11y
 
@@ -1246,6 +1257,7 @@ Code hiện có lệch rule ở các điểm sau. Không bắt sửa hết một
 - [ ] Màu, khoảng cách qua token; tím chỉ ở variant `ai`; CSS mobile-first; không cuộn ngang ở 375px.
 - [ ] Đủ loading/empty/error; một trọng tâm chính trong khung nhìn đầu.
 - [ ] Chữ qua i18n `vi` + `en`; nút icon có `ariaLabel`; dùng được bằng bàn phím.
+- [ ] Đúng chuẩn màn danh sách (mục 11.4); `theme/ui-consistency.spec.ts` xanh, không thêm vào `ALLOW`.
 
 **Test**
 - [ ] Có `.spec.ts` cho mọi file ở bảng 13.1; story khi ≥ 3 trạng thái; E2E ở 375px và 1440px.
