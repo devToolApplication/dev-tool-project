@@ -33,9 +33,9 @@ Người yêu cầu chọn 2, kèm điều kiện giữ đủ tham số hiện t
 ## 3. Kiến trúc
 
 - `AgentRuntime.execute(request, context)` và `AgentRuntimeProvider` không đổi, nên `aiTaskService` và hàng đợi không phải sửa cách gọi.
-- Hai adapter mới đặt ở `src/modules/agent-runtime/integrations/` (`arch:check` chỉ cho import `@openai/*`, `@anthropic-ai/*` trong `integrations/`). Việc lắp ghép ở `main.ts`.
+- Hai adapter mới đặt ở `src/integrations/codex/` và `src/integrations/claude/` theo mục 2.1 của quy chuẩn Node.js; sửa rule `arch:check` để cho phép. Việc lắp ghép ở `main.ts`.
 - Xoá khi xong: `agentCliRuntime.ts`, `agentCliOutput.ts`, phần profile trong `agentCliFiles.ts`, `codexCliPath.ts` nếu không còn ai dùng, và parser thứ hai trong `aiTaskCallbackService.ts`.
-- `cliProcessRunner.ts` chỉ giữ phần dùng để dọn cây tiến trình (xem mục 6).
+- `cliProcessRunner.ts` bị xoá; phần dọn cây tiến trình chuyển vào adapter Claude (xem mục 6).
 - Phiên bản ghim: `@openai/codex-sdk@0.180.0` (khớp CLI đang dùng), `@anthropic-ai/claude-agent-sdk@0.3.357` (khớp `claude-code` 2.1.357).
 - `@modelcontextprotocol/sdk` nâng từ `^0.5.0` lên `^1.29.0` (peer dependency của Claude Agent SDK). `mcpHealthChecker.ts` đang dùng thư viện này nên phải kiểm thử lại. Thêm peer `@anthropic-ai/sdk >=0.93.0`.
 
@@ -93,14 +93,14 @@ Không được chuyển token sang `--config` vì sẽ lộ trên dòng lệnh.
 
 Đã thử trên `codex-cli 0.180.0`: `bearer_token_env_var` và ghi đè `url` bằng `-c` đều được nhận (`codex mcp get`). Chưa thử kết nối thật tới MCP server.
 
-Cần kiểm tra: `agentHomeTemplateSync` có ghi đè `config.toml` đã nằm trên môi trường đang chạy không.
+`agentHomeTemplateSync` ghi đè `config.toml` mỗi lần khởi động, nên môi trường đang chạy nhận cấu hình mới. Token của `GoogleMcp` dùng biến `GMAIL_MCP_TOKEN` (agent Claude đã tham chiếu biến này nhưng chưa nằm trong allowlist).
 
 ### Token đang nằm trong repo
 `agent-home/agents/playwright-agent/codex/config.toml` chứa một Bearer token viết thẳng cho `GoogleMcp`. Đợt này chuyển sang biến môi trường. **Token đó cần được thu hồi và cấp lại**, vì đã có trong lịch sử git.
 
 ## 6. Kết quả, lỗi và tiến trình
 
-`AgentExecutionResult` và response thêm: `finalText`, `usage`. `threadId`, `structuredOutput`, `errorCode` giữ tên.
+`AgentExecutionResult` và response thêm: `finalText`, `usage`, `errorMessage` (chỉ lỗi provider báo trong event, không kèm stderr). `threadId`, `structuredOutput`, `errorCode` giữ tên.
 
 | Field | Codex | Claude |
 |---|---|---|
@@ -118,7 +118,7 @@ Cần kiểm tra: `agentHomeTemplateSync` có ghi đè `config.toml` đã nằm 
 
 **Dọn tiến trình.** Hiện service giết cả process group (SIGTERM, sau 1 giây SIGKILL).
 - Claude: giữ nguyên bằng `spawnClaudeCodeProcess`.
-- Codex: SDK chỉ gửi tín hiệu cho tiến trình `codex` và không có hook spawn. Phải test trước: huỷ task có MCP stdio (Playwright), xem còn tiến trình con không. Nếu còn, dùng `codexPathOverride` trỏ tới wrapper tạo process group (lưu ý khi đó SDK không tự thêm thư mục công cụ đi kèm vào `PATH`).
+- Codex: SDK chỉ gửi SIGTERM cho tiến trình `codex`. Đã thử trên 0.180.0: `codex` tự dọn tiến trình MCP con và cháu, nên không cần wrapper. Nếu `codex` không thoát sau 5 giây, service trả kết quả và log warning, tiến trình đó có thể còn lại.
 
 ## 7. Kiểm thử
 
