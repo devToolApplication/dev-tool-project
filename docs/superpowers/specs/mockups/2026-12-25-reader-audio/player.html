@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: trình phát audio</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#8a857c;font-family:'Be Vietnam Pro',system-ui,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  h2{margin:0 0 8px;font-size:13px;color:#fff}
+  .phone{width:375px;height:700px;display:flex;flex-direction:column;background:#f4ecd8;color:#3a2f1f;--line:#ddd0b0;--bg:#f4ecd8;overflow:hidden;border-radius:14px}
+  .dark{background:#161514;color:#d6d1c7;--line:#34312d;--bg:#161514}
+  .wide{width:1000px;height:640px}
+  .top{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}
+  article{flex:1;overflow:hidden;padding:18px;font:18px/1.8 'Noto Serif',Georgia,serif;width:100%;max-width:680px;margin:0 auto}
+  article small{display:block;font:600 13px 'Be Vietnam Pro',system-ui,sans-serif;opacity:.8}
+  article h1{font-size:23px;margin:0 0 12px;line-height:1.35}
+  article p{margin:0 0 1em}
+  .player{border-top:1px solid var(--line);padding:6px 12px 4px;background:var(--bg);width:100%;max-width:680px;margin:0 auto}
+  .seek{display:flex;align-items:center;gap:8px;font-size:12px;font-variant-numeric:tabular-nums}
+  .seek input{flex:1;accent-color:#a8341f;height:28px}
+  .row{display:flex;align-items:center;justify-content:space-between}
+  button{min-width:44px;min-height:44px;border:0;background:transparent;color:inherit;font:600 12px 'Be Vietnam Pro',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center}
+  button.play{width:52px;height:52px;border-radius:50%;background:#a8341f;color:#fff}
+  button.speed{border:1px solid var(--line);border-radius:999px;min-height:36px}
+  svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .fill svg{fill:currentColor}
+  .note{font-size:12px;padding:2px 0 6px;text-align:center}
+  .nav{display:flex;border-top:1px solid var(--line);font:600 12px 'Be Vietnam Pro',system-ui,sans-serif}
+  .nav span{flex:1;text-align:center;padding:18px 0}
+</style>
+</head>
+<body>
+<template id="p">
+  <div class="player">
+    <div class="seek"><span class="now">03:12</span><input type="range" value="22" aria-label="Vị trí trong audio"><span class="len">14:40</span></div>
+    <div class="row">
+      <button aria-label="Chương trước"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button>
+      <button aria-label="Lùi 15 giây"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg>&nbsp;15</button>
+      <button class="play fill" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" class="icon"><path d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg></button>
+      <button aria-label="Tiến 15 giây">15&nbsp;<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
+      <button aria-label="Chương sau"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+      <button class="speed" aria-label="Tốc độ phát">1.0×</button>
+    </div>
+  </div>
+</template>
+<div><h2>1. Đang phát (375px, nền giấy)</h2><div class="phone" data-state="playing"></div></div>
+<div><h2>2. Chưa bấm phát (nền tối)</h2><div class="phone dark" data-state="idle"></div></div>
+<div><h2>3. Chương sau không có audio</h2><div class="phone" data-state="end"></div></div>
+<div><h2>4. Lỗi tải audio</h2><div class="phone dark" data-state="error"></div></div>
+<div><h2>5. Màn rộng (1000px)</h2><div class="phone wide" data-state="playing"></div></div>
+<script>
+const text = `<small>Chương 5</small><h1>Đêm mưa ở trạm gác</h1>
+<p>Mưa đổ xuống từ chập tối, đến nửa đêm vẫn chưa có dấu hiệu ngớt. Tô Mặc ngồi sát đống lửa, hong đôi bàn tay đã lạnh cóng.</p>
+<p>“Cậu nghe thấy gì không?” Người gác già bỗng hạ giọng.</p>
+<p>Ngoài cửa chỉ có tiếng nước chảy. Nhưng rất lâu sau, giữa tiếng mưa vang lên ba tiếng gõ, chậm và đều.</p>`;
+const play = 'M8 5l11 7-11 7z';
+for (const phone of document.querySelectorAll('.phone')) {
+  const state = phone.dataset.state;
+  phone.innerHTML = `<div class="top"><span>‹ Trạm Gác Cuối</span><span>5/120</span></div><article>${text}</article>`;
+  phone.append(document.getElementById('p').content.cloneNode(true));
+  const player = phone.querySelector('.player');
+  if (state !== 'playing') {
+    player.querySelector('.icon path').setAttribute('d', play);
+    player.querySelector('.play').setAttribute('aria-label', 'Phát');
+  }
+  if (state === 'idle') { player.querySelector('input').value = 0; player.querySelector('.now').textContent = '00:00'; }
+  if (state === 'end') {
+    player.querySelector('input').value = 100; player.querySelector('.now').textContent = '14:40';
+    player.insertAdjacentHTML('afterbegin', '<div class="note" role="status">Chương 6 chưa có audio.</div>');
+  }
+  if (state === 'error') player.insertAdjacentHTML('afterbegin', '<div class="note" role="alert">Không tải được audio. Bấm phát để thử lại.</div>');
+  phone.insertAdjacentHTML('beforeend', '<div class="nav"><span>‹ Trước</span><span>Mục lục</span><span>Aa Chữ</span><span>Sau ›</span></div>');
+}
+</script>
+</body>
+</html>
