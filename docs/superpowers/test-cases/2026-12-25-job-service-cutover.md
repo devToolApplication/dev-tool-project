@@ -13,6 +13,12 @@ Mọi `<...>` bên dưới phải thay bằng giá trị thật. Không in, khô
 - `KOC_DISCOVERY_WORKFLOW_CONTINUOUS` (timeout 2 giờ) đã được xóa mềm trên production ngày 2026-12-25 theo yêu cầu. Giới hạn còn lại: bản mới hỏng với job có timeout trên 300.000 ms (không job nào còn lại vượt mức này); đừng nạp thẳng job như vậy vào DB.
 - `job_runs` có run `RUNNING` kẹt từ trước, nên bước "không còn run RUNNING" chỉ cần chắc không có run nào đang thực sự chạy.
 
+## Kết quả dry-run dự kiến (suy ra từ dữ liệu production, chưa chạy thật)
+
+- `convertedJobs`: 5 job dùng credential nhúng (`AI_AGENT_JOB_KOC_PHASE1/2/3`, `AI_TASK_RECOVERY`, và job KOC đã xóa mềm). `blockers` rỗng.
+- `problems`: 3 secret không giải mã được bằng khóa nào đang biết: `trade_bot_secret`, `KEYCLOAK_DEV_TOOL_SERVICE_AUTH`, `codex-live-quant-token-...`. Không job đang bật hay service target nào dùng chúng (chỉ job quant đã tắt dùng secret codex). Vì có `problems` nên lệnh thoát mã 1, nhưng `--apply` vẫn ghi phần còn lại. Còn khóa cũ thì truyền `JOB_LEGACY_ENCRYPTION_KEY`; không còn thì nhập lại hoặc xóa 3 secret đó.
+- Pod production không đặt `SECRET_ENCRYPTION_KEY`; `job-service-keycloak` đang mã hóa bằng khóa mặc định công khai trong mã nguồn. Migration mã hóa lại; nên rotate client secret của nó.
+
 ## 0. Trước đó: publish core 1.5.0
 
 1. Merge nhánh core-lib, chạy workflow `Publish core packages` (`workflow_dispatch`).
