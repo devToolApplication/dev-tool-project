@@ -15,10 +15,10 @@ Làm:
 - Pool key lấy từ bảng secret sẵn có `ai_agent_secret`; loại key là `category`.
 - Xoay vòng, đếm lượt theo ngày, tự chuyển key khi hết lượt.
 - Một loại: `GOOGLE_TTS` (Gemini API).
+- Màn web quản lý secret, gồm cả key TTS (mục 11).
 
 Không làm:
 - Chạy audio cho cả truyện, xếp hàng, lưu Pinata, sửa `novel-translate-service`.
-- Màn hình web quản lý key.
 - Nhiều người nói trong một request, stream, nhân bản giọng.
 
 Không được xảy ra: key xuất hiện trong log, response, thông báo lỗi hoặc repo.
@@ -135,3 +135,49 @@ Lỗi trả cho người gọi:
 | Giới hạn `text` 5.000 ký tự | Giữ audio dưới giới hạn đầu ra của model. Chưa thử ở độ dài này |
 | Không lưu file audio và không lưu chữ đã gửi | API chỉ để tạo và trả ngay |
 | Không chống gọi trùng (idempotency) | Không có trạng thái để trả lại; gọi lại là tạo mới và tốn lượt |
+
+## 11. Màn quản lý secret trên web (`dev-tool-web`)
+
+Web từng có màn này và bị bỏ khi dựng lại theo cấu trúc feature (commit `59164a29`, 2026-08-21). Dựng lại theo chuẩn hiện tại, không chép code cũ.
+
+### 11.1. Vị trí và quyền
+
+- Menu mới **AI Agent → Secret**, route `/ai-agent/secrets`, feature `features/ai-agent`.
+- Quyền `AI_AGENT_SECRET_WRITE` (web đã gán cho vai `AI_AGENT_ADMIN`).
+
+### 11.2. Danh sách
+
+```
+AI Agent › Secret                                             [+ Thêm secret]
+[Loại: Tất cả ▾]  [Tìm theo mã hoặc tên]
+Loại        Mã        Tên          Bật   Hôm nay   Trạng thái     Thao tác
+GOOGLE_TTS  key-01    Dự án A      ●     3/10      Sẵn sàng       Sửa · Tắt · Xoá
+GOOGLE_TTS  key-02    Dự án B      ●     10/10     Hết lượt       Sửa · Tắt · Xoá
+KEYCLOAK    m2m       Service m2m  ●     —         —              Sửa · Tắt · Xoá
+```
+
+- Phân trang phía server.
+- Cột **Hôm nay** và **Trạng thái** chỉ có với loại TTS, lấy từ `GET /v1/admin/tts-keys` một lần cho cả trang (không gọi từng dòng).
+- Trên điện thoại mỗi dòng thành một thẻ.
+
+### 11.3. Ngăn thêm và sửa
+
+| Ô | Ghi chú |
+|---|---|
+| Loại (`category`) | Chọn `GOOGLE_TTS` hoặc nhập loại khác; khoá khi sửa |
+| Mã (`code`) | Duy nhất trong loại; khoá khi sửa |
+| Tên | Ví dụ tên dự án Google, để khỏi thêm hai key cùng dự án |
+| Giá trị | Ô mật khẩu. Khi sửa để trống nghĩa là giữ giá trị cũ. Không bao giờ hiện lại |
+| Bật | Công tắc |
+| Mô tả | Tuỳ chọn |
+
+- Xoá và tắt có hộp xác nhận. Xoá secret loại khác `GOOGLE_TTS` cảnh báo thêm: service khác có thể đang dùng.
+- Không có nút thử key, vì mỗi lần thử tốn một lượt trong ngày.
+
+### 11.4. Quy chuẩn và phần ngoài web
+
+- Chỉ dùng shared component `app-*`, `TableConfig<T>`, đủ i18n vi và en, mobile-first, có `.spec.ts` cho API, store và component.
+- Thêm địa chỉ admin của `ai-agent-mcrs` vào cấu hình `apiUrl` của web.
+- `ai-agent-mcrs` cho phép CORS từ origin của web; client `dev-tool-web` trên Keycloak có audience `ai-agent-mcrs`; gateway có đường tới service. Plan phải kiểm ba điều này.
+- API danh sách cần phân trang (`page`, `size`, `category`, `keyword`).
+
