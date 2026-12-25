@@ -226,7 +226,7 @@ const argv = process.argv.slice(2);
 const mode = process.env.FAKE_CLI_MODE ?? "ok";
 const emit = (event) => process.stdout.write(`${JSON.stringify(event)}\n`);
 const fail = (message) => { process.stderr.write(`${message}\n`); process.exit(1); };
-if (argv.includes("--help")) process.exit(0); // SDK hỏi `exec --help` trước khi truyền effort
+if (argv.includes("--help")) { process.stdout.write("  --effort <level>\n"); process.exit(0); } // codex 0.180.0 thật có --effort
 const schemaAt = argv.indexOf("--output-schema");
 const stdin = readFileSync(0, "utf8");
 const contextPath = stdin.match(/Structured request context file:\n(.+)\n/)?.[1];
@@ -266,7 +266,7 @@ test("passes every setting to codex exec", ...)  // model "gpt-5", effort "high"
   assert.equal(argv[0], "exec"); assert.equal(argv[1], "--experimental-json");
   assert.equal(argv[argv.indexOf("--cd") + 1], "/work");
   assert.equal(argv[argv.indexOf("--model") + 1], "gpt-5");
-  assert.ok(argv.includes('model_reasoning_effort="high"'));
+  assert.equal(argv[argv.indexOf("--effort") + 1], "high");
   assert.ok(argv.includes("--skip-git-repo-check"));
   assert.deepEqual(JSON.parse(schema), outputSchema);
   assert.deepEqual(argv.slice(-3), ["resume", "--", "t-9"]);
