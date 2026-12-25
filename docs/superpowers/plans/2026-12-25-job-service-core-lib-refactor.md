@@ -103,7 +103,7 @@ test("accepts a 300000 ms timeout", ...)             // assert.doesNotThrow(() =
 
 **Package:** `src/common/{error,security,config,port,util}`, `src/integrations/{target-http,crypto,keycloak,redis}`
 
-**Files (Create):** `common/error/JobServiceErrorCode.ts`, `common/security/Permissions.ts`, `common/config/{JobProperties.ts,Collections.ts}`, `common/port/{TargetHttpClient,AuthHeaderProvider,OutboundAuth,ServiceCatalog,JobScheduler,AuditRecorder,JobUsageQuery,IdempotencyStore}.ts`, `common/util/SensitiveHeaders.ts`, `integrations/target-http/CoreTargetHttpClient.ts`, `integrations/crypto/AesGcmSecretCipher.ts`, `integrations/keycloak/KeycloakClientTokenProvider.ts`, `integrations/redis/RedisJobProgressPublisher.ts`; mỗi file có `.test.ts` cạnh nếu có logic.
+**Files (Create):** `common/error/JobServiceErrorCode.ts`, `common/security/Permissions.ts`, `common/config/{JobProperties.ts,Collections.ts}`, `common/port/{TargetHttpClient,AuthHeaderProvider,OutboundAuth,ServiceCatalog,JobScheduler,AuditRecorder,JobUsageQuery,IdempotencyStore}.ts`, `common/util/SensitiveHeaders.ts`, `integrations/target-http/CoreTargetHttpClient.ts`, `integrations/crypto/AesGcmSecretCipher.ts`, `integrations/keycloak/KeycloakClientTokenProvider.ts`, `integrations/redis/RedisJobProgressPublisher.ts`, `modules/job-run/domain/model/JobProgressPublisher.ts` (port mà adapter Redis implements: `publish(event): Promise<void>`, không ném); mỗi file có `.test.ts` cạnh nếu có logic.
 
 **Interfaces (Produces):**
 
@@ -184,10 +184,10 @@ test("GET /options returns data as an array")
 
 **Package:** `src/modules/service-target/{api,application,domain/model,domain/policy,infrastructure/persistence}`
 
-**Files (Create):** `domain/model/ServiceTarget.ts`, `domain/policy/{BaseUrlPolicy,ServicePathPolicy}.ts` (chuyển nguyên logic và test từ `legacy/src/modules/service-target/urlPolicies.test.ts`), `infrastructure/persistence/{ServiceTargetEntity,ServiceTargetRepository,ServiceTargetRepositoryImpl}.ts`, `application/{ServiceTargetQueryService,ServiceTargetCommandService,ServiceCheckService}.ts`, `api/{ServiceTargetController,ServiceTargetRoutes}.ts`, `api/request/*`, `api/response/*`, test cạnh
+**Files (Create):** `domain/model/ServiceTarget.ts`, `domain/model/SecretExists.ts` (`type SecretExists = (code: string) => Promise<boolean>`), `domain/policy/{BaseUrlPolicy,ServicePathPolicy}.ts` (chuyển nguyên logic và test từ `legacy/src/modules/service-target/urlPolicies.test.ts`), `infrastructure/persistence/{ServiceTargetEntity,ServiceTargetRepository,ServiceTargetRepositoryImpl}.ts`, `application/{ServiceTargetQueryService,ServiceTargetCommandService,ServiceCheckService}.ts`, `api/{ServiceTargetController,ServiceTargetRoutes}.ts`, `api/request/*`, `api/response/*`, test cạnh
 
 **Interfaces:**
-- Consumes: `TargetHttpClient`, `AuthHeaderProvider`, `AuditRecorder`, `JobUsageQuery`, `SecretQueryService.existsByCode` (qua port `secretExists: (code) => Promise<boolean>` lắp ở `main.ts`).
+- Consumes: `TargetHttpClient`, `AuthHeaderProvider`, `AuditRecorder`, `JobUsageQuery`, `SecretExists` (lắp `SecretQueryService.existsByCode` vào ở `main.ts`).
 - Produces: `ServiceTargetQueryService implements ServiceCatalog`; `createServiceTargetRouter(controller)`.
 
 - [ ] **Step 1: Test đỏ**
@@ -244,11 +244,11 @@ test("POST create returns 200; GET /auth-types returns data array; list returns 
 
 **Package:** `src/modules/job-run/{api,application,domain/model,domain/policy,infrastructure/persistence}`
 
-**Files (Create):** `domain/model/{JobRun,JobProgressPublisher}.ts`, `domain/policy/{RetryPolicy,TimeoutPolicy,SkippedRunPolicy,TruncationPolicy,JobHeadersPolicy}.ts`, `infrastructure/persistence/{JobRunEntity,JobRunRepository,JobRunRepositoryImpl}.ts`, `application/{JobRunQueryService,JobRunCommandService,JobExecutionService,ResolveTarget}.ts`, `api/{JobRunController,JobRunRoutes}.ts`, `api/request/SearchJobRunRequest.ts`, `api/response/{JobRunResponse,RunNowResponse}.ts`, test cạnh
+**Files (Create):** `domain/model/JobRun.ts`, `domain/policy/{RetryPolicy,TimeoutPolicy,SkippedRunPolicy,TruncationPolicy,JobHeadersPolicy}.ts`, `infrastructure/persistence/{JobRunEntity,JobRunRepository,JobRunRepositoryImpl}.ts`, `application/{JobRunQueryService,JobRunCommandService,JobExecutionService,ResolveTarget}.ts`, `api/{JobRunController,JobRunRoutes}.ts`, `api/request/SearchJobRunRequest.ts`, `api/response/{JobRunResponse,RunNowResponse}.ts`, test cạnh
 
 **Interfaces:**
 - Consumes: `JobConfigQueryService`, `JobConfigCommandService.recordLastRun`, `TargetHttpClient`, `AuthHeaderProvider`, `ServiceCatalog`, `JobScheduler`, `IdempotencyStore`, `AuditRecorder`.
-- Produces: `JobExecutionService.executeRun(configId: string, triggerType: "SCHEDULED"|"MANUAL", runId?: string): Promise<void>` (ném khi run FAILED để Agenda ghi nhận); `JobRunCommandService.startRun(code: string, actor: string): Promise<{queued: true; code; jobRunId; status: "STARTED"; progressTopic}>`; `JobProgressPublisher.publish(event)` (port, `RedisJobProgressPublisher` ở B2 implements).
+- Produces: `JobExecutionService.executeRun(configId: string, triggerType: "SCHEDULED"|"MANUAL", runId?: string): Promise<void>` (ném khi run FAILED để Agenda ghi nhận); `JobRunCommandService.startRun(code: string, actor: string): Promise<{queued: true; code; jobRunId; status: "STARTED"; progressTopic}>`; dùng port `JobProgressPublisher` đã tạo ở B2.
 
 - [ ] **Step 1: Test đỏ.** Chuyển mọi ca của `legacy/.../jobExecutionService.test.ts` (dòng 13-535 và 627-780), `serviceTargetResolver.test.ts`, `timeoutPolicy.test.ts`, `jobSchedulerMask.test.ts` sang fake port (không mock axios). Bỏ ca quant và hai ca đọc manifest/Jenkinsfile (B9 thay). Thêm:
 
