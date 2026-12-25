@@ -137,7 +137,7 @@ Hiện ghi chú AI đã làm theo nằm mãi trên câu, không sửa hay xoá �
 - Màn đọc chỉ hiện ghi chú còn phải xử lý: chưa gửi, đang gửi, AI chưa làm theo.
 - Ghi chú đã làm theo gấp vào dòng "N ghi chú đã xong". Câu chỉ còn loại này thì không tô là có ghi chú.
 - Trong phần gấp có nút **Bỏ**: ghi chú không còn gửi cho AI nữa (xoá mềm).
-- *Đề xuất, chưa chốt:* ghi chú đã xong chưa bấm Bỏ vẫn được gửi khi dịch lại, để không mất chỗ đã sửa.
+- Ghi chú đã xong chưa bấm Bỏ vẫn được gửi khi dịch lại, để không mất chỗ đã sửa.
 
 ## Triển khai
 
