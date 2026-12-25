@@ -9,14 +9,14 @@ trong sáu mục giống nhau cho mọi truyện.
 
 - Xưng hô đổi theo người nói, người nghe, cảm xúc và số ít hay số nhiều của gốc; lời kể không lặp một từ gọi.
 - AI tự thêm và gợi ý những điều văn phong mà từng truyện cần.
-- Người quản lý vẫn khoá được điều mình muốn giữ.
+- Người quản lý vẫn khoá được điều mình muốn giữ; sau mỗi lần dịch AI vẫn được đề xuất sửa để người duyệt.
 - Văn phong đổi được theo diễn biến truyện, ví dụ từ chương 500 thông báo trò chơi đổi cách xưng hô.
 - Ghi chú đã xử lý không còn chất đống trên câu.
 
 ## Không làm
 
 - Đổi cách lưu bảng xưng hô (mỗi cặp một cách gọi). Bảng chỉ để tham khảo nên chưa cần.
-- Đổi thuật ngữ, quan hệ, trang đọc truyện.
+- Đổi quan hệ, trang đọc truyện. Thuật ngữ chỉ thêm phần đề xuất sửa ở mục 3.
 - Tự dịch lại chương đã dịch.
 - Đưa ví dụ theo thể loại vào hướng dẫn chung (test hiện có đang cấm). Chuyện như "刷新" nằm ở mục văn phong của truyện.
 
@@ -59,7 +59,7 @@ Một mục có thể có nhiều lần đổi, mỗi lần gồm `content`, `fr
 - Dịch chương N dùng lần đổi có `fromChapter` lớn nhất không vượt N. Dịch lại chương cũ vẫn theo cách cũ.
 - **Mục AI:** khi chương cho thấy một thay đổi lâu dài, bước ghi ngữ cảnh thêm lần đổi từ chương đó. Đổi trong một cảnh
   thì không ghi.
-- **Mục người:** AI không tự đổi. "Soát ngữ cảnh" đề xuất đổi từ chương N, người duyệt mới có hiệu lực.
+- **Mục người:** AI không tự đổi, chỉ đề xuất (mục 3), người duyệt mới có hiệu lực.
 - **Người đổi tay:** "Sửa" là sửa lần đổi đang hiện; "Đổi từ chương…" thêm một lần đổi mới.
 - "Xoá" mục là xoá cả các lần đổi; trong lịch sử xoá được riêng từng lần.
 - Giới hạn 15 tính theo mục, không theo lần đổi.
@@ -113,7 +113,24 @@ Sáu giá trị đang có được đọc thành mục, giữ `by`, với tên: 
 tâm, Thông báo hệ thống, Đơn vị đo, Giọng văn. Danh sách mới ghi vào trường riêng ở lần sửa đầu tiên; trường cũ giữ
 nguyên để quay lại được. Đề xuất soát ngữ cảnh và bản gợi ý còn treo theo kiểu cũ được đổi sang tên tương ứng khi đọc.
 
-## 3. Ghi chú ở màn đọc
+## 3. Đề xuất sau mỗi lần dịch
+
+Bước ghi ngữ cảnh chạy sau mỗi lần dịch (kể cả dịch lại) trả thêm đề xuất cho **thuật ngữ** và **văn phong**, không
+chạy thêm agent.
+
+| Trường hợp | Xử lý |
+|---|---|
+| Thuật ngữ mới, mục văn phong AI mới hoặc đổi | Như hiện nay: ghi ngay ở mức AI |
+| Sửa thuật ngữ đã duyệt, sửa hoặc bỏ mục của người | Thành đề xuất chờ duyệt |
+
+- Mỗi đề xuất có: đang là gì, đề xuất gì, từ chương, lý do, câu làm bằng chứng. Nút **Nhận**, **Sửa rồi nhận**, **Bỏ**.
+- Chưa duyệt thì không có tác dụng và không chặn hàng đợi dịch. Nhận xong không tự dịch lại chương cũ.
+- Một đích chỉ có một đề xuất đang chờ; đề xuất mới thay đề xuất cũ.
+- Đã bấm Bỏ thì không đề xuất lại đúng giá trị đó. Mục đã xoá không được đề xuất tạo lại.
+- Hiện thành một danh sách "Đề xuất (n)" của truyện, dùng lại cách hiển thị của "Soát ngữ cảnh"; màn đọc có lối tắt tới
+  đề xuất của chương đang xem.
+
+## 4. Ghi chú ở màn đọc
 
 Hiện ghi chú AI đã làm theo nằm mãi trên câu, không sửa hay xoá được.
 
@@ -136,7 +153,7 @@ AI tự do hơn thì xưng hô có thể lệch qua nhiều chương và QA khó
 đọc trước khi chạy hàng loạt.
 
 Các trường hợp test phải phủ: tên trùng khác hoa thường; mục đã xoá rồi AI trả lại; đủ 15 mục; truyện chỉ có sáu ô cũ;
-lần đổi ở chương sau không ảnh hưởng chương trước; AI trả lần đổi cho mục người (bỏ qua); AI trả tên rỗng hoặc quá dài (bỏ mục đó, không làm hỏng cả bước); sửa đồng thời khi bước ghi ngữ cảnh đang chạy.
+lần đổi ở chương sau không ảnh hưởng chương trước; AI trả lần đổi cho mục người (thành đề xuất); đề xuất đã bỏ không quay lại; thuật ngữ đã duyệt không bị đổi khi chưa nhận; AI trả tên rỗng hoặc quá dài (bỏ mục đó, không làm hỏng cả bước); sửa đồng thời khi bước ghi ngữ cảnh đang chạy.
 
 ## Người làm tự quyết
 
