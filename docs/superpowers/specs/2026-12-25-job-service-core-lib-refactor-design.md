@@ -28,7 +28,7 @@ Người yêu cầu đã chốt:
 
 ## 4. Xóa module `quant-backtest`
 
-Không port sang chuẩn mà **xóa**: `/v1/quant-backtest`, `/internal/v1`, client Quant, deletion reservation, dataset job, logic `quant-backtest-run-*` trong job-config, biến môi trường liên quan. Đây là quyết định đã chốt ngày 2026-12-04 (`specs/tradebot/job-service.md` mục 2), điều kiện là giao diện đã gỡ trước; `dev-tool-web` hiện không còn feature `quant-backtest`, và spec ghi service quant đã bị gỡ. Việc đưa nó vào đợt này là lựa chọn của tôi. Collection `quant_*` để nguyên trong DB, không drop.
+Không port sang chuẩn mà **xóa**: `/v1/quant-backtest`, `/internal/v1`, client Quant, deletion reservation, dataset job, logic `quant-backtest-run-*` trong job-config, biến môi trường liên quan. Đây là quyết định đã chốt ngày 2026-12-04 (`specs/tradebot/job-service.md` mục 2), điều kiện là giao diện đã gỡ trước; `dev-tool-web` hiện không còn feature `quant-backtest`, và spec ghi service quant đã bị gỡ. Người yêu cầu đã chốt ngày 2026-12-25: bỏ `/v1/quant-backtest` và `/internal/v1` trong đợt này. Collection `quant_*` để nguyên trong DB, không drop.
 
 ## 5. Giữ lại và thay đổi
 
