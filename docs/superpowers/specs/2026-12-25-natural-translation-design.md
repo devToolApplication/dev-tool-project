@@ -10,6 +10,8 @@ trong sáu mục giống nhau cho mọi truyện.
 - Xưng hô đổi theo người nói, người nghe, cảm xúc và số ít hay số nhiều của gốc; lời kể không lặp một từ gọi.
 - AI tự thêm và gợi ý những điều văn phong mà từng truyện cần.
 - Người quản lý vẫn khoá được điều mình muốn giữ.
+- Văn phong đổi được theo diễn biến truyện, ví dụ từ chương 500 thông báo trò chơi đổi cách xưng hô.
+- Ghi chú đã xử lý không còn chất đống trên câu.
 
 ## Không làm
 
@@ -48,12 +50,25 @@ lỗi lệch bảng. Sửa tiếp:
 `name` (tối đa 80 ký tự), `content` (tối đa 2000), `by` (`AI` hoặc `PERSON`). Tên không trùng trong một truyện, so
 không phân biệt hoa thường và khoảng trắng thừa. Tối đa 15 mục đang dùng mỗi truyện.
 
-`guide` (đoạn hướng dẫn chung) và `samples` giữ nguyên.
+`guide` (đoạn hướng dẫn chung) và `samples` giữ nguyên. `guide` không nên ghi điều sẽ đổi theo chương; điều đó để ở mục.
+
+### Mục đổi theo chương
+
+Một mục có thể có nhiều lần đổi, mỗi lần gồm `content`, `fromChapter`, `by`, giống bảng xưng hô hiện nay.
+
+- Dịch chương N dùng lần đổi có `fromChapter` lớn nhất không vượt N. Dịch lại chương cũ vẫn theo cách cũ.
+- **Mục AI:** khi chương cho thấy một thay đổi lâu dài, bước ghi ngữ cảnh thêm lần đổi từ chương đó. Đổi trong một cảnh
+  thì không ghi.
+- **Mục người:** AI không tự đổi. "Soát ngữ cảnh" đề xuất đổi từ chương N, người duyệt mới có hiệu lực.
+- **Người đổi tay:** "Sửa" là sửa lần đổi đang hiện; "Đổi từ chương…" thêm một lần đổi mới.
+- "Xoá" mục là xoá cả các lần đổi; trong lịch sử xoá được riêng từng lần.
+- Giới hạn 15 tính theo mục, không theo lần đổi.
 
 ### AI thêm và gợi ý
 
 - **Khi dịch hàng loạt** (bước ghi ngữ cảnh): AI nhận các mục đang có và tên các mục đã xoá, trả về mục mới cho điều sẽ
-  lặp lại ở chương sau. Service chỉ thêm tên chưa từng có; không sửa mục nào; đủ 15 mục thì không thêm.
+  lặp lại ở chương sau, hoặc thay đổi của mục đang có. Service thêm tên chưa từng có (đủ 15 mục thì không thêm) và thêm
+  lần đổi cho mục AI; không đụng mục người.
 - **Mục AI thêm có hiệu lực ngay**, ở mức tham khảo: lệch thì QA ghi `MINOR`, không làm trượt.
 - **Mục người nhập hoặc sửa** là bắt buộc: lệch là `BLOCKER`, AI không đổi.
 - **Mục đã xoá** thì bước ghi ngữ cảnh không tạo lại. Người vẫn thêm lại được bằng tay.
@@ -69,6 +84,7 @@ Văn phong                                                  [+ Thêm mục]
 ┌──────────────────────────────────────────────────────────────────────┐
 │ [Thông báo trò chơi    ]  (AI)                          [Lưu] [Xoá]  │
 │ [Số ít gọi "bạn", số nhiều "các vị"                                ] │
+│ Từ chương 500                       [Đổi từ chương…]  ▸ 1 lần trước │
 ├──────────────────────────────────────────────────────────────────────┤
 │ [Thuật ngữ game        ]  (Bạn)                         [Lưu] [Xoá]  │
 │ [Dùng từ game thủ Việt quen dùng                                   ] │
@@ -83,6 +99,7 @@ component dùng chung, i18n, dùng được trên điện thoại, có test.
 - `GET  /novels/:novelId/style-guide` → `{ items, guide?, samples? }`
 - `POST /novels/:novelId/style-guide/items` `{ name, content }`
 - `PUT  /novels/:novelId/style-guide/items/:id` `{ name, content }`
+- `POST /novels/:novelId/style-guide/items/:id/changes` `{ fromChapter, content }`, và `DELETE` cho từng lần đổi
 - `DELETE /novels/:novelId/style-guide/items/:id`
 - Bỏ `PUT /:field`. Quyền giữ nguyên: xem cần quyền đọc, sửa cần quyền cấu hình.
 
@@ -95,6 +112,15 @@ Prompt `TRANSLATE`, `EDIT`, `QA` mang `styleItems: [{name, content, by}]` thay c
 Sáu giá trị đang có được đọc thành mục, giữ `by`, với tên: Mức Hán Việt, Người kể gọi nhân vật chính, Độc thoại nội
 tâm, Thông báo hệ thống, Đơn vị đo, Giọng văn. Danh sách mới ghi vào trường riêng ở lần sửa đầu tiên; trường cũ giữ
 nguyên để quay lại được. Đề xuất soát ngữ cảnh và bản gợi ý còn treo theo kiểu cũ được đổi sang tên tương ứng khi đọc.
+
+## 3. Ghi chú ở màn đọc
+
+Hiện ghi chú AI đã làm theo nằm mãi trên câu, không sửa hay xoá được.
+
+- Màn đọc chỉ hiện ghi chú còn phải xử lý: chưa gửi, đang gửi, AI chưa làm theo.
+- Ghi chú đã làm theo gấp vào dòng "N ghi chú đã xong". Câu chỉ còn loại này thì không tô là có ghi chú.
+- Trong phần gấp có nút **Bỏ**: ghi chú không còn gửi cho AI nữa (xoá mềm).
+- *Đề xuất, chưa chốt:* ghi chú đã xong chưa bấm Bỏ vẫn được gửi khi dịch lại, để không mất chỗ đã sửa.
 
 ## Triển khai
 
@@ -110,7 +136,7 @@ AI tự do hơn thì xưng hô có thể lệch qua nhiều chương và QA khó
 đọc trước khi chạy hàng loạt.
 
 Các trường hợp test phải phủ: tên trùng khác hoa thường; mục đã xoá rồi AI trả lại; đủ 15 mục; truyện chỉ có sáu ô cũ;
-AI trả tên rỗng hoặc quá dài (bỏ mục đó, không làm hỏng cả bước); sửa đồng thời khi bước ghi ngữ cảnh đang chạy.
+lần đổi ở chương sau không ảnh hưởng chương trước; AI trả lần đổi cho mục người (bỏ qua); AI trả tên rỗng hoặc quá dài (bỏ mục đó, không làm hỏng cả bước); sửa đồng thời khi bước ghi ngữ cảnh đang chạy.
 
 ## Người làm tự quyết
 
