@@ -24,7 +24,7 @@ Plan portal (đi kèm): [`2026-12-26-provider-account-pool-portal.md`](2026-12-2
 - Câu nối tiếp sau khi hết hạn mức, đúng nguyên văn: `Lượt trước bị ngắt do hết hạn mức. Làm tiếp, không lặp lại việc đã làm.`
 - Không có tài khoản nào khác `DISABLED` thì chạy y như hiện nay (9router). Có mà không tài khoản nào dùng được thì lỗi, **không** quay về 9router.
 - Tên file theo repo hiện có: camelCase trong `modules/`, `common/`; PascalCase trong `integrations/`, `common/security`, `common/task`.
-- `scripts/check-size.mjs`: file ≤ 400 dòng, hàm ≤ 40, ≤ 4 tham số, constructor ≤ 7, lồng ≤ 3; cấm tên method `process|handle|doWork|execute|run` (trừ danh sách hợp đồng) và class chứa `Helper|Manager|Processor|Common|New|Old|V2`.
+- `scripts/check-size.mjs`: file ≤ 400 dòng, hàm ≤ 40, ≤ 4 tham số (ESLint `max-params` tính cả constructor), lồng ≤ 3; cấm tên method `process|handle|doWork|execute|run` (trừ danh sách hợp đồng) và class chứa `Helper|Manager|Processor|Common|New|Old|V2`.
 - `scripts/architecture-check.mjs`: `process.env` chỉ ở `config/`, `bootstrap/`, `main.ts`; không `JSON.parse` trong `modules/`; không `Router()` trong `modules/`. `application` không import `infrastructure` hay `integrations`.
 
 ## Review Focus
@@ -531,7 +531,8 @@ Giao thức: mỗi dòng một JSON trên stdio, không có field `jsonrpc` (khu
 export type LoginStatus = "PENDING" | "COMPLETED" | "FAILED" | "EXPIRED";
 export type LoginView = { loginId: string; status: LoginStatus; verificationUrl: string; userCode: string; expiresAt: Date; accountId?: string; errorMessage?: string };
 export class AccountLoginService {
-  constructor(gateway: ProviderAccountGateway, repository: ProviderAccountRepository, codec: AccountSecretCodec, onSaved: (accountId: string) => void, now?: () => Date);
+  constructor(gateway: ProviderAccountGateway, repository: ProviderAccountRepository, codec: AccountSecretCodec,
+              options: { onSaved: (accountId: string) => void; now?: () => Date });
   start(input: { label: string; maxConcurrent?: number }, actor: string): Promise<LoginView>;
   get(loginId: string): LoginView;                 // lạ: ACCOUNT_04
   cancel(loginId: string): Promise<void>;          // huỷ và quên luôn
