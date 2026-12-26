@@ -437,7 +437,7 @@ Luật (quyết định trong lớp này):
 4. Trả ngay khi `COMPLETED`, timeout, hoặc bị huỷ.
 5. Lỗi: `classifyRunFailure([errorMessage, failureDetail])`. **Không** đọc `stdout` (chứa lời của agent). `OTHER` trên tài khoản `LOGIN`: `await state.refreshQuota(id)`, `limitReached` thì coi là `QUOTA`; không thì trả kết quả.
 6. `QUOTA`: `quota = await state.refreshQuota(id)`, `coolDown(id, quota && cooldownFromQuota(quota, now))`, loại tài khoản, thử tài khoản khác.
-7. `AUTH`, tài khoản `LOGIN` chưa làm mới trong task này: `refreshTokens`, được thì thử lại (không loại), hỏng thì loại. Đã làm mới mà vẫn `AUTH`: `state.refreshQuota` ra số liệu thì trả kết quả; `undefined` thì `markNeedsLogin` rồi loại. Tài khoản `API_KEY`: `markNeedsLogin` rồi loại.
+7. `AUTH`, tài khoản `LOGIN` chưa làm mới trong task này: `refreshTokens`, được thì thử lại **ngay trên tài khoản đó** (giữ nguyên lease, chỉ dựng run home mới với secret mới), hỏng thì loại. Đã làm mới mà vẫn `AUTH`: `state.refreshQuota` ra số liệu thì trả kết quả; `undefined` thì `markNeedsLogin` rồi loại. Tài khoản `API_KEY`: `markNeedsLogin` rồi loại.
 8. Lần thử sau, khi lần trước `turnStarted`: `{threadId: result.threadId, prompt: CONTINUE_*, resumeOnly: true}`, giữ `outputSchema` và `requestContext` (file context của lượt trước đã bị xoá, runtime dựng file mới). Chưa `turnStarted`: gửi lại request y nguyên.
 9. `UNAVAILABLE` → `{status:"FAILED_DEPENDENCY", errorCode:"ACCOUNT_UNAVAILABLE", errorMessage:"No Codex account is available. Earliest reset: <ISO>."}` (không biết giờ: `... Log in again on the provider account screen.`), giữ `threadId`, `stdout` của lần thử cuối.
 10. `ABORTED` khi đang chờ: hết giờ → `TIMEOUT`; bị huỷ → `FAILED` + `TASK_ERROR`. `durationMs` là tổng cả task.
