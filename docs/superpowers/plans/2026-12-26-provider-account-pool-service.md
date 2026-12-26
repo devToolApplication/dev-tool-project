@@ -669,9 +669,9 @@ Bootstrap làm theo thứ tự: repository → `assertSecretsReadable` (có tài
 Cần người dùng, không tự làm được:
 
 1. Thêm `SECRET_ENCRYPTION_KEY` (`openssl rand -base64 32`) vào secret `ai-agent-sdk-service-secret` **trước** khi build: `secret.keys` có khoá mà secret thiếu thì pipeline dừng.
-2. Deploy, kiểm PVC `Bound`. Pipeline bị `forbidden` khi tạo PVC thì cấp quyền cho service account của Jenkins rồi chạy lại.
+2. **Trước khi build:** áp role deploy mới của Jenkins (`server-install`, `charts/4.jenkins-agent`, đã thêm quyền `persistentvolumeclaims`); role cũ không có quyền này nên pipeline bị `forbidden`. Deploy xong kiểm PVC `Bound`, và pod gọi ra được `auth.openai.com`, `chatgpt.com`.
 3. Đăng nhập hai tài khoản thật qua API (chưa bật cho agent nào khác ngoài agent thử), rồi kiểm các mục spec ghi "chưa kiểm":
-   - đăng nhập device code từ đầu tới cuối;
+   - đăng nhập device code từ đầu tới cuối (bắt đầu và huỷ đã chạy được với Codex 0.180.0 thật; bước người dùng nhập mã thì chưa);
    - `account/read {refreshToken:true}` đổi được token (gọi `refreshDueTokens` bằng cách hạ `tokenExpiresAt` trong DB);
    - agent dùng `gpt-5.2` (facebook-agent, playwright-agent) chạy được trên tài khoản trực tiếp; không được thì đổi `model` trong `config.toml` của agent;
    - phiên của 9router còn sống sau khi đăng nhập mới.
