@@ -9,11 +9,10 @@ Hiện Codex và Claude đều gọi model qua 9router. Service sẽ tự giữ 
 ### Mục tiêu
 - Mỗi provider (Codex, Claude, agy) có một chỗ lưu hội thoại chung cho mọi tài khoản.
 - Nhiều tài khoản chạy song song.
-- Thêm, đăng nhập, tắt, xoá tài khoản qua API; không phải vào pod.
+- Thêm, đăng nhập, tắt, xoá tài khoản trên portal (và qua API); không phải vào pod.
 - Không còn phụ thuộc 9router sau khi chuyển xong.
 
 ### Không làm
-- Không có màn hình web; chỉ có API (dùng qua Swagger).
 - Không chạy nhiều replica (khoá và phiên đăng nhập đang chờ giữ trong bộ nhớ).
 - Không làm sandbox cho agent (xem mục 10).
 - Không làm runtime `agy` trong spec này (xem mục 9, giai đoạn 3).
@@ -113,6 +112,18 @@ API, chỉ role `AI_SDK_ADMIN`, không bao giờ trả `secret`:
 - **Claude:** chạy `claude setup-token` trên máy cá nhân rồi dán token qua `POST /` (`authType = TOKEN`), hoặc thêm API key. Không tự động hoá vì lệnh này là giao diện terminal, phải bóc chữ từ màn hình.
 - **agy (giai đoạn 3):** `agy login --no-browser` in link kể cả khi không có terminal (đã thử); thêm `POST /logins/:loginId/code` để nộp mã.
 
+### Màn hình trên portal (`web/dev-tool-web`)
+
+Mockup: [mockups/2026-12-26-provider-accounts](mockups/2026-12-26-provider-accounts/README.md). Một trang "Tài khoản provider": danh sách, đăng nhập, thêm bằng key/token, sửa. Theo `docs/standards/rules/fe-code-structure-rules.md`: component `app-*`, chuỗi i18n, dùng được trên điện thoại, có `.spec.ts`.
+
+Màn hình cần thêm ở phần trên:
+- `GET /` trả cả số task đang chạy, hạn mức từng cửa sổ kèm giờ reset, và gói (`Plus`, ...).
+- `POST /logins` trả thêm `expiresAt` để đếm ngược.
+- Trang chờ đăng nhập hỏi `GET /logins/:loginId` mỗi 3 giây, dừng khi đóng.
+- Số tổng theo provider và bộ lọc tính ở trình duyệt từ danh sách.
+
+Portal **chưa gọi** `ai-agent-sdk-service`, nên cần thêm: địa chỉ service trong cấu hình portal; token của người dùng có audience `ai-agent-sdk-service`; ánh xạ role `AI_SDK_ADMIN` thành quyền xem trang (`permission.service.ts`). Cấu hình Keycloak sửa trong `server-install`.
+
 ## 6. Chạy một task
 
 ```
@@ -171,7 +182,7 @@ Mã lỗi mới nằm trong `common/error` với tiền tố của service. `Poo
 
 ## 9. Giai đoạn
 
-1. **Codex:** kho tài khoản, API, đăng nhập, chọn và đổi tài khoản, làm mới token, PVC.
+1. **Codex:** kho tài khoản, API, đăng nhập, chọn và đổi tài khoản, làm mới token, PVC, màn hình portal.
 2. **Claude:** thêm bằng token hoặc API key; đổi tài khoản theo lỗi (không đọc được hạn mức trước).
 3. **agy:** spec riêng. Đây là provider mới, phải đổi image từ Alpine sang Debian, và chưa khảo sát cách truyền hướng dẫn, MCP cho từng agent. Đã biết: đăng nhập in link không cần terminal; chia sẻ hội thoại bằng symlink chạy được với API key; đọc hạn mức bằng `agy usage --json`.
 
