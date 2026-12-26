@@ -1,6 +1,6 @@
 # ai-agent-sdk-service: kho tài khoản provider, bỏ phụ thuộc 9router
 
-Ngày: 2026-12-26 · Service: `services/ai-agent-sdk-service` · Đã đối chiếu với commit `e3ba8d7` · Trạng thái: chờ duyệt
+Ngày: 2026-12-26 · Service: `services/ai-agent-sdk-service` · Đã đối chiếu với commit `e3ba8d7` · Trạng thái: đã duyệt, đã viết plan
 
 ## 1. Mục đích
 
@@ -33,13 +33,15 @@ Hiện Codex và Claude đều gọi model qua 9router. Service sẽ tự giữ 
 | Chạy với `auth.json` **không có refresh token thật** | được |
 | Đọc hạn mức (`codex app-server`, `account/rateLimits/read`) | được |
 | Model `gpt-6-luna` trên tài khoản trực tiếp | được |
+| Lỗi hết hạn mức (máy chủ giả, 429 `usage_limit_reached`) | Codex phát `turn.failed` với câu `... your usage limit ...`; nối tiếp sau đó được, prompt gốc còn trong hội thoại |
+| Lỗi 401 (máy chủ giả) | `unexpected status 401 Unauthorized: ..., url: <địa chỉ>`; `thread.started` và `turn.started` phát trước lỗi |
+| Nối tiếp sau khi xoá thư mục chạy cũ | chỉ được khi symlink đúng các file cấu hình và `sessions` (mục 4) |
 
 Đã thử với máy chủ giả: `auth.json`, `config.toml`, `AGENTS.md`, `skills/`, `sessions/` đặt sau symlink cho kết quả như file thật; ép `model_provider = "openai"` thì Codex không gọi provider khai trong `config.toml`.
 
 Chưa kiểm (plan phải kiểm trước khi dựa vào):
 - Làm mới token bằng `account/read {refreshToken: true}`.
 - Luồng `account/login/start` kiểu `chatgptDeviceCode` từ đầu tới cuối (mới xem schema).
-- Hình dạng lỗi khi hết hạn mức; phiên bị ngắt giữa chừng có giữ prompt gốc không.
 - Model `gpt-5.2` (facebook-agent, playwright-agent) trên tài khoản trực tiếp.
 - Claude Agent SDK nhận `CLAUDE_CODE_OAUTH_TOKEN` (tài liệu chỉ nói cho CLI/CI) và nối tiếp được giữa hai token.
 - Đăng nhập mới qua service có làm mất phiên của 9router không.
@@ -64,11 +66,12 @@ Tinh chỉnh so với lúc duyệt B: thay vì thư mục cố định cho từn
 │   └── claude/projects/<agent>/
 └── _runs/<runId>/               tạm, xoá sau mỗi lần chạy (Codex)
     ├── auth.json                của tài khoản được chọn, quyền 0600, không có refresh token
-    ├── config.toml, AGENTS.md, skills, ...  → symlink về <agent>/codex/
+    ├── config.toml, agent-runtime.toml, AGENTS.md, skills → symlink về <agent>/codex/
     └── sessions                 → symlink về _providers/codex/sessions/<agent>/
 ```
 
-- Symlink **mọi mục** trong `<agent>/codex/` trừ `auth.json` và `sessions`.
+- Chỉ symlink `config.toml`, `agent-runtime.toml`, `AGENTS.md`, `skills` và `sessions`. **Không** symlink các file Codex tự sinh (`state_*.sqlite`, ...): chúng ghi đường dẫn thư mục chạy, xoá thư mục đó thì lần sau báo `no rollout found` và mất hội thoại (đã thử).
+- Lúc khởi động, service đang xoá mọi thư mục trong `agent-runtime/` không trùng tên agent, và liệt kê thư mục có `codex/` như một agent. Thư mục bắt đầu bằng `_` phải được chừa ra ở cả hai chỗ.
 - `auth.json` của lần chạy: `auth_mode = "chatgpt"`, giữ `access_token`, `id_token`, `account_id`; `refresh_token` là chuỗi giả; `last_refresh` = lúc dựng (dạng này đã chạy được). Tài khoản `API_KEY` không có file này, key truyền qua tuỳ chọn `apiKey` của SDK.
 - Hội thoại chia theo agent như hiện nay: agent này không nối tiếp được hội thoại của agent khác. Mọi tài khoản dùng chung.
 - Khi khởi động, xoá `_runs/` còn sót.
@@ -94,7 +97,7 @@ API, chỉ role `AI_SDK_ADMIN`, không bao giờ trả `secret`:
 
 | Method | Đường dẫn `/v1/admin/provider-accounts` | Việc |
 |---|---|---|
-| GET | `/` | danh sách, trạng thái, hạn mức |
+| GET | `/` | danh sách (phân trang, mặc định 100), trạng thái, hạn mức |
 | POST | `/` | thêm bằng `API_KEY` hoặc `TOKEN`, kèm `maxConcurrent` nếu muốn |
 | PATCH | `/:id` | đổi `label`, bật/tắt, `maxConcurrent` |
 | DELETE | `/:id` | xoá |
@@ -174,7 +177,7 @@ Mã lỗi mới nằm trong `common/error` với tiền tố của service. `Poo
 
 ## 8. Triển khai
 
-- PVC cho `/app/agent-runtime/_providers`; Deployment chuyển sang `strategy: Recreate` (ổ RWO).
+- PVC (`longhorn`) cho `/app/agent-runtime/_providers`; Deployment đã là `strategy: Recreate`, hợp với ổ RWO.
 - `PROVIDER_ACCOUNT_SECRET_KEY` thêm vào `ai-agent-sdk-service-secret` và `cicd/k8s/secret.keys`. Có tài khoản trong DB mà thiếu khoá thì service không khởi động.
 - Chuyển từ 9router: **đăng nhập lại** từng tài khoản qua service, không copy token (hai nơi cùng làm mới một refresh token sẽ làm hỏng nhau). Thử từng agent, rồi gỡ tài khoản khỏi 9router.
 - Trong giai đoạn chuyển, kiểm tra lúc khởi động (`runtimeSupervisor`) giữ nguyên, vẫn cần key của 9router.
