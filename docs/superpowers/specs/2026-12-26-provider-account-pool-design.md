@@ -87,7 +87,7 @@ Collection `provider_accounts`:
 | `authType` | enum `LOGIN`, `API_KEY`, `TOKEN` |
 | `label` | tên do người quản trị đặt |
 | `externalId` | id tài khoản phía provider (chỉ với `LOGIN`); unique theo `provider`, đăng nhập lại thì cập nhật bản cũ |
-| `secret` | mã hoá `v1` (AES-256-GCM, như `callbackSecretCrypto`), dùng chung khoá `AI_AGENT_SECURITY_SECRET_KEY` đã có |
+| `secret` | mã hoá `v1` (AES-256-GCM, như `callbackSecretCrypto`), khoá `SECRET_ENCRYPTION_KEY` |
 | `status` | enum `ACTIVE`, `DISABLED`, `NEEDS_LOGIN` |
 | `maxConcurrent` | số task chạy cùng lúc, **cấu hình riêng từng tài khoản**; số nguyên ≥ 1, không gửi thì là 3 |
 | `cooldownUntil`, `quota`, `tokenExpiresAt`, `lastUsedAt` | do service ghi |
@@ -178,7 +178,7 @@ Mã lỗi mới nằm trong `common/error` với tiền tố của service. `Poo
 ## 8. Triển khai
 
 - PVC (`longhorn`) cho `/app/agent-runtime/_providers`; Deployment đã là `strategy: Recreate`, hợp với ổ RWO.
-- Khoá mã hoá là `AI_AGENT_SECURITY_SECRET_KEY` đã có trong `ai-agent-sdk-service-secret`, không thêm secret mới. Có tài khoản trong DB mà thiếu khoá hoặc khoá sai thì service không khởi động. Đổi khoá thì phải đăng nhập lại các tài khoản.
+- `SECRET_ENCRYPTION_KEY` thêm vào `ai-agent-sdk-service-secret` và `cicd/k8s/secret.keys`. Có tài khoản trong DB mà thiếu khoá hoặc khoá sai thì service không khởi động. Đổi khoá thì phải đăng nhập lại các tài khoản.
 - Chuyển từ 9router: **đăng nhập lại** từng tài khoản qua service, không copy token (hai nơi cùng làm mới một refresh token sẽ làm hỏng nhau). Thử từng agent, rồi gỡ tài khoản khỏi 9router.
 - Trong giai đoạn chuyển, kiểm tra lúc khởi động (`runtimeSupervisor`) giữ nguyên, vẫn cần key của 9router.
 - Sau khi ổn định, một thay đổi riêng: xoá địa chỉ 9router khỏi `config.toml` và `config.env`, bỏ đường rollback, sửa kiểm tra lúc khởi động.
