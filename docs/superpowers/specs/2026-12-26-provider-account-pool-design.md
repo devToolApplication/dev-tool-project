@@ -156,7 +156,7 @@ Mỗi tài khoản thử tối đa một lần cho một task; mọi lần thử
 
 ### Làm mới token (Codex)
 
-Refresh token chỉ nằm trong DB. Job chạy mỗi giờ lấy tài khoản có access token còn dưới 48 giờ, ghi `auth.json` đầy đủ vào thư mục tạm, gọi `account/read {refreshToken: true}`, lưu bản mới, xoá thư mục. Mỗi tài khoản một khoá. Service chết giữa lúc làm mới có thể mất refresh token: tài khoản thành `NEEDS_LOGIN`, đăng nhập lại.
+Refresh token chỉ nằm trong DB. Job chạy mỗi giờ lấy tài khoản đang `ACTIVE` có access token còn dưới 48 giờ, ghi `auth.json` đầy đủ vào thư mục tạm, gọi `account/read {refreshToken: true}`, lưu bản mới, xoá thư mục. Mỗi tài khoản một khoá. Service chết giữa lúc làm mới có thể mất refresh token: tài khoản thành `NEEDS_LOGIN`, đăng nhập lại. Tài khoản `DISABLED` không được làm mới, để có thể giữ chung token với 9router trong lúc chuyển đổi.
 
 ## 7. Cấu trúc code
 
@@ -180,6 +180,8 @@ Mã lỗi mới nằm trong `common/error` với tiền tố của service. `Poo
 - PVC (`longhorn`) cho `/app/agent-runtime/_providers`; Deployment đã là `strategy: Recreate`, hợp với ổ RWO.
 - `SECRET_ENCRYPTION_KEY` thêm vào `ai-agent-sdk-service-secret` và `cicd/k8s/secret.keys`. Có tài khoản trong DB mà thiếu khoá hoặc khoá sai thì service không khởi động. Đổi khoá thì phải đăng nhập lại các tài khoản.
 - Chuyển từ 9router: **đăng nhập lại** từng tài khoản qua service, không copy token (hai nơi cùng làm mới một refresh token sẽ làm hỏng nhau). Thử từng agent, rồi gỡ tài khoản khỏi 9router.
+- Thực tế chuyển đổi (2026-12-26): người dùng chọn chép hai tài khoản từ 9router vào kho ở trạng thái tắt, bật xong thì tắt chúng trong 9router.
+- Tên model riêng của 9router (`translate-model`, `review-translate-model`, `gpt-5.2`, `gpt-5.6-luna`) được đổi sang model thật khi chạy bằng tài khoản trong kho, qua `CODEX_ACCOUNT_MODEL_ALIASES` trong `config.env`.
 - Trong giai đoạn chuyển, kiểm tra lúc khởi động (`runtimeSupervisor`) giữ nguyên, vẫn cần key của 9router.
 - Sau khi ổn định, một thay đổi riêng: xoá địa chỉ 9router khỏi `config.toml` và `config.env`, bỏ đường rollback, sửa kiểm tra lúc khởi động.
 
