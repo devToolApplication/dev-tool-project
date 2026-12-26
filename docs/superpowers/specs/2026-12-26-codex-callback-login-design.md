@@ -53,7 +53,7 @@ Danh sách tài khoản: tài khoản đã liên kết có nút **Mở trong kho
 
 - `POST /v1/admin/provider-accounts/logins` nhận thêm `method`: `CALLBACK` hoặc `DEVICE`; không gửi thì `DEVICE` như cũ.
 - Trạng thái lượt đăng nhập thêm `method`, `authUrl` (callback), và `accountEmail` khi xong (lấy từ claim `email` của id token).
-- `POST .../logins/:loginId/callback` `{ callbackUrl }`: chỉ lấy `code`, `state`, `error`, `error_description` rồi gọi `http://127.0.0.1:<cổng lấy từ redirect_uri của authUrl>/auth/callback`. Không bao giờ gọi địa chỉ được dán. Không ghi `callbackUrl` vào log.
+- `POST .../logins/:loginId/callback` `{ callbackSecretUrl }` (tên có `secret` để log che): chỉ lấy `code`, `state`, `error`, `error_description` rồi gọi `http://127.0.0.1:<cổng lấy từ redirect_uri của authUrl>/auth/callback`. Không bao giờ gọi địa chỉ được dán. Không ghi link được dán vào log.
 - Mỗi lúc một lượt callback đang chờ: Codex tự huỷ lượt cũ khi mở lượt mới (đã chạy thử với 0.180.0). Lượt cũ chuyển `FAILED` với thông báo "đã bị thay bằng lượt mới".
 - Link sai hoặc khác lượt: báo lỗi, lượt vẫn chờ để dán lại.
 - Hết hạn 15 phút như hiện nay.
