@@ -18,7 +18,7 @@ Plan portal (đi kèm): [`2026-12-26-provider-account-pool-portal.md`](2026-12-2
 - Đọc trước: `CLAUDE.md`, `docs/standards/rules/backend-nodejs-coding-rules.md`, `be-keycloak-authorization-rules.md`, `deployment-k8s-rules.md` (trong repo `dev-tool-project`).
 - Refresh token, access token, API key không được xuất hiện trong log, request log, response, dòng lệnh, message lỗi.
 - `maxConcurrent`: số nguyên 1–50 (spec: ≥ 1; trần 50 do plan đặt), mặc định **3**, riêng từng tài khoản.
-- Mã hoá `v1` AES-256-GCM, khoá `PROVIDER_ACCOUNT_SECRET_KEY`. Collection `provider_accounts`.
+- Mã hoá `v1` AES-256-GCM, khoá `AI_AGENT_SECURITY_SECRET_KEY` đang có (`config.callback.secretKey`), không thêm khoá mới. Collection `provider_accounts`.
 - Quyền: mọi route `/v1/admin/provider-accounts` chỉ role `AI_SDK_ADMIN`; `anyRole` chỉ gọi trong `src/common/security/Permissions.ts`.
 - Đăng nhập chờ tối đa **15 phút**. Đọc hạn mức lúc khởi động, **mỗi 10 phút**, và sau mỗi lần chạy. Làm mới token **mỗi giờ** cho access token còn dưới **48 giờ**. Không biết giờ reset thì chờ **1 giờ**.
 - Câu nối tiếp sau khi hết hạn mức, đúng nguyên văn: `Lượt trước bị ngắt do hết hạn mức. Làm tiếp, không lặp lại việc đã làm.`
@@ -66,7 +66,6 @@ src/modules/provider-account/
   infrastructure/persistence/mongoProviderAccounts.ts
   testing/{inMemoryProviderAccounts, fakeAccountGateway}.ts
 src/integrations/codex/{CodexRunHomes, CodexAppServerClient, CodexAccountGateway}.ts
-src/config/properties/providerAccountProperties.ts
 src/bootstrap/providerAccountBootstrap.ts
 test/fixtures/fake-codex-app-server.mjs
 ```
@@ -623,8 +622,8 @@ Schema `z.strictObject`; `label` trim 1–80; `apiKey` 10–500; `maxConcurrent`
 **Package:** `bootstrap`, `config`, `modules/provider-account/application`, `cicd/k8s`
 
 **Files:**
-- Create: `application/accountMaintenanceRunner.ts`, `config/properties/providerAccountProperties.ts`, `bootstrap/providerAccountBootstrap.ts`
-- Modify: `config/env.ts`, `envTypes.ts`, `main.ts`, `app.ts`, `cicd/k8s/deployment.yaml`, `secret.keys`, `secret.example.env`, `scripts/verify-k8s.mjs`, `.env.example`, `README.md`
+- Create: `application/accountMaintenanceRunner.ts`, `bootstrap/providerAccountBootstrap.ts`
+- Modify: `main.ts`, `app.ts`, `cicd/k8s/deployment.yaml`, `scripts/verify-k8s.mjs`, `README.md`
 - Test: `application/accountMaintenanceRunner.test.ts`, `bootstrap/providerAccountBootstrap.test.ts`, `app.test` hiện có
 
 **Interfaces:**
@@ -646,15 +645,15 @@ export function createProviderAccountModule(input: {
 }): Promise<ProviderAccountModule>;
 ```
 
-Bootstrap làm theo thứ tự: repository → `assertSecretsReadable` (có tài khoản mà thiếu khoá, hoặc mở không được secret nào đó, thì ném lỗi chứa `PROVIDER_ACCOUNT_SECRET_KEY`) → `runHomes.removeStale()` → `runner.start()`. Gateway chỉ nhận `PATH`, `HOME` từ `config.agentCli.codex`; `workDirectory` = `<homeRoot>/_runs`. `onSaved` của login = `state.refreshQuota` rồi `pool.wake()`; `onChanged` của command = `pool.wake()`; `module.stop()` = `runner.stop()` và `logins.stop()`. `main.ts` dùng `providerAccounts.codexRuntime` trong `AgentSdkRuntimeResolver`; `app.ts` gắn router và `onShutdown(() => providerAccounts.stop())`.
+Bootstrap làm theo thứ tự: repository → `assertSecretsReadable` (có tài khoản mà thiếu khoá, hoặc mở không được secret nào đó, thì ném lỗi chứa `AI_AGENT_SECURITY_SECRET_KEY`) → `runHomes.removeStale()` → `runner.start()`. Gateway chỉ nhận `PATH`, `HOME` từ `config.agentCli.codex`; `workDirectory` = `<homeRoot>/_runs`. `onSaved` của login = `state.refreshQuota` rồi `pool.wake()`; `onChanged` của command = `pool.wake()`; `module.stop()` = `runner.stop()` và `logins.stop()`. `main.ts` dùng `providerAccounts.codexRuntime` trong `AgentSdkRuntimeResolver`; `app.ts` gắn router và `onShutdown(() => providerAccounts.stop())`. `secretKey` truyền vào là `config.callback.secretKey || undefined`.
 
 - [ ] **Step 1: Test**
   - `"reads quota for usable login accounts only"`; `"refreshes only tokens that expire within 48 hours"`; `"stop clears the timers"`.
   - `"refuses to start with accounts and no key"` (gọi thẳng `assertSecretsReadable`, không cần Mongo).
 - [ ] **Step 2:** Chạy → FAIL.
 - [ ] **Step 3:** Cài và ghép vào `main.ts`, `app.ts`.
-- [ ] **Step 4:** k8s: thêm PVC `${SERVICE_NAME}-providers` (`storageClassName: longhorn`, `ReadWriteOnce`, `5Gi`) và mount `/app/agent-runtime/_providers`; `secret.keys` thêm `PROVIDER_ACCOUNT_SECRET_KEY`; `secret.example.env`, `.env.example` thêm dòng rỗng; `verify-k8s.mjs` thêm yêu cầu mount đó (kèm test trong `scripts/`).
-- [ ] **Step 5:** README: thêm mục "Tài khoản provider" (biến môi trường, đường rollback: tắt hết tài khoản).
+- [ ] **Step 4:** k8s: thêm PVC `${SERVICE_NAME}-providers` (`storageClassName: longhorn`, `ReadWriteOnce`, `5Gi`) và mount `/app/agent-runtime/_providers`; `verify-k8s.mjs` thêm yêu cầu mount đó (kèm test trong `scripts/`).
+- [ ] **Step 5:** README: thêm mục "Tài khoản provider" (đường rollback: tắt hết tài khoản; đổi `AI_AGENT_SECURITY_SECRET_KEY` thì phải đăng nhập lại mọi tài khoản và mã hoá lại callback secret).
 - [ ] **Step 6:** `npm test && npm run lint && npm run typecheck && npm run arch:check && npm run verify:openapi && npm run build` → PASS hết.
 - [ ] **Step 7:** Chạy thử local với Mongo trong docker và fake codex: `npm start` lên được, `curl` không token vào `/ai-agent-sdk-service/v1/admin/provider-accounts` → 401.
 - [ ] **Step 8:** Commit `feat(provider-account): wire the account pool and persist sessions`.
@@ -665,14 +664,13 @@ Bootstrap làm theo thứ tự: repository → `assertSecretsReadable` (có tài
 
 Cần người dùng, không tự làm được:
 
-1. Thêm `PROVIDER_ACCOUNT_SECRET_KEY` (`openssl rand -base64 32`) vào secret `ai-agent-sdk-service-secret` **trước** khi build: `secret.keys` có khoá mà secret thiếu thì pipeline dừng.
-2. Deploy, kiểm PVC `Bound`. Pipeline bị `forbidden` khi tạo PVC thì cấp quyền cho service account của Jenkins rồi chạy lại.
-3. Đăng nhập hai tài khoản thật qua API (chưa bật cho agent nào khác ngoài agent thử), rồi kiểm các mục spec ghi "chưa kiểm":
+1. Deploy, kiểm PVC `Bound`. Pipeline bị `forbidden` khi tạo PVC thì cấp quyền cho service account của Jenkins rồi chạy lại.
+2. Đăng nhập hai tài khoản thật qua API (chưa bật cho agent nào khác ngoài agent thử), rồi kiểm các mục spec ghi "chưa kiểm":
    - đăng nhập device code từ đầu tới cuối;
    - `account/read {refreshToken:true}` đổi được token (gọi `refreshDueTokens` bằng cách hạ `tokenExpiresAt` trong DB);
    - agent dùng `gpt-5.2` (facebook-agent, playwright-agent) chạy được trên tài khoản trực tiếp; không được thì đổi `model` trong `config.toml` của agent;
    - phiên của 9router còn sống sau khi đăng nhập mới.
-4. Không copy token từ 9router. Ổn rồi mới gỡ tài khoản đó khỏi 9router.
+3. Không copy token từ 9router. Ổn rồi mới gỡ tài khoản đó khỏi 9router.
 
 Lưu ý: bật kho nghĩa là hội thoại mới nằm ở `_providers/`; hội thoại đang dở bằng 9router không nối tiếp được (hiện nay cũng mất mỗi lần restart).
 
