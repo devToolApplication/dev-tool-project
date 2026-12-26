@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bản vẽ: luồng dịch trên bpmn.js</title>
+<style>/*CSS*/</style>
+<style>
+:root{--bg:#f8fafc;--surface:#fff;--soft:#f1f5f9;--text:#0f172a;--muted:#475569;--border:#e2e8f0;--strong:#cbd5e1;--primary:#4338ca;--on:#fff;--tint:#eef2ff;--ok:#15803d;--okbg:#f0fdf4;--bad:#b91c1c;--badbg:#fef2f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;height:100vh}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--strong);border-radius:8px;min-height:36px;padding:0 12px}
+button.primary{background:var(--primary);border-color:var(--primary);color:var(--on);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+header h1{font-size:16px;margin:0}header small{color:var(--muted);display:block}.grow{flex:1}
+main{flex:1;min-height:0;display:grid;grid-template-columns:160px minmax(0,1fr) 330px}
+aside{background:var(--surface);padding:12px;overflow:auto;border-right:1px solid var(--border)}
+aside.right{border-right:0;border-left:1px solid var(--border)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+.pal{display:block;font-size:13px;width:100%;text-align:left;margin-bottom:6px;background:var(--soft);border-color:var(--border);cursor:grab}
+.note{font-size:12px;color:var(--muted);margin:4px 0 10px}
+.wrap{position:relative;min-height:0;background:#fff}
+#canvas{position:absolute;inset:0}
+.zoom{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;color:#0f172a}
+.zoom button{background:#fff;color:#0f172a}
+label{display:block;font-weight:600;margin:12px 0 4px}
+select,input[type=text],input[type=number]{width:100%;height:36px;border:1px solid var(--strong);border-radius:8px;background:var(--soft);padding:0 8px}
+.del{color:var(--bad);margin-top:16px}
+footer{padding:8px 16px;border-top:1px solid var(--border);background:var(--okbg);color:var(--ok);font-weight:600;max-height:90px;overflow:auto}
+footer.bad{background:var(--badbg);color:var(--bad)}
+.djs-element.problem .djs-visual>:first-child{stroke:#b91c1c !important;stroke-width:3px !important}
+fieldset{border:0;padding:0;margin:16px 0 0}legend{font-weight:600;padding:0;margin-bottom:6px}
+.card{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--border);border-radius:10px;padding:8px 10px;margin:0 0 6px;cursor:pointer;font-weight:400}
+.card:has(input:checked){border-color:var(--primary);background:var(--tint)}
+.card input{margin-top:4px;accent-color:var(--primary)}.card small{display:block;color:var(--muted)}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:8px}.io div{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:12px}.io b{display:block;color:var(--muted);text-transform:uppercase;font-size:11px}
+.step{display:flex;align-items:center;gap:8px}.step button{width:40px;height:40px;font-size:18px}.step output{min-width:56px;text-align:center;font-size:20px;font-weight:600}
+h3{font-size:14px;margin:18px 0 2px}.title{font-size:17px;font-weight:700}
+.pick{display:block;width:100%;text-align:left;margin-bottom:6px}.pick small{display:block;color:var(--muted)}
+.find{width:100%;height:36px;border:1px solid var(--strong);border-radius:8px;background:var(--surface);padding:0 8px;margin-bottom:8px}
+details{margin-bottom:6px}summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0}
+.list{max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:6px 6px 0}
+[hidden]{display:none !important}
+dialog{border:1px solid var(--strong);border-radius:12px;background:var(--surface);color:var(--text);max-width:90vw;width:640px}
+pre{max-height:60vh;overflow:auto;font-size:12px}
+@media (max-width:900px){body{height:auto}main{grid-template-columns:minmax(0,1fr)}aside{border:0;border-bottom:1px solid var(--border)}.wrap{height:420px}.pal{display:inline-block;width:auto;margin-right:6px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Dịch một chương</h1><small>Bản nháp · bản vẽ để bàn, chưa nối máy chủ</small></div>
+  <span class="grow"></span>
+  <button id="undo">Hoàn tác</button><button id="xml">Xem file BPMN</button><button class="primary" id="pub">Phát hành</button>
+</header>
+<main>
+  <aside><h2>Khối có sẵn</h2><p class="note">Kéo vào sơ đồ. Thả đè lên một sợi dây thì khối được chèn vào giữa.</p><div id="palette"></div></aside>
+  <div class="wrap"><div id="canvas"></div><div class="zoom"><button id="zi" aria-label="Phóng to">+</button><button id="zo" aria-label="Thu nhỏ">−</button><button id="zf">Vừa khung</button></div></div>
+  <aside class="right" id="panel"></aside>
+</main>
+<footer id="check" role="status"></footer>
+<dialog id="dlg"><pre id="src"></pre><form method="dialog"><button>Đóng</button></form></dialog>
+<script>/*LIB*/</script>
+<script>
+const BLOCKS={
+ translate:{n:'Dịch chương',t:'bpmn:ServiceTask',d:'AI dịch chương từ câu gốc.',need:'Chương gốc, quy tắc, thuật ngữ',make:'Bản dịch nháp',ai:'Model dịch'},
+ qa:{n:'Chấm bản dịch',t:'bpmn:ServiceTask',d:'Một AI khác so bản dịch với câu gốc.',need:'Câu gốc, bản dịch',make:'Đạt hay chưa, góp ý từng câu',ai:'Model chấm'},
+ fix:{n:'Sửa theo góp ý',t:'bpmn:ServiceTask',d:'Chỉ sửa những câu bước chấm chỉ ra.',need:'Bản dịch, góp ý',make:'Bản dịch đã sửa',ai:'Model dịch'},
+ context:{n:'Ghi ngữ cảnh',t:'bpmn:ServiceTask',d:'Nhớ thuật ngữ và văn phong mới gặp.',need:'Bản dịch đã đạt',make:'Thuật ngữ, văn phong đề xuất',ai:'Model dịch',mem:1},
+ summary:{n:'Tóm tắt chương',t:'bpmn:ServiceTask',d:'Tóm tắt để các chương sau dùng.',need:'Bản dịch đã đạt',make:'Tóm tắt chương',ai:'Model dịch',mem:1},
+ relations:{n:'Quan hệ nhân vật',t:'bpmn:ServiceTask',d:'Cập nhật ai là gì của ai.',need:'Bản dịch đã đạt, tóm tắt',make:'Quan hệ, cách xưng hô',ai:'Model dịch',mem:1},
+ events:{n:'Sự kiện',t:'bpmn:ServiceTask',d:'Ghi lại chuyện đáng nhớ.',need:'Bản dịch đã đạt',make:'Danh sách sự kiện',ai:'Model dịch',mem:1},
+ approve:{n:'Chờ người duyệt',t:'bpmn:UserTask',d:'Luồng đứng ở đây tới khi bạn bấm duyệt.',need:'Bản dịch',make:'Quyết định của bạn'},
+ gate:{n:'Rẽ nhánh',t:'bpmn:ExclusiveGateway',d:'Nhìn kết quả bước trước rồi chọn một đường.'},
+ stop:{n:'Dừng, báo người',t:'bpmn:EndEvent',d:'Luồng dừng. Chương vào danh sách cần bạn xem.'},
+ done:{n:'Xong',t:'bpmn:EndEvent',d:'Luồng kết thúc thành công.'}
+,
+ cast:{n:'Phân vai giọng đọc',t:'bpmn:ServiceTask',d:'Gán giọng cho từng nhân vật.',need:'Bản dịch đã đạt',make:'Bảng phân vai',ai:'Model dịch',group:'Âm thanh'},
+ publish:{n:'Đăng chương',t:'bpmn:ServiceTask',d:'Đưa chương lên trang đọc truyện.',need:'Bản dịch đã đạt',make:'Chương đã đăng',group:'Đăng truyện'}
+};
+const GROUPS={'Dịch':['translate','qa','fix','approve'],'Ghi nhớ':['context','summary','relations','events'],'Điều khiển':['gate','stop','done'],'Âm thanh':['cast'],'Đăng truyện':['publish']};
+/* dữ liệu giả để xem giao diện khi có nhiều model; thật thì lấy từ máy chủ */
+const MODELS=[['Model dịch','Dùng cho dịch và sửa'],['Model chấm','Khác model dịch, để không tự chấm bài mình'],['Model rẻ','Việc đơn giản: tóm tắt, sự kiện'],['Model nhanh','Khi cần kết quả sớm'],['Model ngữ cảnh dài','Chương rất dài'],['Model văn phong','Truyện cần giọng văn riêng'],['Model kiếm hiệp','Truyện võ hiệp, tiên hiệp'],['Model dự phòng','Khi model chính đang lỗi']];
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+function filter(root,q){const k=plain(q.trim());root.querySelectorAll('[data-text]').forEach(e=>e.hidden=!plain(e.dataset.text).includes(k))}
+const WHEN={pass:'Đạt',fail:'Chưa đạt',blocked:'Bị chặn',retry:'Còn lượt',over:'Quá lượt'};
+const RETRY={'1':'Thử lại 1 lần rồi báo','3':'Thử lại 3 lần rồi báo','0':'Báo ngay, không thử lại'};
+const DT={name:'DevTool',uri:'urn:devtool:flow',prefix:'dt',xml:{tagAlias:'lowerCase'},types:[
+ {name:'Block',extends:['bpmn:FlowNode'],properties:[{name:'block',isAttr:true,type:'String'},{name:'model',isAttr:true,type:'String'},{name:'maxRounds',isAttr:true,type:'Integer'},{name:'retry',isAttr:true,type:'String'}]},
+ {name:'Branch',extends:['bpmn:SequenceFlow'],properties:[{name:'when',isAttr:true,type:'String'}]}]};
+
+/* file BPMN mẫu */
+const N=[['start','bpmn:startEvent','Bắt đầu','',40,182,36,36],
+ ['translate','bpmn:serviceTask','Dịch chương','translate',140,160,100,80],
+ ['qa','bpmn:serviceTask','Chấm bản dịch','qa',300,160,100,80],
+ ['result','bpmn:exclusiveGateway','Kết quả?','gate',460,175,50,50],
+ ['context','bpmn:serviceTask','Ghi ngữ cảnh','context',580,160,100,80],
+ ['summary','bpmn:serviceTask','Tóm tắt chương','summary',740,160,100,80],
+ ['relations','bpmn:serviceTask','Quan hệ nhân vật','relations',740,300,100,80],
+ ['events','bpmn:serviceTask','Sự kiện','events',740,440,100,80],
+ ['end','bpmn:endEvent','Xong','done',772,580,36,36],
+ ['blocked','bpmn:endEvent','Dừng: bị chặn','stop',467,40,36,36],
+ ['rounds','bpmn:exclusiveGateway','Còn lượt sửa?','gate',460,335,50,50],
+ ['fix','bpmn:serviceTask','Sửa theo góp ý','fix',300,320,100,80],
+ ['over','bpmn:endEvent','Dừng: quá 5 lượt','stop',620,342,36,36]];
+const F=[['f1','start','translate','','',[76,200,140,200]],
+ ['f2','translate','qa','','',[240,200,300,200]],
+ ['f3','qa','result','','',[400,200,460,200]],
+ ['f4','result','context','Đạt','pass',[510,200,580,200],[520,172]],
+ ['f5','context','summary','','',[680,200,740,200]],
+ ['f6','summary','relations','','',[790,240,790,300]],
+ ['f7','relations','events','','',[790,380,790,440]],
+ ['f8','events','end','','',[790,520,790,580]],
+ ['f9','result','blocked','Bị chặn','blocked',[485,175,485,76],[500,118]],
+ ['f10','result','rounds','Chưa đạt','fail',[485,225,485,335],[500,272]],
+ ['f11','rounds','fix','Còn lượt','retry',[460,360,400,360],[408,340]],
+ ['f12','fix','qa','','',[350,320,350,240]],
+ ['f13','rounds','over','Quá 5 lượt','over',[510,360,620,360],[530,340]]];
+const LABEL={start:[13,222],end:[745,620],result:[418,220],rounds:[445,390],blocked:[440,18],over:[593,382]};
+function sample(){
+ const nodes=N.map(([id,type,name,block])=>'<'+type+' id="'+id+'" name="'+name+'"'+(block?' dt:block="'+block+'"':'')+(BLOCKS[block]?.m?' dt:model="'+BLOCKS[block].m+'"':'')+(id==='rounds'?' dt:maxRounds="5"':'')+'/>').join('');
+ const flows=F.map(([id,s,t,name,when])=>'<bpmn:sequenceFlow id="'+id+'" sourceRef="'+s+'" targetRef="'+t+'"'+(name?' name="'+name+'"':'')+(when?' dt:when="'+when+'"':'')+'/>').join('');
+ const shapes=N.map(([id,, , ,x,y,w,h])=>'<di:BPMNShape id="'+id+'_di" bpmnElement="'+id+'"><dc:Bounds x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>'+(LABEL[id]?'<di:BPMNLabel><dc:Bounds x="'+LABEL[id][0]+'" y="'+LABEL[id][1]+'" width="90" height="14"/></di:BPMNLabel>':'')+'</di:BPMNShape>').join('');
+ const edges=F.map(([id,,,name,,pts,lb])=>{let w='';for(let i=0;i<pts.length;i+=2)w+='<dg:waypoint x="'+pts[i]+'" y="'+pts[i+1]+'"/>';return '<di:BPMNEdge id="'+id+'_di" bpmnElement="'+id+'">'+w+(lb?'<di:BPMNLabel><dc:Bounds x="'+lb[0]+'" y="'+lb[1]+'" width="'+Math.min(62,name.length*6+4)+'" height="14"/></di:BPMNLabel>':'')+'</di:BPMNEdge>'}).join('');
+ const xmlNodes=nodes.replace(/<bpmn:/g,'<bpmn:').replace(/<(?!bpmn:)/g,'<');
+ return '<?xml version="1.0" encoding="UTF-8"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:di="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:dg="http://www.omg.org/spec/DD/20100524/DI" xmlns:dt="urn:devtool:flow" id="defs" targetNamespace="urn:devtool:flow"><bpmn:process id="novelTranslate.chapter" isExecutable="true">'+xmlNodes+flows+'</bpmn:process><di:BPMNDiagram id="d"><di:BPMNPlane id="p" bpmnElement="novelTranslate.chapter">'+shapes+edges+'</di:BPMNPlane></di:BPMNDiagram></bpmn:definitions>';
+}
+
+const VI={'Activate hand tool':'Kéo màn hình','Activate lasso tool':'Khoanh chọn nhiều khối','Activate create/remove space tool':'Nới hoặc thu khoảng trống','Activate global connect tool':'Nối dây','Create start event':'Điểm bắt đầu','Create intermediate/boundary event':'Sự kiện giữa chừng','Create end event':'Điểm kết thúc','Create gateway':'Rẽ nhánh','Create task':'Khối công việc','Create expanded sub-process':'Nhóm khối (luồng con)','Create data object reference':'Dữ liệu','Create data store reference':'Kho dữ liệu','Create pool/participant':'Khung người tham gia','Create group':'Khung gom nhóm','Append end event':'Thêm điểm kết thúc','Append gateway':'Thêm rẽ nhánh','Append task':'Thêm khối công việc','Append intermediate/boundary event':'Thêm sự kiện giữa chừng','Add text annotation':'Thêm ghi chú','Change element':'Đổi loại khối','Connect to other element':'Nối dây tới khối khác','Connect using association':'Nối ghi chú','Delete':'Xoá','Append receive task':'Thêm khối chờ nhận','Append message intermediate catch event':'Chờ tin nhắn','Append timer intermediate catch event':'Chờ hẹn giờ','Append conditional intermediate catch event':'Chờ điều kiện','Append signal intermediate catch event':'Chờ tín hiệu'};
+const tr=(t,r)=>(VI[t]||t).replace(/{([^}]+)}/g,(_,k)=>r&&r[k]!==undefined?r[k]:'{'+k+'}');
+const modeler=new BpmnJS({container:'#canvas',moddleExtensions:{dt:DT},additionalModules:[{translate:['value',tr]}]});
+const $=id=>document.getElementById(id), S=n=>modeler.get(n);
+const bo=e=>e.businessObject, get=(e,k)=>bo(e).get('dt:'+k), block=e=>BLOCKS[get(e,'block')];
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nameOf=e=>bo(e).name||block(e)?.n||(e.type==='bpmn:StartEvent'?'Bắt đầu':'Khối chưa đặt tên');
+const all=()=>S('elementRegistry').filter(e=>e.type!=='label'&&e.parent&&e.type.startsWith('bpmn:'));
+const flows=()=>all().filter(e=>e.type==='bpmn:SequenceFlow'), nodes=()=>all().filter(e=>e.type!=='bpmn:SequenceFlow');
+function reach(skip){const s=nodes().find(n=>n.type==='bpmn:StartEvent');const seen=new Set(),q=s?[s]:[];while(q.length){const a=q.shift();if(seen.has(a))continue;seen.add(a);a.outgoing.filter(f=>!skip||!skip(f)).forEach(f=>q.push(f.target))}return seen}
+function problems(){
+ const out=[],add=(text,el)=>out.push({text,el}),seen=reach();
+ nodes().forEach(n=>{
+  if(n.type!=='bpmn:StartEvent'&&!seen.has(n))add('“'+nameOf(n)+'” chưa có đường đi tới.',n);
+  if(n.type!=='bpmn:EndEvent'&&!n.outgoing.length)add('“'+nameOf(n)+'” chưa nối đi đâu.',n);
+  if(n.type!=='bpmn:ExclusiveGateway'&&n.outgoing.length>1)add('“'+nameOf(n)+'” có hai dây đi ra, hãy dùng khối Rẽ nhánh.',n);
+  if(n.type==='bpmn:ExclusiveGateway'&&n.outgoing.length>1&&n.outgoing.some(f=>!get(f,'when')))add('“'+nameOf(n)+'” có dây chưa chọn khi nào đi.',n);
+ });
+ nodes().filter(n=>(/Task$/.test(n.type)||n.type==='bpmn:EndEvent')&&!get(n,'block')).forEach(n=>add('“'+nameOf(n)+'” chưa chọn việc cần làm.',n));
+ const noTr=reach(f=>get(f.source,'block')==='translate');
+ [...noTr].filter(n=>['qa','fix','approve','done'].includes(get(n,'block'))).slice(0,1).forEach(n=>add('Có đường tới “'+nameOf(n)+'” mà chưa qua bước dịch.',n));
+ const unchecked=reach(f=>get(f,'when')==='pass'||get(f.source,'block')==='approve');
+ [...unchecked].filter(n=>block(n)?.mem).forEach(n=>add('“'+nameOf(n)+'” chỉ được chạy khi bản dịch đã đạt hoặc đã duyệt.',n));
+ const state=new Map();const loop=a=>{state.set(a,1);const bad=a.outgoing.filter(f=>get(f,'when')!=='retry').some(f=>state.get(f.target)===1||(!state.get(f.target)&&loop(f.target)));state.set(a,2);return bad};
+ if(nodes().some(n=>!state.get(n)&&loop(n)))add('Có vòng lặp không qua ô “Còn lượt sửa?”.');
+ return out;
+}
+let marked=[];
+function check(){
+ const p=problems(),c=$('check'),canvas=S('canvas');
+ marked.forEach(el=>S('elementRegistry').get(el)&&canvas.removeMarker(el,'problem'));
+ marked=p.filter(x=>x.el).map(x=>x.el.id);marked.forEach(el=>canvas.addMarker(el,'problem'));
+ c.className=p.length?'bad':'';c.textContent=p.length?'Chưa phát hành được: '+p.map(x=>x.text).join(' '):'✓ Sơ đồ chạy được';
+ $('pub').disabled=!!p.length;
+}
+function target(flow,id){
+ const t=S('elementRegistry').get(id);
+ if(S('rules').allowed('connection.reconnect',{connection:flow,source:flow.source,target:t}))S('modeling').reconnectEnd(flow,t,{x:t.x+t.width/2,y:t.y+t.height/2});
+ else panel();
+}
+function options(flow){return nodes().filter(n=>n!==flow.source&&n.type!=='bpmn:StartEvent').map(n=>'<option value="'+n.id+'"'+(n===flow.target?' selected':'')+'>'+esc(nameOf(n))+'</option>').join('')}
+const cards=(name,legend,list,cur)=>'<fieldset><legend>'+legend+'</legend>'+list.map(([v,t,sub])=>'<label class="card"><input type="radio" name="'+name+'" value="'+v+'"'+(v===cur?' checked':'')+'><span>'+t+(sub?'<small>'+sub+'</small>':'')+'</span></label>').join('')+'</fieldset>';
+const kindsFor=el=>/Task$/.test(el.type)?['translate','qa','fix','approve','context','summary','relations','events','cast','publish']:el.type==='bpmn:EndEvent'?['done','stop']:[];
+const isGate=e=>e.type==='bpmn:ExclusiveGateway';
+/* gộp các ô rẽ nhánh nối tiếp nhau thành một danh sách "nếu ... thì ..." */
+function branches(gate,prefix=[],seen=new Set([gate])){
+ return gate.outgoing.flatMap(f=>{const words=[...prefix,(bo(f).name||'chưa chọn điều kiện')];
+  if(isGate(f.target)&&!seen.has(f.target))return branches(f.target,words,new Set([...seen,f.target]));
+  return [{f,text:words.map((w,i)=>i?w.charAt(0).toLowerCase()+w.slice(1):w).join(', '),gate}]});
+}
+const select=(f,label)=>'<label for="t_'+f.id+'">'+esc(label)+'</label><select id="t_'+f.id+'" data-flow="'+f.id+'">'+options(f)+'</select>';
+const overGate=g=>g.outgoing.some(f=>get(f,'when')==='over');
+const stepper=g=>{const v=get(g,'maxRounds')||5;return '<fieldset><legend>Cho sửa tối đa mấy lượt?</legend><div class="step"><button id="less" data-gate="'+g.id+'" aria-label="Bớt một lượt">−</button><output id="max">'+v+'</output><button id="more" data-gate="'+g.id+'" aria-label="Thêm một lượt">+</button></div></fieldset>'};
+/* model đang chọn và model mặc định của khối đứng đầu, còn lại tìm hoặc cuộn */
+function models(cur,def){
+ const list=[...MODELS].sort((a,b)=>(b[0]===cur)-(a[0]===cur)||(b[0]===def)-(a[0]===def));
+ return '<fieldset><legend>AI nào làm bước này?</legend><input type="search" class="find" id="findModel" placeholder="Tìm trong '+MODELS.length+' model" aria-label="Tìm model"><div class="list" id="models">'+
+  list.map(([k,v])=>'<label class="card" data-text="'+k+' '+v+'"><input type="radio" name="model" value="'+k+'"'+(k===cur?' checked':'')+'><span>'+k+(k===def?' (mặc định)':'')+'<small>'+v+'</small></span></label>').join('')+'</div></fieldset>';
+}
+function routes(el){
+ if(!el.outgoing.length)return el.type==='bpmn:EndEvent'?'':'<h3>Bước tiếp theo</h3><p class="note">Chưa nối. Bấm biểu tượng mũi tên cạnh khối rồi bấm vào khối đích.</p>';
+ const only=el.outgoing.length===1&&el.outgoing[0].target;
+ const gate=isGate(el)?el:only&&isGate(only)?only:null;
+ if(gate){
+  const list=branches(gate),limit=[...new Set(list.map(x=>x.gate))].find(overGate);
+  return '<h3>'+(isGate(el)?'Các đường đi':'Xong bước này thì sao?')+'</h3>'+list.map(x=>select(x.f,'Nếu “'+x.text+'” → chuyển sang')).join('')+(limit?stepper(limit):'');
+ }
+ return '<h3>Bước tiếp theo</h3>'+el.outgoing.map(f=>select(f,'Chạy xong thì chuyển sang')).join('');
+}
+function panel(){
+ const el=S('selection').get()[0],box=$('panel');
+ if(!el||el.type==='label'){box.innerHTML='<div class="title">Chỉnh luồng</div><p class="note">Bấm vào một khối để xem nó làm gì và chỉnh.</p><p class="note">Muốn đổi đường đi: kéo đầu mũi tên sang khối khác, hoặc bấm khối rồi chọn ở mục “Sau bước này đi đâu?”.</p>';return}
+ const modeling=S('modeling');let h='';
+ if(el.type==='bpmn:SequenceFlow'){
+  h+='<div class="title">Đường đi</div><p class="note">Từ “'+esc(nameOf(el.source))+'”</p>';
+  if(el.source.type==='bpmn:ExclusiveGateway')h+=cards('when','Đi đường này khi nào?',Object.entries(WHEN).map(([k,v])=>[k,v]),get(el,'when'));
+  h+='<label for="t_'+el.id+'">Đi tới</label><select id="t_'+el.id+'" data-flow="'+el.id+'">'+options(el)+'</select>';
+ }else if(el.type==='bpmn:StartEvent'){
+  h+='<div class="title">Bắt đầu</div><p class="note">Luồng chạy khi một chương được đưa đi dịch.</p>'+routes(el);
+ }else{
+  const key=get(el,'block'),B=BLOCKS[key];
+  if(!B&&kindsFor(el).length){
+   h+='<div class="title">Khối này làm việc gì?</div><p class="note">Chọn một việc, ô nhập sẽ hiện theo việc đó.</p><input type="search" class="find" id="findKind" placeholder="Tìm việc" aria-label="Tìm việc">'+kindsFor(el).map(k=>'<button class="pick" data-text="'+BLOCKS[k].n+' '+BLOCKS[k].d+'" data-kind="'+k+'">'+BLOCKS[k].n+'<small>'+BLOCKS[k].d+'</small></button>').join('');
+  }else{
+   const gate=el.type==='bpmn:ExclusiveGateway';
+   h+='<div class="title">'+esc(nameOf(el))+'</div>'+(B?'<p class="note">'+B.d+'</p>':gate?'<p class="note">'+BLOCKS.gate.d+'</p>':'');
+   if(B?.need)h+='<div class="io"><div><b>Cần có</b>'+B.need+'</div><div><b>Tạo ra</b>'+B.make+'</div></div>';
+   h+='<label for="name">Tên hiện trên sơ đồ</label><input id="name" type="text" value="'+esc(bo(el).name)+'">';
+   if(B?.ai){
+    h+=models(get(el,'model')||B.ai,B.ai);
+    h+=cards('retry','Gọi AI bị lỗi thì sao?',['1','3','0'].map(k=>[k,RETRY[k]]),get(el,'retry')||'1');
+   }
+   h+=routes(el);
+  }
+ }
+ h+='<button class="del" id="rm">Xoá</button>';box.innerHTML=h;
+ box.querySelectorAll('[data-flow]').forEach(s=>s.onchange=()=>target(S('elementRegistry').get(s.dataset.flow),s.value));
+ box.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{
+  if(r.name==='when')modeling.updateProperties(el,{'dt:when':r.value,name:WHEN[r.value]});else modeling.updateProperties(el,{['dt:'+r.name]:r.value})});
+ box.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{const k=b.dataset.kind,B=BLOCKS[k];let n=el;
+  if(n.type!==B.t)n=S('bpmnReplace').replaceElement(n,{type:B.t});
+  modeling.updateProperties(n,{name:bo(n).name||B.n,'dt:block':k,'dt:model':B.ai});S('selection').select(n);panel()});
+ $('findModel')&&($('findModel').oninput=e=>filter($('models'),e.target.value));
+ $('findKind')&&($('findKind').oninput=e=>filter(box,e.target.value));
+ $('name')&&($('name').onchange=e=>modeling.updateProperties(el,{name:e.target.value}));
+ const rounds=(id,d)=>{const g=S('elementRegistry').get(id),v=Math.max(1,Math.min(10,(get(g,'maxRounds')||5)+d));modeling.updateProperties(g,{'dt:maxRounds':v});
+  g.outgoing.filter(f=>get(f,'when')==='over').forEach(f=>{modeling.updateProperties(f,{name:'Quá '+v+' lượt'});if(f.target.type==='bpmn:EndEvent')modeling.updateProperties(f.target,{name:'Dừng: quá '+v+' lượt'})})};
+ $('less')&&($('less').onclick=()=>rounds($('less').dataset.gate,-1));$('more')&&($('more').onclick=()=>rounds($('more').dataset.gate,1));
+ $('rm').onclick=()=>modeling.removeElements([el]);
+}
+function paletteButton(key){
+ const B=BLOCKS[key],b=document.createElement('button');b.className='pal';b.draggable=true;b.textContent=B.n;b.dataset.key=key;b.dataset.text=B.n+' '+B.d;
+ const start=e=>{e.preventDefault();const obj=S('bpmnFactory').create(B.t,{name:B.n});obj.set('dt:block',key);if(B.m)obj.set('dt:model',B.m);
+  S('create').start(e,S('elementFactory').createShape({type:B.t,businessObject:obj}))};
+ b.ondragstart=start;b.onclick=start;return b;
+}
+const find=document.createElement('input');find.type='search';find.className='find';find.placeholder='Tìm khối';find.setAttribute('aria-label','Tìm khối');$('palette').appendChild(find);
+Object.entries(GROUPS).forEach(([name,keys])=>{const d=document.createElement('details');d.open=!['Âm thanh','Đăng truyện'].includes(name);d.dataset.open=d.open?'1':'0';d.innerHTML='<summary>'+name+' ('+keys.length+')</summary>';keys.forEach(k=>d.appendChild(paletteButton(k)));$('palette').appendChild(d)});
+find.oninput=()=>{const q=find.value.trim();filter($('palette'),q);$('palette').querySelectorAll('details').forEach(d=>{const any=[...d.querySelectorAll('.pal')].some(x=>!x.hidden);d.hidden=!any;d.open=q?any:d.dataset.open==='1'})};
+const fit=()=>{const c=S('canvas');c.resized();c.zoom('fit-viewport','auto');c.zoom(c.zoom()*.9,'auto');c.scroll({dx:24,dy:0})};
+modeler.importXML(sample()).then(({warnings})=>{
+ if(warnings.length)console.warn(warnings);
+ modeler.on('selection.changed',panel);modeler.on('commandStack.changed',()=>{check();panel()});
+ fit();check();panel();window.ready=true;
+});
+$('undo').onclick=()=>S('commandStack').undo();
+$('zi').onclick=()=>S('zoomScroll').stepZoom(1);$('zo').onclick=()=>S('zoomScroll').stepZoom(-1);$('zf').onclick=fit;
+$('xml').onclick=async()=>{const {xml}=await modeler.saveXML({format:true});$('src').textContent=xml;$('dlg').showModal()};
+$('pub').onclick=()=>alert('Bản vẽ để bàn: chưa phát hành thật.');
+</script>
+</body>
+</html>
