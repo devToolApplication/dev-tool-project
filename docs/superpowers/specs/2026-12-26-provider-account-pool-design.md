@@ -87,7 +87,7 @@ Collection `provider_accounts`:
 | `externalId` | id tài khoản phía provider (chỉ với `LOGIN`); unique theo `provider`, đăng nhập lại thì cập nhật bản cũ |
 | `secret` | mã hoá `v1` (AES-256-GCM, như `callbackSecretCrypto`), khoá riêng `PROVIDER_ACCOUNT_SECRET_KEY` |
 | `status` | enum `ACTIVE`, `DISABLED`, `NEEDS_LOGIN` |
-| `maxConcurrent` | mặc định 3 |
+| `maxConcurrent` | số task chạy cùng lúc, **cấu hình riêng từng tài khoản**; số nguyên ≥ 1, không gửi thì là 3 |
 | `cooldownUntil`, `quota`, `tokenExpiresAt`, `lastUsedAt` | do service ghi |
 | `createdAt`, `createdBy`, `updatedAt` | theo quy ước chung |
 
@@ -96,12 +96,14 @@ API, chỉ role `AI_SDK_ADMIN`, không bao giờ trả `secret`:
 | Method | Đường dẫn `/v1/admin/provider-accounts` | Việc |
 |---|---|---|
 | GET | `/` | danh sách, trạng thái, hạn mức |
-| POST | `/` | thêm bằng `API_KEY` hoặc `TOKEN` |
+| POST | `/` | thêm bằng `API_KEY` hoặc `TOKEN`, kèm `maxConcurrent` nếu muốn |
 | PATCH | `/:id` | đổi `label`, bật/tắt, `maxConcurrent` |
 | DELETE | `/:id` | xoá |
-| POST | `/logins` | bắt đầu đăng nhập, trả `loginId`, `verificationUrl`, `userCode` |
+| POST | `/logins` | bắt đầu đăng nhập (nhận `label`, `maxConcurrent`), trả `loginId`, `verificationUrl`, `userCode` |
 | GET | `/logins/:loginId` | `PENDING`, `COMPLETED`, `FAILED`, `EXPIRED` |
 | DELETE | `/logins/:loginId` | huỷ |
+
+Đổi `maxConcurrent` qua `PATCH` có hiệu lực ngay từ task kế tiếp; task đang chạy không bị dừng. Muốn ngừng dùng một tài khoản thì tắt nó, không đặt `0`. Đăng nhập lại tài khoản cũ mà không gửi `maxConcurrent` thì giữ giá trị đang có.
 
 `secret` trong body của `POST /` phải bị che ở log của core và ở request log của service (có test).
 
