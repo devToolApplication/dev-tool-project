@@ -1,6 +1,6 @@
 # Màn chỉnh luồng bằng sơ đồ BPMN ở dev-tool-web: thiết kế
 
-Trạng thái: chờ duyệt. Bản vẽ tham chiếu: `mockups/2026-12-26-workflow-editor/` (đã được xem và chọn làm mẫu).
+Trạng thái: đã duyệt 2026-12-26. Bản vẽ tham chiếu: `mockups/2026-12-26-workflow-editor/` (đã được xem và chọn làm mẫu).
 
 ## 1. Mục đích
 
@@ -97,6 +97,7 @@ Là hàm thuần trên mô hình đồ thị của dự án (không dính kiểu
 5. Mọi thứ trong `needs` của một khối đã được tạo ra, và chưa bị `revokes`, trên **mọi** đường dẫn tới nó. Luồng có `endNeeds` (luồng dịch: "bản dịch"), kiểm ở mọi điểm "Xong".
 6. Không còn khối trống chưa chọn việc.
 7. Chỉ dùng phần tử được hỗ trợ: start event, end event, service task, user task, exclusive gateway, sequence flow, text annotation. Thứ khác kéo vào được (thanh công cụ chuẩn) nhưng chặn phát hành, báo "máy chạy luồng chưa hỗ trợ".
+8. Khối hoặc vai trò model mà luồng đang dùng không còn trong danh sách thì chặn phát hành.
 
 ## 9. Dữ liệu
 
@@ -109,7 +110,7 @@ API phía web cần (`ai-agent-mcrs`, `/v1/admin`, bọc `BaseResponse`), chặn
 | `GET /workflow-blocks` | danh sách khối (mục 7) |
 | `GET /workflow-model-roles` | `key`, `name`, `hint` |
 | `GET /workflows` | `key`, `name`, `publishedVersion`, `hasDraft`, `updatedAt` |
-| `GET /workflows/{key}` | `xml` (nháp nếu có, không thì bản đang chạy), `publishedVersion`, `hasDraft`, `revision`, `endNeeds` |
+| `GET /workflows/{key}` | `xml` (nháp nếu có, không thì bản đang chạy), `publishedVersion`, `hasDraft`, `revision`, `startGives` (thứ có sẵn lúc bắt đầu, ví dụ "câu gốc"), `endNeeds` |
 | `PUT /workflows/{key}/draft` | nhận `xml`, `revision`; 409 nếu người khác đã lưu trước |
 | `DELETE /workflows/{key}/draft` | bỏ nháp |
 | `POST /workflows/{key}/publish` | nhận `revision`; trả `version`, hoặc 422 kèm danh sách `elementId`, `message` |
