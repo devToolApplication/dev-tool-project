@@ -44,7 +44,7 @@ Plan portal (đi kèm): [`2026-12-26-provider-account-pool-portal.md`](2026-12-2
 | Làm mới token xong được thử lại **cùng** tài khoản một lần | spec: "làm mới một lần" | — |
 | Đọc hạn mức thấy chạm trần thì đặt `cooldownUntil`; không tự gỡ | hết giờ tự mở; muốn mở sớm thì tắt rồi bật | tài khoản nghỉ lâu hơn cần |
 | Lỗi xác thực của tài khoản `LOGIN` sau khi làm mới vẫn lỗi: đọc hạn mức được thì coi tài khoản còn tốt | tránh đánh `NEEDS_LOGIN` nhầm | một task lỗi thay vì đổi tài khoản |
-| `GET /` phân trang (mặc định 100, tối đa 200) | checklist Node: list phải phân trang | — |
+| `GET /` phân trang (mặc định 100, tối đa 100 — trần của core-web) | checklist Node: list phải phân trang | — |
 | Tối đa 3 đăng nhập chờ cùng lúc | mỗi cái là một tiến trình app-server | — |
 | Bỏ cả `CODEX_OPENAI_BASE_URL` khi dùng kho | đó là địa chỉ 9router | — |
 | Một `AccountMaintenanceRunner` cho cả hạn mức và token (spec ghi `TokenRefreshRunner`) | một chỗ đặt timer | — |
@@ -497,7 +497,7 @@ Giao thức: mỗi dòng một JSON trên stdio, không có field `jsonrpc` (khu
 | Hạn mức | `account/rateLimits/read` | `{ordinaryUsageAllowed, rateLimits:{primary, secondary, planType, rateLimitReachedType, spendControlReached}}`; cửa sổ `{usedPercent, windowDurationMins, resetsAt}` (`resetsAt` là giây Unix) |
 | Làm mới | ghi `auth.json` có refresh token thật; `account/read` `{refreshToken:true}` | đọc lại `auth.json` |
 
-`externalId` = `` `${account_id}:${sub}` `` (`sub` lấy từ phần payload của `id_token`, không kiểm chữ ký); `tokenExpiresAt` = `exp` của `access_token`. `limitReached` = `ordinaryUsageAllowed === false` hoặc `rateLimitReachedType` khác null hoặc `spendControlReached === true` hoặc một cửa sổ ≥ 100. Mỗi thao tác dùng một thư mục tạm trong `workDirectory` và xoá trong `finally`. Đọc hạn mức ghi `auth.json` với refresh token giả.
+`externalId` = `` `${account_id}:${sub}` `` (`sub` lấy từ phần payload của `id_token`, không kiểm chữ ký); `tokenExpiresAt` = `exp` của `access_token`. `limitReached` = `ordinaryUsageAllowed === false` hoặc `rateLimitReachedType` khác null hoặc `spendControlReached === true` hoặc một cửa sổ ≥ 100. Mỗi thao tác dùng một thư mục tạm trong `workDirectory` và xoá trong `finally`. Đọc hạn mức ghi `auth.json` với refresh token giả. `cancel()` gọi `account/login/cancel` rồi **tự** reject `completed` bằng lỗi "login cancelled", không chờ app-server báo lại (tiến trình bị đóng trước thì `completed` sẽ lỗi "app-server exited"). Đăng nhập không bắt đầu được thì đóng tiến trình và xoá thư mục tạm.
 
 - [ ] **Step 1:** Fake app-server đọc `FAKE_APP_MODE` (`login-ok`, `login-fail`, `login-hang`, `quota`, `quota-reached`, `refresh-rotate`, `refresh-same`, `error`, `silent`), ghi mọi request, `auth.json` và env vào `FAKE_APP_LOG`. Gateway nhận `environment` chứa hai biến đó khi test.
 - [ ] **Step 2: Test**
@@ -585,7 +585,7 @@ export class ProviderAccountQueryService {
 
 | Method | Path | Body / query | `data` |
 |---|---|---|---|
-| GET | `/` | `page`, `size` (mặc định 100, tối đa 200) | `PageResponse<ProviderAccountResponse>` |
+| GET | `/` | `page`, `size` (mặc định 100, tối đa 100) | `PageResponse<ProviderAccountResponse>` |
 | POST | `/` | `{provider, authType, label, apiKey, maxConcurrent?}` | `ProviderAccountResponse` |
 | PATCH | `/:id` | `{label?, enabled?, maxConcurrent?}` (ít nhất một) | `ProviderAccountResponse` |
 | DELETE | `/:id` | | `{id}` |
@@ -603,6 +603,8 @@ type ProviderAccountResponse = {
 };
 type LoginResponse = { loginId: string; status: "PENDING" | "COMPLETED" | "FAILED" | "EXPIRED"; verificationUrl: string; userCode: string; expiresAt: string; accountId: string | null; errorMessage: string | null };
 ```
+
+`parsePageRequest` dùng `pageSize: 100, maxPageSize: 100` (core-web ném `RangeError` nếu trần > 100) và `allowedSortFields: ["createdAt"]` (sort mặc định là `createdAt`, để rỗng thì mọi GET trả 400).
 
 Schema `z.strictObject`; `label` trim 1–80; `apiKey` 10–500; `maxConcurrent` int 1–50. `actor` = `authContext.userId ?? authContext.clientId`. Mapping viết tay `ProviderAccountResponse.from`, không spread account.
 

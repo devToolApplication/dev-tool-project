@@ -49,6 +49,18 @@ e2e/provider-accounts.spec.ts
 
 Mọi file `.ts` ở trên có `.spec.ts` theo bảng 13.1 của quy tắc FE. Test: `npm run test -- --watch=false`.
 
+## Tên mà test đã chốt
+
+Test đã viết sẵn trên nhánh `feature/20261226_provider_accounts_portal` (đang đỏ). Cài đặt phải dùng đúng các tên sau:
+
+- Ô nhập nhãn: `input[name="label"]`. Nút: `app-button[data-testid="…"]`, test bấm vào `button` bên trong.
+- `data-testid`: `aa-login-start`, `aa-login-retry`, `aa-api-key-save`, `aa-api-key-close`, `aa-account-save`, `aa-account-relogin`.
+- i18n: `aiAgent.nav.providerAccounts` (vi: "Tài khoản provider"), `aiAgent.providerAccounts.title`, `aiAgent.login.otherAccount`.
+- Đếm ngược dạng `05:00`; chưa có hạn mức hiện `—`, có thì `N%`.
+- Trang: hàm `onRowAction`, `onEdit`, `onLoginDone(expected, created)`, `onDelete`; signal `editing()`, `initialLabel()`.
+- Đăng nhập ra tài khoản khác: `toast.info('aiAgent.login.otherAccount')`. Xác nhận xoá dùng variant `danger`.
+- Drawer render qua overlay nên nội dung nằm dưới `document.body`.
+
 ---
 
 ### Task 1: Keycloak cho portal gọi SDK service
@@ -99,7 +111,7 @@ export function accountState(account: ProviderAccount, now: Date): AccountState;
 export const ACCOUNT_STATE_VARIANT: Record<AccountState, 'success' | 'warning' | 'danger' | 'muted'>;
 
 export class ProviderAccountsApiService {
-  list(): Observable<readonly ProviderAccount[]>;            // GET ?size=200, lấy data.data
+  list(): Observable<readonly ProviderAccount[]>;            // GET ?size=100 (trần của backend), lấy data.data
   createApiKey(input: NewApiKeyAccount): Observable<ProviderAccount>; // thêm provider:'CODEX', authType:'API_KEY'
   update(id: string, changes: AccountChanges): Observable<ProviderAccount>;
   remove(id: string): Observable<void>;
