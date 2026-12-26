@@ -180,7 +180,7 @@ Mã lỗi mới nằm trong `common/error` với tiền tố của service. `Poo
 - PVC (`longhorn`) cho `/app/agent-runtime/_providers`; Deployment đã là `strategy: Recreate`, hợp với ổ RWO.
 - `SECRET_ENCRYPTION_KEY` thêm vào `ai-agent-sdk-service-secret` và `cicd/k8s/secret.keys`. Có tài khoản trong DB mà thiếu khoá hoặc khoá sai thì service không khởi động. Đổi khoá thì phải đăng nhập lại các tài khoản.
 - Chuyển từ 9router: **đăng nhập lại** từng tài khoản qua service, không copy token (hai nơi cùng làm mới một refresh token sẽ làm hỏng nhau). Thử từng agent, rồi gỡ tài khoản khỏi 9router.
-- Thực tế chuyển đổi (2026-12-26): người dùng chọn chép hai tài khoản từ 9router vào kho ở trạng thái tắt, bật xong thì tắt chúng trong 9router.
+- Thực tế chuyển đổi (2026-12-26): người dùng chọn chép hai tài khoản từ 9router vào kho ở trạng thái tắt, và đã bật. Kết nối trong 9router vẫn để nguyên vì còn bên khác đang dùng; đăng nhập lại từng tài khoản trên portal trước 2027-01-02 để kho có refresh token riêng.
 - Tên model riêng của 9router (`translate-model`, `review-translate-model`, `gpt-5.2`, `gpt-5.6-luna`) được đổi sang model thật khi chạy bằng tài khoản trong kho, qua `CODEX_ACCOUNT_MODEL_ALIASES` trong `config.env`.
 - Trong giai đoạn chuyển, kiểm tra lúc khởi động (`runtimeSupervisor`) giữ nguyên, vẫn cần key của 9router.
 - Sau khi ổn định, một thay đổi riêng: xoá địa chỉ 9router khỏi `config.toml` và `config.env`, bỏ đường rollback, sửa kiểm tra lúc khởi động.
