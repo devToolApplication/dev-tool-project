@@ -210,4 +210,13 @@ Lùi: xoá tài khoản Claude trên portal rồi mới lùi image.
 
 ## Kết quả kiểm thật
 
-(Task 1 ghi ở đây.)
+Đăng nhập thật ngày 2026-12-27 (gói Pro):
+
+- `.credentials.json` → `claudeAiOauth`: `accessToken`, `refreshToken`, `expiresAt` (ms), `refreshTokenExpiresAt`, `scopes`, `subscriptionType`, `rateLimitTier`, `accountUuid`, `organizationUuid`.
+- `.claude.json` → `oauthAccount`: `accountUuid`, `emailAddress`, `organizationUuid`.
+- `externalId` = `accountUuid`; email = `oauthAccount.emailAddress`.
+- Access token sống 8 giờ: ngưỡng job 2 giờ và chu kỳ 1 giờ giữ nguyên.
+- Refresh token có hạn khoảng 29 ngày. Chưa biết làm mới có gia hạn không: nếu không, mỗi tháng phải đăng nhập lại.
+- Scopes: `user:file_upload user:inference user:mcp_servers user:plugins user:privacy_consents:write user:profile user:sessions:claude_code`.
+
+Ruling: người dùng bảo không chạy thử trên tài khoản, nên Step 3–5 (chạy bằng access token, làm mới, nối tiếp chéo) **chưa kiểm**. Sai thì phải sửa sau khi triển khai. Dùng mặc định trong plan cho `rate_limit_event` và câu lỗi.
