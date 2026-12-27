@@ -1,6 +1,6 @@
 # Chạy luồng dịch bằng Flowable ở ai-agent-mcrs: thiết kế chặng máy chủ
 
-Trạng thái: chờ duyệt. Chặng giao diện: `2026-12-26-workflow-editor-ui-design.md` (đã làm xong, đang chạy bản thử trên web).
+Trạng thái: đã duyệt 2026-12-27. Chặng giao diện: `2026-12-26-workflow-editor-ui-design.md` (đã làm xong, đang chạy bản thử trên web).
 
 ## 1. Mục đích
 
