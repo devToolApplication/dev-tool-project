@@ -52,7 +52,7 @@ Lời dặn: lưu cùng luồng (phát hành chung) hoặc lưu riêng. **Đã c
 
 ## 7. Một lượt chạy
 
-`runId` là `pipelineId` hiện có, do translate service sinh.
+Mỗi lượt chạy có `runId` riêng do translate service sinh. `pipelineId` vẫn như hiện nay: nối bản dịch với các job sửa, chấm, ghi nhớ của nó, nên một `pipelineId` có thể có nhiều `runId` (dịch, rồi ghi nhớ lại sau).
 
 ```
 translate → mcrs : bắt đầu lượt (luồng, runId, bắt đầu từ khối nào)
@@ -63,7 +63,7 @@ mỗi khối AI:
   mcrs → translate : kết quả AI (hoặc lỗi)
   translate → mcrs : đạt | chưa đạt | bị chặn | xong | kết quả không dùng được
   mcrs : rẽ nhánh
-mcrs → translate : lượt đã kết thúc (XONG | DỪNG | LỖI | HUỶ, khối cuối, lý do)
+mcrs → translate : lượt đã kết thúc (XONG | DỪNG | LỖI, khối cuối, lý do gồm cả hết giờ)
 ```
 
 ### Bắt đầu từ giữa luồng
@@ -74,7 +74,7 @@ Một sơ đồ phục vụ cả ba việc đang có. Translate service nói b�
 |---|---|
 | Dịch chương | điểm Bắt đầu |
 | Gửi ghi chú để sửa | khối "Sửa theo góp ý" |
-| Ghi nhớ (sau khi duyệt, hoặc chạy lại) | khối ghi nhớ đầu tiên trên sơ đồ; khối đã xong thì trả BỎ QUA |
+| Ghi nhớ (sau khi duyệt, hoặc chạy lại) | khối ghi nhớ đầu tiên trên sơ đồ; còn khối dở thì khối đã xong trả BỎ QUA, đã xong hết mà người bấm chạy lại thì chạy lại hết |
 
 Luồng thiếu khối "Sửa theo góp ý" hoặc có hai khối đó thì không phát hành được, vì nút gửi ghi chú cần nó. Lượt sửa do người yêu cầu không đi qua ô "Còn lượt sửa?" nên không tính vào số lượt tự động, như hiện nay.
 
@@ -84,7 +84,13 @@ Luồng thiếu khối "Sửa theo góp ý" hoặc có hai khối đó thì khô
 - Gọi translate service không được (đang deploy, lỗi mạng): Flowable tự gọi lại mỗi phút trong 30 phút, không tính vào số lần thử của khối.
 - Gọi lặp lại phải ra cùng kết quả: "chuẩn bị" khoá theo (runId, khối, lượt, lần thử); "kết quả" khoá theo jobId.
 - Translate service không nghe tin một lượt quá lâu thì hỏi mcrs trạng thái lượt đó và tự đóng nếu lượt đã kết thúc hoặc không còn.
-- Huỷ mẻ: translate service gọi huỷ lượt; mcrs huỷ cả lần gọi AI đang chạy.
+- Huỷ mẻ: như hiện nay, chỉ bỏ các chương đang chờ; chương đang chạy đi tới hết.
+- Hết giờ lần gọi AI do mcrs tính; translate service không tự đóng job của lượt theo luồng vì quá giờ.
+- Hàng đợi vẫn chạy lại cả chương một lần khi lỗi kỹ thuật, hết giờ hoặc ghi nhớ hỏng, như hiện nay. Số lần thử của khối là bên trong một lượt. XONG, DỪNG, LỖI đổi ra kết quả hàng đợi đang dùng (xong, chấm không đạt, bị chặn, lỗi, hết giờ).
+
+### Chương nào được coi là đạt (chờ chốt)
+
+Chỉ bước chấm làm bản dịch "đạt", và cổng "chương trước đã ghi nhớ" dựa vào đó. Đề xuất: luồng dịch bắt buộc mọi đường tới "Xong" phải đi qua chấm đạt (mcrs đặt `endNeeds` là "bản dịch đã đạt"; web đã kiểm theo `endNeeds`, không phải sửa). Đường "Dừng và báo người" không bị buộc.
 
 ## 8. API
 
@@ -96,13 +102,12 @@ Service gọi service bằng service account theo `be-keycloak-authorization-rul
 |---|---|
 | `POST /` | `workflowKey`, `runId`, `businessKey`, `startAt` (danh sách khối được phép bắt đầu; trống là từ đầu). Trả phiên bản luồng và danh sách khối của phiên bản đó (khoá, tên) |
 | `GET /{runId}` | trạng thái, khối đang chạy |
-| `POST /{runId}/cancel` | huỷ |
 
 **Translate service cho ai-agent-mcrs** (`/v1/internal`):
 
 | API | Nội dung |
 |---|---|
-| `GET /workflow-blocks` | danh sách khối như mục 7 của thiết kế giao diện, thêm `prompts` (khoá và tên các đoạn lời dặn khối dùng) |
+| `GET /workflow-blocks` | danh sách khối như mục 7 của thiết kế giao diện, thêm `prompts` (khoá và tên các đoạn lời dặn khối dùng) và `live` (service đang chạy theo luồng hay theo cách cũ) |
 | `POST /workflow-runs/{runId}/blocks/{blockKey}/prepare` | mục 7 |
 | `POST /workflow-runs/{runId}/jobs/{jobId}/result` | trạng thái, kết quả, id phiên AI, phiên bản lời dặn đã dùng |
 | `POST /workflow-runs/{runId}/end` | mục 7 |
@@ -121,13 +126,15 @@ Service gọi service bằng service account theo `be-keycloak-authorization-rul
 - Lượt chạy theo luồng dùng một agent mới, file hướng dẫn chỉ nói cách dùng MCP. File skill cũ còn lại cho các việc ngoài luồng.
 - Prompt gửi đi = lời dặn + yêu cầu trả đúng mẫu + dữ liệu JSON translate service gửi.
 - Sửa lưu thành phiên bản mới, dùng cho lần gọi AI kế tiếp ở mọi chương. Quay lại bản cũ là lưu lại nội dung bản đó thành bản mới. Mỗi job ghi phiên bản đã dùng.
+- Khi `live` là không (cờ còn `legacy`, hoặc đã quay về), web hiện dải báo "service dịch đang chạy cách cũ: phát hành và sửa lời dặn chưa có tác dụng", hộp xác nhận cũng nói vậy.
 - Trên web: ô thông tin khối có mục "Lời dặn cho AI", mở ngăn kéo để sửa, nút "Lưu, dùng ngay", ghi rõ không cần Phát hành và ảnh hưởng mọi chương. Quyền sửa: `AI_AGENT_WORKFLOW_WRITE`.
 - Gọi AI cần thêm vào API giao việc nội bộ: model, phiên cần nối, thư mục làm việc; trả về id phiên.
 - Vai trò model đổi ra tên model bằng cấu hình của mcrs (ban đầu: `translate-model`, `review-translate-model`).
 
 ## 10. Flowable
 
-- Dùng `core-flowable`, theo `be-flowable-rules.md`. DB PostgreSQL riêng.
+- Dùng `core-flowable`, theo `be-flowable-rules.md`. Thư viện đang khoá Flowable 7.2.0, bản này không chạy trên Spring Boot 4; phải nâng lên Flowable 8 trước ([Flowable forum](https://forum.flowable.org/t/spring-boot-4-compatible-flowable-8-release-date-existing-flowable-7-2-0-not-working-with-spring-boot-4/12478)). Hiện chưa service nào dùng `core-flowable`; `be-flowable-rules.md` sửa theo.
+- DB PostgreSQL riêng, tạo mới (`ai_agent_flowable`). DB `flowable` còn lại từ code cũ để nguyên; các biến `FLOWABLE_*` cũ trong `config.env` thay theo cấu hình mới.
 - Khi phát hành, mcrs kiểm lại mọi quy tắc ở mục 8 của thiết kế giao diện (thêm quy tắc khối "Sửa theo góp ý"), rồi đổi sơ đồ thành bản chạy được. Một khối AI trên web thành chuỗi bước ẩn: chuẩn bị, gọi AI, chờ, giao kết quả. Người dùng chỉ thấy một khối.
 - Phiên bản đã phát hành không đổi. Lượt đang chạy giữ bản của nó, lượt mới dùng bản mới.
 - Biến của process chỉ giữ id và kết quả. Nội dung truyện không nằm trong đó.
@@ -136,7 +143,7 @@ Service gọi service bằng service account theo `be-keycloak-authorization-rul
 ## 11. Thay đổi ở translate service
 
 - Phần dựng context và phần kiểm, lưu kết quả giữ nguyên, chuyển ra sau hai API chuẩn bị và kết quả.
-- Lưu thêm bản ghi lượt chạy (runId, phiên bản luồng, trạng thái, khối đang chạy). Job ghi khoá khối và tên khối.
+- Lưu thêm bản ghi lượt chạy (runId, pipelineId, phiên bản luồng, trạng thái, khối đang chạy). Job ghi khoá khối và tên khối.
 - Trạng thái chương tính từ lượt chạy: đang mở thì "đang dịch" kèm tên khối (bản dịch đã đạt thì "đã đạt, đang ghi nhớ"); đã kết thúc thì theo cách kết thúc và kết quả khối cuối.
 - Việc chốt cuối chương (xác nhận trí nhớ, đẩy tiến độ) chuyển từ "sau bước EVENTS" sang "lượt báo XONG". "Chương trước đã ghi nhớ" nghĩa là lượt đó XONG, không đếm đủ bốn bước.
 - Chương cũ chưa có bản ghi lượt chạy vẫn tính theo quy tắc cũ.
@@ -149,7 +156,8 @@ Cờ `NOVEL_TRANSLATE_ENGINE=legacy|flow` ở translate service, mặc định `
 
 Thứ tự làm, mỗi phần kiểm được riêng:
 
-1. ai-agent-mcrs: luồng, lời dặn, máy chạy, mở rộng gọi AI. Thử với bên cấp khối giả.
+0. develop-tool-core-lib: nâng `core-flowable` lên Flowable 8, chạy thử trên Spring Boot 4.
+1. ai-agent-mcrs: luồng, lời dặn, máy chạy, mở rộng gọi AI. Thử với bên cấp khối giả. ai-agent-sdk-service: thêm agent mới của mục 9.
 2. novel-translate-service: bốn API, lượt chạy, trạng thái, sau cờ. Web: hiện tên khối.
 3. Web: tắt bản thử, lưu và phát hành thật, sửa lời dặn.
 4. Bật `flow` trên môi trường thật.
@@ -170,6 +178,8 @@ Việc trên cụm cần được duyệt lúc deploy: tạo database và Secret
 3. Một sơ đồ cho cả dịch, sửa theo ghi chú và ghi nhớ, không tách ba.
 4. Mẫu kết quả ở translate service, không sửa được trên web.
 5. Giữ cách cũ sau cờ cho tới khi cách mới ổn.
+6. Huỷ mẻ và chạy lại cả chương một lần giữ đúng như hiện nay.
+7. Lúc còn chạy cách cũ, web chỉ báo chứ không khoá nút Phát hành, để chuẩn bị luồng trước khi bật.
 
 ## 15. Để người làm tự quyết
 
