@@ -137,7 +137,7 @@ Service gọi service bằng service account theo `be-keycloak-authorization-rul
 
 ## 10. Flowable
 
-- Dùng `core-flowable`, theo `be-flowable-rules.md`. Thư viện đang khoá Flowable 7.2.0, bản này không chạy trên Spring Boot 4; phải nâng lên Flowable 8 trước ([Flowable forum](https://forum.flowable.org/t/spring-boot-4-compatible-flowable-8-release-date-existing-flowable-7-2-0-not-working-with-spring-boot-4/12478)). Hiện chưa service nào dùng `core-flowable`; `be-flowable-rules.md` sửa theo.
+- Dùng `core-flowable`, theo `be-flowable-rules.md`. Flowable 7.2.0 mà thư viện đang khoá chạy được trên Spring Boot 4.2 (đã thử 2026-12-27 trên bản sao `ai-agent-mcrs` với H2: bước nền, chờ rồi chạy tiếp, hẹn giờ). Chỉ cấu hình event registry không nạp được, để tắt. `core-flowable` không kèm driver PostgreSQL, service phải tự khai báo.
 - DB PostgreSQL riêng, tạo mới (`ai_agent_flowable`). DB `flowable` còn lại từ code cũ để nguyên; các biến `FLOWABLE_*` cũ trong `config.env` thay theo cấu hình mới.
 - Khi phát hành, mcrs kiểm lại mọi quy tắc ở mục 8 của thiết kế giao diện (thêm: không quá một khối "Sửa theo góp ý"), rồi đổi sơ đồ thành bản chạy được. Một khối AI trên web thành chuỗi bước ẩn: chuẩn bị, gọi AI, chờ, giao kết quả. Người dùng chỉ thấy một khối.
 - Phiên bản đã phát hành không đổi. Lượt đang chạy giữ bản của nó, lượt mới dùng bản mới.
@@ -160,7 +160,6 @@ Cờ `NOVEL_TRANSLATE_ENGINE=legacy|flow` ở translate service, mặc định `
 
 Thứ tự làm, mỗi phần kiểm được riêng:
 
-0. develop-tool-core-lib: nâng `core-flowable` lên Flowable 8, chạy thử trên Spring Boot 4.
 1. ai-agent-mcrs: luồng, lời dặn, máy chạy, mở rộng gọi AI. Thử với bên cấp khối giả. ai-agent-sdk-service: thêm agent mới của mục 9.
 2. novel-translate-service: bốn API, lượt chạy, trạng thái, sau cờ. Web: hiện tên khối.
 3. Web: tắt bản thử, lưu và phát hành thật, sửa lời dặn.
