@@ -17,12 +17,10 @@ Cho agent chạy bằng model Gemini qua tài khoản Google (Antigravity) của
 - Không tự chuyển từ Codex hay Claude sang agy.
 - Không đổi agent nào sang agy mặc định.
 - Không dùng Gemini API key.
-- Không cho agy chạy lệnh shell hay dùng công cụ ngoài MCP của agent.
 
 ## Coi là hỏng nếu
 
 - Token hoặc mã đăng nhập xuất hiện trong log, response hoặc argv.
-- Agent đọc được file token của lượt chạy, hoặc chạy được lệnh shell.
 - Đổi tài khoản làm lại việc đã làm.
 - Codex hoặc Claude đổi hành vi.
 
@@ -59,7 +57,7 @@ Cho agent chạy bằng model Gemini qua tài khoản Google (Antigravity) của
 
 **Đăng nhập.** `POST /logins` thêm `provider = AGY`, `method = CODE`, nộp mã qua `/logins/:loginId/code` như Claude. Chạy CLI trong thư mục tạm, đọc file token, mã hoá, lưu (`kind = AGY_LOGIN`, giữ nguyên nội dung file), xoá thư mục. Khoá trùng là `id_token_email`. Bước lưu kho dùng site `google.com`.
 
-**Thư mục mỗi lượt.** `HOME` = `_runs/<id>`: ghi file token, `mcp_config.json` sinh từ MCP của agent, `settings.json` chỉ cho phép đúng các server đó; `conversations/` và `brain/` symlink tới `_providers/agy/<agent>/` trên PVC. Xoá sau lượt.
+**Thư mục mỗi lượt.** `HOME` = `_runs/<id>`: ghi file token, `mcp_config.json` sinh từ MCP của agent, `conversations/` và `brain/` symlink tới `_providers/agy/<agent>/` trên PVC. Xoá sau lượt.
 
 **Hướng dẫn agent.** Dùng `AGENTS.md` sẵn có của agent đặt vào thư mục làm việc của lượt; skill đi theo sau nếu cần.
 
@@ -76,6 +74,10 @@ Cho agent chạy bằng model Gemini qua tài khoản Google (Antigravity) của
 ## Kiểm thử
 
 Unit và adapter với CLI giả (đăng nhập, chạy, quota, huỷ, timeout, token đổi); API 401/403/2xx; test không lộ token; test cũ qua. Bản thật: đăng nhập, chạy một task có MCP, nối tiếp, xem quota và log.
+
+## Quyền của agent
+
+Người dùng quyết ngày 2026-12-27: agy chạy full quyền, không chặn gì (ngang Codex `danger-full-access`). Hệ quả: nội dung độc trong dữ liệu task có thể khiến agent chạy lệnh và đọc token, biến môi trường trong pod. Mục "Chưa kiểm" 1–2 không còn là cổng.
 
 ## Rủi ro
 

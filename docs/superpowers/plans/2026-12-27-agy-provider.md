@@ -14,7 +14,7 @@
 
 - Repo `ai-agent-sdk-service`, `dev-tool-web`; nhánh `feature/20261227_agy_provider` từ `origin/master`.
 - Token, mã đăng nhập không xuất hiện trong log, response, argv, thông báo lỗi.
-- Không cho agy chạy shell hay tool ngoài MCP của agent. Không bao giờ truyền `--dangerously-skip-permissions`.
+- agy chạy full quyền (`--dangerously-skip-permissions`), không luật allow/deny (người dùng quyết 2026-12-27, ngang mức Codex `danger-full-access`). Thay cho mọi yêu cầu chặn quyền bên dưới.
 - Codex và Claude không đổi hành vi.
 - BE theo `backend-nodejs-coding-rules.md`, FE theo `fe-code-structure-rules.md`. UTF-8 không BOM. Không thêm thư viện npm.
 - Kiểm service: `npm run typecheck && npm run lint && npm run arch:check && npm test && npm run build && npm run verify:openapi`. Kiểm portal: `npm run test -- --watch=false && npm run typecheck && npm run lint && npm run e2e && npm run build-prod`.
@@ -22,7 +22,7 @@
 ## Review Focus
 
 - Prompt bắt đầu bằng `-` hoặc dài hàng trăm KB: vẫn chạy đúng (Task 4).
-- agy trả `status SUCCESS`, `response` rỗng, có `denied_actions`: task báo lỗi, không báo hoàn thành (Task 4).
+- agy trả `status SUCCESS` nhưng `response` rỗng: task báo lỗi, không báo hoàn thành (Task 4).
 - Hai lượt cùng tài khoản cùng ghi file token: bản có `expiry` mới hơn thắng (Task 5).
 - Đầu ra có dòng không phải JSON xen giữa: bỏ qua, không hỏng lượt (Task 4).
 - Lượt bị huỷ: thư mục chạy chứa token vẫn được xoá (Task 4).
@@ -93,9 +93,9 @@ export interface AgyLoginGateway {
 
 **Consumes:** `AgyLoginSecret`; kết quả stream ở Task 1.
 
-**Produces:** `AgyRuntime implements AgentRuntime`; `AgyRunHomes implements RunHomes`, `create()` ghi token vào `_runs/<id>/.gemini/antigravity-cli/antigravity-oauth-token-unified` (0600), `mcp_config.json`, `settings.json` (allow `mcp(<server>/*)`, deny theo Task 1), symlink `conversations`, `brain` → `_providers/agy/{conversations,brain}/<agent>`; `remove()` đọc lại file token trước khi xoá và trả qua `onTokenFile(content)`.
+**Produces:** `AgyRuntime implements AgentRuntime`; `AgyRunHomes implements RunHomes`, `create()` ghi token vào `_runs/<id>/.gemini/antigravity-cli/antigravity-oauth-token-unified` (0600), `mcp_config.json`, symlink `conversations`, `brain` → `_providers/agy/{conversations,brain}/<agent>`; `remove()` đọc lại file token trước khi xoá và trả qua `onTokenFile(content)`.
 
-- [ ] **Step 1: Test (fail):** `sends the prompt on stdin`; `a prompt starting with a dash runs`; `returns threadId and structured output`; `resumes with --conversation`; `ignores non JSON lines`; `denied actions with an empty response fail the task`; `cancel and timeout kill the process tree and remove the home`; `never passes dangerously-skip-permissions`; `keeps conversations in the shared folder`.
+- [ ] **Step 1: Test (fail):** `sends the prompt on stdin`; `a prompt starting with a dash runs`; `returns threadId and structured output`; `resumes with --conversation`; `ignores non JSON lines`; `cancel and timeout kill the process tree and remove the home`; `runs with full permissions`; `keeps conversations in the shared folder`.
 - [ ] **Step 2:** FAIL. **Step 3:** Cài đặt. **Step 4:** PASS. **Step 5:** commit `feat(agy): run tasks`.
 
 ---
