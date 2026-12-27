@@ -166,7 +166,7 @@ Việc trên cụm cần được duyệt lúc deploy: tạo database và Secret
 
 ## 13. Kiểm thử
 
-- mcrs: test engine in-memory cho bộ đổi sơ đồ (luồng nạp sẵn đi đủ các nhánh: đạt, chưa đạt rồi sửa, quá lượt, bị chặn, AI lỗi, hết giờ, bắt đầu từ giữa, huỷ), test 401/403/2xx cho mỗi controller.
+- mcrs: test engine in-memory cho bộ đổi sơ đồ (luồng nạp sẵn đi đủ các nhánh: đạt, chưa đạt rồi sửa, quá lượt, bị chặn, AI lỗi, hết giờ, bắt đầu từ giữa), test 401/403/2xx cho mỗi controller.
 - translate service: test bốn API, gồm gọi lặp và đến sai thứ tự; test trạng thái chương cho cả lượt mới và job cũ.
 - Cả hai bên dùng chung ví dụ request/response của API.
 - Trước khi bật trên môi trường thật: dịch cùng vài chương bằng cả hai cách và so.
