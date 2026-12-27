@@ -1,6 +1,6 @@
 # Provider agy (Antigravity) trong kho tài khoản
 
-Trạng thái: chờ duyệt. Ngày: 2026-12-27.
+Trạng thái: đã duyệt. Ngày: 2026-12-27.
 
 ## Mục đích
 
