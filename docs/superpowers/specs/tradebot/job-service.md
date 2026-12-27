@@ -18,7 +18,7 @@
 |---|---|---|
 | `tradebot-tick` | Cron `*/15 * * * *`, timezone `UTC` | `POST http://trade-bot-mcrs.<ns>.svc.cluster.local:8080/trade-bot-mcrs/v1/internal/pipeline/tick` |
 
-- Body: `{ "source": "BINANCE_UM", "setups": [<mã setup đang APPROVED>] }`.
+- Body: `{ "source": "BINANCE_UM" }`. Không gửi `setups` thì tradebot quét mọi setup đang `APPROVED`.
 - `auth: { type: "SECRET_REF", secretCode: "<secret KEYCLOAK_CLIENT_CREDENTIALS của client job-service>" }`. Client này có role `TRADE_BOT_SERVICE` bên tradebot.
 - `target.timeoutMs: 90000`, `injectJobContext: true` (gửi `X-Job-Run-Id`, `X-Correlation-Id`).
 - `retry: { maxAttempts: 3, backoff: EXPONENTIAL, initialDelayMs: 5000, retryOnStatusCodes: [503] }`. Giữ nguyên `Idempotency-Key` giữa các lần retry của cùng một run.

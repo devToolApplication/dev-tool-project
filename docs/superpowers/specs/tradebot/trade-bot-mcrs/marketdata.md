@@ -235,7 +235,7 @@ Backtest **từ chối chạy** nếu dữ liệu có lỗi nghiêm trọng, và
 ### 10.12 Lịch chạy bên job service **[Đã chốt r2]**
 | Job | Lịch | Gọi |
 |---|---|---|
-| `tradebot-tick` | Cron `*/15 * * * *`, timezone `UTC` | `POST http://trade-bot-mcrs.<ns>.svc.cluster.local:8080/trade-bot-mcrs/v1/internal/pipeline/tick` body `{ "source": "BINANCE_UM", "setups": [...] }` |
+| `tradebot-tick` | Cron `*/15 * * * *`, timezone `UTC` | `POST http://trade-bot-mcrs.<ns>.svc.cluster.local:8080/trade-bot-mcrs/v1/internal/pipeline/tick` body `{ "source": "BINANCE_UM" }` (không gửi `setups` để quét mọi setup đang duyệt) |
 
 Cấu hình job config:
 - `auth: { type: "SECRET_REF", secretCode: "<secret Keycloak client-credentials của job-service>" }`.

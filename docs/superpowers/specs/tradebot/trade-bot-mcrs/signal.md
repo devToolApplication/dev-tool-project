@@ -44,7 +44,9 @@ Request:
 ```json
 { "source": "BINANCE_UM", "setups": ["SELL_RES_REJECT", "BUY_SUP_BOUNCE"] }
 ```
-Luồng: (1) chạy sync như 10.3 và 10.7; (2) chạy scan như 11.1 cho các setup trong request; (3) chạy `SignalTracker` (bước 6) cho **mọi** signal chưa kết thúc.
+Luồng: (1) chạy sync như 10.3 và 10.7; (2) chạy scan như 11.1 cho các setup trong request, hoặc mọi setup đang duyệt nếu request không gửi `setups`; (3) chạy `SignalTracker` (bước 6) cho **mọi** signal chưa kết thúc.
+
+- `setups` là tuỳ chọn. Thiếu hoặc `[]` thì quét mọi setup `APPROVED` có ít nhất một mã thuộc `source`; không có setup nào thì `scan.results` rỗng và tracker vẫn chạy.
 
 Response (200): `{ "asOf", "jobRunId", "sync": {...như 10.3...}, "scan": {...như 11.1...}, "tracker": { "updated": 3 } }`.
 - Mã HTTP: **503** theo đúng quy tắc của sync ở 10.3. Lỗi riêng của scan (từng cặp setup × mã) không làm request trả 503.
