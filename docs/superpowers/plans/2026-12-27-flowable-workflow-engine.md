@@ -387,7 +387,7 @@ Delegate chỉ gọi `FlowSteps` rồi chép `route`, `outcome`, `failure` (vào
   - `passGoesThroughMemoryBlocksAndFinishesDone`;
   - `failThenFixThenPassUsesOneRound`;
   - `sixthFailureStopsWithRoundsExceeded` (5 lần fix rồi `STOPPED/ROUNDS_EXCEEDED`);
-  - `blockedWithoutRoute...` và `blockedRouteIsFollowed`;
+  - `blockedWithoutRouteStops` và `blockedRouteIsFollowed`;
   - `unusableRetriesThenFails` (`retry=1` → hai lần `start`, `attempt` 1 rồi 2, cùng `round`);
   - `timedOutLastAttemptFailsWithAiTimeout`;
   - `skipAdvancesWithoutWaiting`, `providerStopEndsStopped`;
