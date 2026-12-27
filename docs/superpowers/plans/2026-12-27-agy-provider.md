@@ -132,4 +132,13 @@ Hỏi người dùng trước khi gộp `master`. Service trước, portal sau, 
 
 ## Kết quả kiểm
 
-(Task 1 ghi ở đây.)
+Kiểm ngày 2026-12-27, agy 1.6.4, tài khoản Starter. **Cổng đạt.**
+
+- Mặc định (không luật) agy **cho** chạy shell, ghi file, đọc file trong thư mục làm việc; chỉ chặn đọc ngoài đó. Phải có luật cấm.
+- `$HOME/.gemini/antigravity-cli/settings.json`: `{"permissions":{"allow":["mcp(<server>/*)"],"deny":["command(*)","write_file(*)","read_url(*)","read_file(<HOME của lượt>)"]}}`. Đã thử chặn được: shell, shell qua subagent, ghi file, đọc và grep file token, đường dẫn tương đối, tác vụ nền. Không có luật `unsandboxed(*)`.
+- Công cụ còn lại gồm `search_web`, nhóm `browser_*`, `open_browser_url`, `generate_image`: không đọc được token; chưa thử cấm.
+- Stream: chạy `--input-format stream-json --output-format stream-json` (không kèm `-p`). Đầu vào một dòng `{"event":"user","message":{"content":"…"}}`. Đầu ra `event` = `init` (có `conversation_id`), `step_update` (`text_delta`), `result` (`result.{conversation_id,status,response,error,usage}`). Prompt bắt đầu bằng `-` chạy được.
+- Token hết hạn: agy tự làm mới và ghi lại file; refresh token giữ nguyên.
+- Binary glibc: đổi image sang `node:24-slim`.
+- Bản ghim: `https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz`, sha512 `ec5844c3130cd78b9ccdb10ec9bf6f6ec960933b4cc3efe7c23c6a80b4635591d2a4b3cc9d8e25c5afe0b60adddca3452cbea67112bade42f09240ad5e1d3272`. Tắt tự cập nhật: `AGY_CLI_DISABLE_AUTO_UPDATE=true`.
+- Chưa có: câu lỗi hết quota và token bị thu hồi; dùng mặc định `/quota|RESOURCE_EXHAUSTED|429/i` và `/UNAUTHENTICATED|invalid_grant|not signed in|401/i`.
