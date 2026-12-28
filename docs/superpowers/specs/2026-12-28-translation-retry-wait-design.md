@@ -13,39 +13,46 @@ Giao cả truyện rồi không phải canh: model hết quota thì việc dịc
 - **B. Chờ ngay trong luồng (đã chọn):** giữ phần đã làm, dùng được cho mọi luồng; phải thêm trạng thái chờ ở mcrs, translate, web.
 - C. SDK giữ task đến khi có quota: task có hạn 30 phút, không chờ được vài giờ.
 
-## Chờ là cấu hình của flow
-Code chỉ làm **một lần** phần "biết chờ". Chờ bao lâu, thử mấy lần, bước nào chờ đều nằm trong flow, đổi thì phát hành flow mới, không sửa code.
+## Khối "Chờ model" trên sơ đồ, đánh thức bằng event
+```
+[Dịch] ──> [Chấm] ──> [Sửa] ──> …
+   ┆          ┆          ┆        dây đứt nét: "model chưa dùng được"
+   └──────────┴──────────┘
+              v
+      (⚡ Chờ model)  ── có event "model đã mở" ──> quay lại đúng bước vừa lỗi
+              │
+              └── quá thời gian chờ tối đa (nếu đặt) ──> Dừng lượt
+```
+- Mỗi flow có một khối Chờ dùng chung; bước AI nào muốn chờ thì nối dây tới đó. Bước không nối thì lỗi là dừng lượt.
+- Khối Chờ tự đưa về bước vừa lỗi, không phải vẽ dây quay về cho từng bước (quyết định của người thiết kế, để sơ đồ 7 bước AI không rối).
+- Trong BPMN đây là event dạng **signal**: phát một lần thì mọi lượt đang chờ model đó cùng chạy tiếp.
+- Thiết lập trên khối Chờ: thời gian chờ tối đa (mặc định không giới hạn), dây ra khi quá hạn.
+- Thiết lập trên bước AI: các khoảng thử lại cho "lỗi khác" (mặc định 1, 5, 15 phút).
+- Code chỉ làm một lần phần hiểu khối này; sau đó nối, bỏ, đổi hạn chờ đều bằng cách phát hành flow.
+- Màn sửa flow thật trên web chưa làm; đến khi có, sửa file flow rồi phát hành qua API.
 
-Đặt mặc định cho cả flow, từng khối AI có thể ghi đè:
+## Job canh model mở lại
+Chạy trong ai-agent-sdk-service, mỗi 5 phút, chỉ xét những model đang có lượt chờ:
+- **Tài khoản trong pool của SDK:** đọc lại quota (job đọc quota đã có), tài khoản nào dùng được thì model đó đã mở.
+- **Model đi qua 9router** (agent dịch hiện nay): SDK không thấy tài khoản phía sau, nên khi đã qua giờ `reset after` (hoặc không biết giờ) thì gửi một câu thử rất ngắn; trả lời được là đã mở.
 
-| Thiết lập | Giá trị | Mặc định |
-|---|---|---|
-| Model chưa dùng được | Chờ / Dừng lượt | Chờ |
-| Không có giờ mở lại thì thử sau | số phút | 10 phút |
-| Chờ tối đa | số giờ, để trống là không giới hạn | không giới hạn |
-| Lỗi khác: các khoảng chờ thử lại | danh sách phút, để trống là không thử lại | 1, 5, 15 |
-
-Trên sơ đồ, khối có chờ mang biểu tượng đồng hồ; bấm vào khối thấy các ô trên bằng tiếng Việt. Flow đang chạy giữ thiết lập của bản đã bắt đầu; flow mới phát hành áp dụng cho lượt sau.
-
-Đã cân nhắc vẽ khối "Chờ" riêng cùng dây vòng về cho từng bước: nhìn thấy rõ hơn, nhưng flow dịch có 7 bước AI nên thêm 7 vòng lặp, rối và dễ nối sai.
-
-Màn sửa flow thật trên web chưa làm; đến khi có, đổi thiết lập bằng cách sửa file flow và phát hành qua API.
+Model mở thì SDK gọi mcrs, mcrs phát signal. Mất cuộc gọi không sao: lần quét sau gọi lại.
 
 ## Ba loại lỗi
 | Loại | Ví dụ | Xử lý |
 |---|---|---|
-| Model chưa dùng được | hết quota, 429, `reset after …`, không còn tài khoản khả dụng | Theo thiết lập của khối (mặc định: chờ đến khi chạy được hoặc bị huỷ) |
-| Lỗi khác khi gọi AI | CLI lỗi, mất mạng, quá giờ | Thử lại theo danh sách khoảng chờ (mặc định 1, 5, 15 phút); hết thì lượt chạy lỗi, chương vào "cần xem" |
+| Model chưa dùng được | hết quota, 429, `reset after …`, không còn tài khoản khả dụng | Sang khối Chờ, đến khi có event, quá hạn hoặc bị huỷ |
+| Lỗi khác khi gọi AI | CLI lỗi, mất mạng, quá giờ | Thử lại theo khoảng chờ của bước (mặc định 1, 5, 15 phút); hết thì lượt chạy lỗi, chương vào "cần xem" |
 | AI trả kết quả không dùng được | sai schema, thiếu câu | Giữ như hiện tại (số lần thử lại đặt trên khối) |
 
 ## Từng service
-**ai-agent-sdk-service.** Kết quả lỗi thuộc loại "chưa dùng được" mang mã `MODEL_UNAVAILABLE` và `retryAt` (nếu biết). Nguồn `retryAt`: `reset after 1h 24m 5s` trong thông báo, hoặc giờ mở sớm nhất của tài khoản trong pool. `ACCOUNT_UNAVAILABLE` hiện có cũng thuộc loại này.
+**ai-agent-sdk-service.** Kết quả lỗi thuộc loại "chưa dùng được" mang mã `MODEL_UNAVAILABLE`, tên model và `retryAt` (nếu biết, lấy từ `reset after …` hoặc giờ mở của tài khoản). Thêm job canh ở trên.
 
 **ai-agent-mcrs.**
-- Gặp `MODEL_UNAVAILABLE`: **không** gọi `result` của translate (job của bước vẫn mở). Lưu giờ hẹn vào lượt chạy, bền qua restart.
-- Đến giờ (không có `retryAt` thì theo thiết lập của khối): tạo task AI mới cho cùng bước, cùng `round` và `attempt`, khoá chống trùng khác. Model và prompt lấy theo cấu hình **lúc chạy lại**.
-- Loại "lỗi khác" cũng chờ theo cách trên theo danh sách khoảng chờ của khối trước khi báo `result` lỗi.
-- Thêm thao tác "thử ngay" và "huỷ" cho một lượt đang chờ.
+- Gặp `MODEL_UNAVAILABLE` ở bước có nối khối Chờ: **không** gọi `result` của translate (job của bước vẫn mở); lượt chạy đứng ở khối Chờ, bền qua restart.
+- Nhận "model đã mở": phát signal; mỗi lượt tạo task AI mới cho đúng bước đã lỗi, cùng `round` và `attempt`, khoá chống trùng khác. Model và prompt lấy theo cấu hình **lúc chạy lại**.
+- "Lỗi khác": chờ theo khoảng thử lại của bước rồi mới báo `result` lỗi.
+- Thêm thao tác "thử ngay" (đánh thức riêng một lượt) và "huỷ" lượt đang chờ.
 
 **novel-translate-service.**
 - mcrs báo `waiting {stepNodeId, reason, until, message}`; translate lưu trên lượt chạy, xoá khi bước chạy lại.
@@ -68,7 +75,8 @@ Màn sửa flow thật trên web chưa làm; đến khi có, đổi thiết lậ
 2. Restart mcrs khi đang chờ: đến giờ vẫn chạy tiếp.
 3. Lỗi thường lặp lại: thử lại đúng số lần trong thiết lập rồi chương vào "cần xem".
 4. Bấm "Dừng chờ": không còn task AI nào được tạo cho lượt đó.
-5. Đổi khoảng chờ trong flow rồi phát hành: lượt mới theo giá trị mới, không build lại service nào.
+5. Đổi hạn chờ hoặc dây nối tới khối Chờ rồi phát hành: lượt mới theo bản mới, không build lại service nào.
+6. Ba lượt cùng chờ một model: một lần model mở thì cả ba chạy tiếp; lượt chờ model khác vẫn đứng.
 
 ## Để người làm quyết định
 Cách dựng việc chờ trong Flowable, tên trường lưu trữ, đường dẫn API.
