@@ -26,9 +26,10 @@ Hàng đợi mỗi truyện chỉ chạy một chương một lúc, theo thứ t
 - Quét hỏng hẳn thì cả lô vào "cần xem", không dịch chay.
 
 **Dịch và chấm**
-- Mỗi truyện chạy cùng lúc tối đa 3 chương (thiết lập được).
+- **Không giới hạn** số chương chạy cùng lúc; lô nhiều chương hay cả truyện được đưa vào hết.
 - Chương trong cùng lô không còn chờ chương trước ghi nhớ. Ngữ cảnh đọc theo số chương như hiện nay, nên chương trước không thấy thông tin của chương sau.
-- Vẫn chịu trần chung: hàng đợi tối đa 5 việc, và số việc mỗi tài khoản chạy cùng lúc.
+- Bỏ cả trần 5 việc của hàng đợi dịch.
+- Sức chạy thật vẫn do số việc mỗi tài khoản cho phép. Việc đang đợi tới lượt tài khoản **không được tính vào hạn giờ** (hiện task chờ quá 30 phút sẽ bị coi là quá giờ), nếu không cả truyện sẽ lỗi hàng loạt.
 
 **Ghi nhớ**
 - Vẫn chạy đúng thứ tự chương, ở nền. Chương đọc được ngay khi chấm đạt.
@@ -36,7 +37,6 @@ Hàng đợi mỗi truyện chỉ chạy một chương một lúc, theo thứ t
 
 ## Màn hình
 - Lô hiện "Đang quét tên (phần 1/2)" trước khi các chương bắt đầu.
-- Ô thiết lập "Số chương dịch cùng lúc" (1–5); đặt 1 thì chạy tuần tự như cũ.
 
 ## Không làm
 - Bấm dịch một chương lẻ: giữ như hiện nay, không quét.
@@ -47,11 +47,10 @@ Hàng đợi mỗi truyện chỉ chạy một chương một lúc, theo thứ t
 Tên và xưng hô dựa trên bản gốc, chưa qua bản dịch, nên đôi chỗ cần người sửa. Chuyển biến trong truyện (đổi cách xưng hô giữa lô) phụ thuộc việc quét có bắt được không.
 
 ## Kiểm thử chấp nhận
-1. Lô 10 chương: quét xong trước khi chương đầu bắt đầu; không lúc nào quá 3 chương của truyện đó đang dịch.
+1. Lô cả truyện (vài trăm chương): quét xong trước khi chương đầu bắt đầu; không chương nào lỗi chỉ vì phải đợi tới lượt tài khoản.
 2. Một tên xuất hiện ở chương 2 và 5 (dịch cùng lúc) được dịch giống nhau.
 3. Tên người dùng đã sửa không bị quét ghi đè.
 4. Ghi nhớ chạy theo thứ tự 1, 2, 3 dù chương 3 dịch xong trước.
-5. Đặt số chương cùng lúc bằng 1: hành vi như hiện nay.
 
 ## Thứ tự làm
 Sau thiết kế chờ và thử lại (`2026-12-28-translation-retry-wait-design.md`).
