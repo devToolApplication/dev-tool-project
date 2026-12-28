@@ -25,7 +25,7 @@ Giao cả truyện rồi không phải canh: model hết quota thì việc dịc
 ```
 - Mỗi flow có một khối Chờ dùng chung; bước AI nào muốn chờ thì nối dây tới đó. Bước không nối thì lỗi là dừng lượt.
 - Khối Chờ tự đưa về bước vừa lỗi, không phải vẽ dây quay về cho từng bước (quyết định của người thiết kế, để sơ đồ 7 bước AI không rối).
-- Trong BPMN đây là event dạng **signal**: phát một lần thì mọi lượt đang chờ loại tài khoản đó cùng chạy tiếp.
+- Trong BPMN đây là event dạng **signal**: phát một lần thì mọi lượt đang chờ model đó cùng chạy tiếp.
 - Thiết lập trên khối Chờ: thời gian chờ tối đa (mặc định không giới hạn), dây ra khi quá hạn.
 - Thiết lập trên bước AI: các khoảng thử lại cho "lỗi khác" (mặc định 1, 5, 15 phút).
 - Code chỉ làm một lần phần hiểu khối này; sau đó nối, bỏ, đổi hạn chờ đều bằng cách phát hành flow.
@@ -36,7 +36,11 @@ Model chạy bằng tài khoản trong pool của ai-agent-sdk-service (Codex, C
 
 Job trong SDK chạy mỗi 5 phút, chỉ khi đang có lượt chờ:
 - Đọc lại quota các tài khoản đang nghỉ (kể cả chưa tới giờ hẹn, để bắt được tài khoản được làm mới sớm hoặc vừa đăng nhập lại).
-- Loại tài khoản nào có ít nhất một tài khoản dùng được thì SDK gọi mcrs, mcrs phát signal cho mọi lượt đang chờ loại đó.
+- Event tính **theo model**, vì mỗi bước có model riêng (ví dụ dịch `gpt-6-luna`, chấm `gpt-6.1-terra`):
+- Lượt chạy chờ đúng model của bước vừa lỗi.
+- Model nào có ít nhất một tài khoản chạy được nó thì SDK gọi mcrs, mcrs phát signal của model đó. Model khác vẫn chờ.
+- Hiện quota Codex tính theo tài khoản, nên các model Codex thường mở cùng lúc; vẫn phát riêng từng signal để sau này có quota theo model thì chỉ sửa SDK.
+- Vừa đánh thức mà lỗi lại ngay (tài khoản còn quota nhưng model đó vẫn chặn) thì model đó chỉ được đánh thức lại sau 30 phút (quyết định của người thiết kế).
 
 Mất cuộc gọi không sao: lần quét sau gọi lại.
 
@@ -48,7 +52,7 @@ Mất cuộc gọi không sao: lần quét sau gọi lại.
 | AI trả kết quả không dùng được | sai schema, thiếu câu | Giữ như hiện tại (số lần thử lại đặt trên khối) |
 
 ## Từng service
-**ai-agent-sdk-service.** Kết quả `ACCOUNT_UNAVAILABLE` mang thêm loại tài khoản và `retryAt` dạng trường riêng (hiện chỉ nằm trong câu thông báo). Thêm job quét ở trên.
+**ai-agent-sdk-service.** Kết quả `ACCOUNT_UNAVAILABLE` mang thêm tên model và `retryAt` dạng trường riêng (hiện chỉ nằm trong câu thông báo). Thêm job quét ở trên.
 
 **ai-agent-mcrs.**
 - Gặp `ACCOUNT_UNAVAILABLE` ở bước có nối khối Chờ: **không** gọi `result` của translate (job của bước vẫn mở); lượt chạy đứng ở khối Chờ, bền qua restart.
@@ -78,7 +82,7 @@ Mất cuộc gọi không sao: lần quét sau gọi lại.
 3. Lỗi thường lặp lại: thử lại đúng số lần trong thiết lập rồi chương vào "cần xem".
 4. Bấm "Dừng chờ": không còn task AI nào được tạo cho lượt đó.
 5. Đổi hạn chờ hoặc dây nối tới khối Chờ rồi phát hành: lượt mới theo bản mới, không build lại service nào.
-6. Ba lượt cùng chờ tài khoản Codex: một tài khoản mở thì cả ba chạy tiếp; lượt chờ loại khác vẫn đứng.
+6. Ba lượt cùng chờ một model: model đó mở thì cả ba chạy tiếp; lượt chờ model khác vẫn đứng.
 
 ## Để người làm quyết định
 Cách dựng việc chờ trong Flowable, tên trường lưu trữ, đường dẫn API.
