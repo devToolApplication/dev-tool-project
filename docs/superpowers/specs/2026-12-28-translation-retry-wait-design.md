@@ -34,7 +34,7 @@ Giao cả truyện rồi không phải canh: model hết quota thì việc dịc
 ## Job quét tài khoản
 Model chạy bằng tài khoản trong pool của ai-agent-sdk-service (Codex, Claude, AGY), không qua 9router. Hết tài khoản dùng được thì SDK trả `ACCOUNT_UNAVAILABLE` kèm giờ mở sớm nhất.
 
-Job trong SDK chạy mỗi 5 phút, chỉ khi đang có lượt chờ:
+Job trong SDK chạy mỗi 1 phút, chỉ khi đang có lượt chờ:
 - Đọc lại quota các tài khoản đang nghỉ (kể cả chưa tới giờ hẹn, để bắt được tài khoản được làm mới sớm hoặc vừa đăng nhập lại).
 - Event tính **theo model**, vì mỗi bước có model riêng (ví dụ dịch `gpt-6-luna`, chấm `gpt-6.1-terra`):
 - Lượt chạy chờ đúng model của bước vừa lỗi.
