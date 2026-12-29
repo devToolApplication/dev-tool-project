@@ -77,7 +77,8 @@ Khối "Còn lượt sửa?" đang là chỗ duy nhất đếm lượt (`round`)
 - Danh sách trên khối được lọc theo nhà cung cấp mà agent của việc đó hỗ trợ.
 - Flow lưu cả `provider` và `model`; mcrs gửi cả hai khi giao việc cho SDK.
 - Flow cũ lưu vai (`translate`, `review`...) vẫn chạy theo cấu hình hiện tại. Ô chọn hiện tên model thật mà vai đó đang trỏ tới; chọn lại thì lưu theo kiểu mới.
-- Chờ model và đánh thức vẫn tính theo tên model.
+- Chờ model và đánh thức: lượt đang chờ lưu thêm `provider` của khối; `waiting-models` và `wake` mang cả `provider` và `model`. SDK kiểm tra tài khoản theo `provider` này, không theo nhà cung cấp mặc định của agent.
+- Giới hạn hiện có, giữ nguyên trong đợt này: SDK coi là "hồi" khi nhà cung cấp có lại **một tài khoản dùng được**, không kiểm quota riêng từng model. Model vẫn hết thì lượt quay lại chờ, và bị hoãn đánh thức 30 phút nếu hỏng lại trong 10 phút.
 
 ## 6. Prompt có biến
 
