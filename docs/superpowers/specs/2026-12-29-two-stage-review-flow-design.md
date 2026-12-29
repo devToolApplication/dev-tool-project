@@ -20,7 +20,7 @@ Tách "đúng nghĩa" khỏi "đọc hay", để mỗi lượt chấm chỉ soi 
 Dịch chương
 → Chấm sát nghĩa ──chưa đạt──► còn lượt (<3)? ─► Sửa nghĩa ─► Chấm sát nghĩa
 → Chấm văn ───────chưa đạt──► còn lượt (<3)? ─► Sửa văn ───► Chấm văn
-→ Đề xuất thuật ngữ → Xong
+→ Thuật ngữ và tóm tắt → Xong
 ```
 
 - **Đã chốt:** mỗi vòng sửa tối đa 3 lần. Lần chấm thứ tư vẫn chưa đạt thì **dừng, báo người**.
@@ -49,14 +49,15 @@ AI tự sửa theo góp ý, không chờ người.
 
 Dùng lại khối `fix` và prompt `translation.fix`, đặt hai lần trong flow. Sửa theo góp ý của bước chấm gần nhất. Bổ sung vào prompt: sửa văn không được đổi nghĩa.
 
-## Đề xuất thuật ngữ (khối mới `terms`, prompt `translation.terms`)
+## Thuật ngữ và tóm tắt (khối mới `terms`, prompt `translation.terms`)
 
-**Đã chốt:** bước cuối **chỉ** gợi ý bổ sung thuật ngữ mới và cập nhật thuật ngữ cũ.
+**Đã chốt:** bước cuối gợi ý bổ sung thuật ngữ mới, cập nhật thuật ngữ cũ và tóm tắt chương, trong một lượt gọi AI.
 
 - Thuật ngữ mới ở trạng thái chờ duyệt.
 - Đề nghị cập nhật áp cho cả thuật ngữ đã duyệt và chưa duyệt, vào hàng chờ; người duyệt mới đổi.
+- Tóm tắt chương lưu như hiện nay. Tới mốc hồi thì viết thêm tóm tắt hồi trong cùng lượt đó. *(Claude đề xuất, để tóm tắt hồi không bị mất.)*
 
-**Flow mới không còn ghi:** văn phong do AI gợi ý, thể loại, tóm tắt chương và tóm tắt hồi, quan hệ nhân vật và xưng hô, sự kiện. Dữ liệu đã có và phần người nhập vẫn dùng khi dịch và chấm, nhưng sẽ không được AI bổ sung theo chương mới. Các khối cũ vẫn còn, đặt lại vào flow được nếu cần.
+**Flow mới không còn ghi:** văn phong do AI gợi ý, thể loại, quan hệ nhân vật và xưng hô, sự kiện. Dữ liệu đã có và phần người nhập vẫn dùng khi dịch và chấm, nhưng sẽ không được AI bổ sung theo chương mới. Các khối cũ vẫn còn, đặt lại vào flow được nếu cần.
 
 ## Thay đổi theo service
 
@@ -86,4 +87,4 @@ Mục này thay cho phần chờ model trong spec màn thiết kế.
 ## Cần kiểm khi làm
 
 - Nhãn hiển thị tiến trình ở translate service và web có nhận khối mới không.
-- Khi đạt ngay, mỗi chương gọi AI 4 lần (dịch, hai lượt chấm, thuật ngữ), ít hơn 6 lần hiện nay. Tối đa 8 lượt chấm và 6 lượt sửa.
+- Khi đạt ngay, mỗi chương gọi AI 4 lần (dịch, hai lượt chấm, thuật ngữ và tóm tắt), ít hơn 6 lần hiện nay. Tối đa 8 lượt chấm và 6 lượt sửa.
