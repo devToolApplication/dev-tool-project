@@ -16,7 +16,7 @@ Người cấu hình flow dùng màn thiết kế theo đúng cách quen thuộc
 ## Không làm
 
 - Không cho nhập class, biểu thức hay script tự do để chạy trên máy chủ.
-- Không đổi cách máy chủ chờ model, thử lại, hay gọi ngược translate service.
+- Không đổi cách máy chủ chờ model, thử lại, hay nội dung các lời gọi ngược về service (chỉ đổi cách chọn service nào được gọi, xem mục 7).
 - Không tự đổi flow đang chạy (bản 2).
 
 ## Cách làm đã cân nhắc (bảng thuộc tính)
@@ -101,11 +101,42 @@ Nhờ bước 5 và 6, 8 prompt đang có chạy y như cũ mà không phải s�
 
 *Phần chờ model và đánh thức được thay bằng mục "AI Quota Refresh" trong `2026-12-29-two-stage-review-flow-design.md`.*
 
+## 7. Nhiều service dùng chung workflow
+
+**Vì sao:** sau này service khác (ví dụ `trade-bot-mcrs`) có thể cần AI workflow. Hiện flow engine chỉ có một bộ gọi, viết riêng cho `novel-translate-service`, và flow không ghi nó thuộc service nào.
+
+**Cách đã cân nhắc:**
+
+| Cách | Được | Mất |
+|---|---|---|
+| **A. Một bộ gọi chung, chọn địa chỉ theo tên service (đề xuất)** | Thêm service chỉ cần cấu hình ở mcrs | Phải thay bộ gọi Feign hiện tại |
+| B. Mỗi service một lớp gọi riêng trong `integrations/` | Sửa ít code cũ | Service mới nào cũng phải sửa mcrs |
+| C. Trao đổi bằng sự kiện qua hàng đợi | Không cần biết địa chỉ service | Thêm hạ tầng và cách xử lý lỗi mới |
+
+**Thiết kế (cách A):**
+
+- Mỗi flow thuộc **đúng một service**, đặt khi tạo flow. Lượt chạy lấy service từ flow của nó. Flow và lượt đang có được hiểu là `novel-translate-service`.
+- `prepare`, `result`, `waiting`, `end` gọi về service của flow. Địa chỉ, agent và thư mục làm việc lấy từ `ai-agent.workflow.providers.<tên service>`.
+- Màn thiết kế chỉ hiện việc (khối) của service đó. Phát hành bị từ chối nếu flow dùng khối của service khác.
+- API khởi chạy và xem lượt chỉ nhận lời gọi từ service sở hữu flow.
+- Một service không trả được danh sách khối thì chỉ flow của service đó bị ảnh hưởng.
+
+**Service muốn tham gia phải làm:**
+
+1. Viết 5 API: `workflow-blocks`, `prepare`, `result`, `waiting`, `end` (mẫu: `novel-translate-service/src/modules/workflow-provider`).
+2. Được thêm vào `providers` của mcrs.
+3. Được cấp quyền Keycloak cho hai chiều gọi.
+4. Thêm prompt của mình và dựng flow trên màn thiết kế.
+
+**Đợt này không làm:** không viết gì trong `trade-bot-mcrs`. Kiểm chứng bằng test có một service giả thứ hai.
+
+Service chỉ cần gọi AI một lần thì dùng API AI task có callback đã có sẵn, không cần workflow.
+
 ## Phạm vi theo service
 
 | Service | Việc |
 |---|---|
-| `ai-agent-mcrs` | Ghép prompt có biến, kiểm tra biến, API xem trước, danh sách hàm, đếm `round`, kiểm tra vòng lặp mới, đọc phần tử chờ / kết thúc kiểu chuẩn, lưu và gửi `provider` + `model` |
+| `ai-agent-mcrs` | Ghép prompt có biến, kiểm tra biến, API xem trước, danh sách hàm, đếm `round`, kiểm tra vòng lặp mới, đọc phần tử chờ / kết thúc kiểu chuẩn, lưu và gửi `provider` + `model`, bộ gọi chung cho nhiều service |
 | `novel-translate-service` | Khai báo biến và dữ liệu mẫu cho từng khối |
 | `ai-agent-sdk-service` | API danh sách model, nhận `provider` |
 | `dev-tool-web` | Thanh công cụ gốc, bảng thuộc tính, AI Task, ngăn prompt, i18n, test |
