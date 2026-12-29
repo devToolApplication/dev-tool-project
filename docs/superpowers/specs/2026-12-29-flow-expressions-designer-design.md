@@ -15,7 +15,7 @@ Hai việc đi kèm vì tính năng này đụng vào đúng chỗ đã gây l�
 - Model, mốc thử lại, thời gian chờ chọn bằng `app-select`.
 - Cột "Khối có sẵn" gọn, chia "Dùng AI" và "Điều khiển", mô tả hiện khi rê chuột, bỏ bảng công cụ bpmn-js.
 - Trang sơ đồ đọc và ghi flow thật ở `ai-agent-mcrs`.
-- Đổi cấu trúc trạng thái không làm hỏng lượt đang chạy.
+- Thêm biến vào trạng thái không làm hỏng lượt đang chạy.
 
 ## Không làm
 
@@ -64,11 +64,13 @@ Flow cũ dùng `dt:when` được đọc như trước và đổi sang biểu th
 
 ## Lưu trạng thái flow
 
-Hiện trạng thái là một object Java tuần tự hoá (`FlowVariables` trong biến `flowData`).
+Giữ cách lưu hiện tại (object Java tuần tự hoá). Sửa so với bản đã duyệt: khi viết kế hoạch thấy không cần đổi định dạng.
 
-Đổi sang: các biến process kiểu đơn giản (chuỗi, số, chuỗi JSON cho map). Lượt mở mới dùng dạng mới. Lượt cũ vẫn chạy trên định nghĩa cũ và lớp `FlowVariables` được đóng băng cho tới khi không còn lượt cũ nào, rồi mới xoá.
+Lỗi ngày 29/12 là do lớp `FlowVariables` không có `serialVersionUID` cố định. Số này đã được ghim, nên thêm trường là tương thích.
 
-Test bắt buộc: nạp một trạng thái do bản đang chạy production tạo ra (lưu làm fixture) và đi tiếp được một bước.
+Quy tắc từ nay: chỉ thêm trường; không đổi tên, đổi kiểu, xoá trường, hay đổi số đã ghim.
+
+Test bắt buộc: nạp một trạng thái do bản đang chạy production tạo ra (lưu làm fixture).
 
 ## Chính sách thử lại
 
@@ -90,7 +92,7 @@ Ba cột theo mockup: khối có sẵn, sơ đồ, panel. Màn hẹp thì hai c�
 ## Thứ tự làm
 
 1. Nối trang sơ đồ với máy chủ thật, giữ được khối chờ (đang làm trên nhánh `feature/20261229_flow_designer_server`).
-2. mcrs: trạng thái dạng mới và phân loại lỗi.
+2. mcrs: test tương thích trạng thái và phân loại lỗi.
 3. mcrs: biểu thức và kiểm tra khi phát hành.
 4. Web: giao diện theo mockup.
 
