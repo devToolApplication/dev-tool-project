@@ -204,6 +204,7 @@ Quy tắc:
 - `WorkflowDefinitionEntity.service`; `getService()` trả `"novel-translate-service"` khi null.
 - `GET /v1/admin/workflow-blocks?service=<name>` (không truyền → `novel-translate-service`, web cũ chạy như trước).
 - `GET /v1/admin/workflow-functions` → `[]`.
+- `FlowDetailResponse` thêm `service`; web tải khối theo service đó (Task 8).
 - Khởi chạy, xem, resume, cancel-wait: người gọi phải là service sở hữu flow (xác định người gọi giống `AgentTaskInternalController`), sai → 404. `waiting-models` và `wake` giữ nguyên (SDK gọi).
 
 - [ ] **Step 1: Test hỏng** — với hai provider giả `novel-translate-service` và `demo-service`: `prepare/result/waiting/end` của mỗi flow đi đúng provider; `demo-service` chết không ảnh hưởng flow dịch; phát hành flow dịch chứa khối của demo → `UNKNOWN_BLOCK`; `demo-service` gọi xem lượt của flow dịch → 404; flow cũ không có `service` chạy như trước. Adapter test: request mang service token (cùng interceptor với client hiện tại).
@@ -230,6 +231,7 @@ Quy tắc:
 - [ ] **Step 1 (spike, có điểm dừng):** `npm install bpmn-js-properties-panel @bpmn-io/properties-panel`, gắn bảng General vào khung hiện có, `npm run build-prod`. Không build được hoặc lỗi với bpmn-js 18.33.1 → **dừng, báo người dùng** (cách B trong spec), không tự đổi hướng.
 - [ ] **Step 2: Test hỏng** (adapter spec, chạy với bpmn-js thật):
   - palette gốc hiển thị, có thêm đúng một mục "AI Task";
+  - nhóm AI có dòng "Cần gì, cho ra gì" lấy từ `needs`, `gives` của khối; khối và model tải theo `service` của flow;
   - chọn AI Task → thấy nhóm AI và nhóm Lời dặn; Service Task thường → General, Documentation, Implementation; không có nhóm Camunda;
   - chọn model ghi `dt:provider` + `dt:model` và xoá `dt:modelRole`;
   - mở XML cũ rồi `exportXml()` không đổi gì: còn `dt:modelRole`, không có `dt:model`;
