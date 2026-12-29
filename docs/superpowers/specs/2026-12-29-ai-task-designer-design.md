@@ -1,6 +1,6 @@
 # Màn thiết kế flow: AI Task, bảng thuộc tính kiểu BPMN, prompt có biến
 
-Ngày: 29/12/2026. Trạng thái: chờ duyệt. Nối tiếp `2026-12-29-flow-expressions-designer-design.md`.
+Ngày: 29/12/2026. Trạng thái: đã duyệt. Nối tiếp `2026-12-29-flow-expressions-designer-design.md`.
 
 ## Mục tiêu
 
