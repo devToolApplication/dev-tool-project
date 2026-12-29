@@ -20,7 +20,7 @@ Tách "đúng nghĩa" khỏi "đọc hay", để mỗi lượt chấm chỉ soi 
 Dịch chương
 → Chấm sát nghĩa ──chưa đạt──► còn lượt (<3)? ─► Sửa nghĩa ─► Chấm sát nghĩa
 → Chấm văn ───────chưa đạt──► còn lượt (<3)? ─► Sửa văn ───► Chấm văn
-→ Ghi ngữ cảnh (đề xuất thuật ngữ) → Tóm tắt → Quan hệ → Sự kiện → Xong
+→ Tổng hợp ghi nhớ → Xong
 ```
 
 - **Đã chốt:** mỗi vòng sửa tối đa 3 lần. Lần chấm thứ tư vẫn chưa đạt thì **dừng, báo người**.
@@ -49,16 +49,23 @@ AI tự sửa theo góp ý, không chờ người.
 
 Dùng lại khối `fix` và prompt `translation.fix`, đặt hai lần trong flow. Sửa theo góp ý của bước chấm gần nhất. Bổ sung vào prompt: sửa văn không được đổi nghĩa.
 
-## Thuật ngữ
+## Tổng hợp ghi nhớ (khối mới `memory`, prompt `translation.memory`)
 
-Bước "Ghi ngữ cảnh" giữ việc đề xuất thuật ngữ mới (trạng thái chờ duyệt). Mở rộng: đề nghị **cập nhật** cả thuật ngữ chưa duyệt, không chỉ thuật ngữ đã duyệt. Mọi cập nhật vào hàng chờ, người duyệt mới đổi.
+**Đã chốt:** gộp bốn bước ngữ cảnh, tóm tắt, quan hệ, sự kiện thành **một** AI Task, một lượt gọi AI, một sự kiện chờ quota.
+
+- Trả một lần: đề xuất thuật ngữ, văn phong, thể loại; tóm tắt chương (và tóm tắt hồi khi tới mốc); quan hệ và xưng hô; sự kiện.
+- Thuật ngữ mới ở trạng thái chờ duyệt. Đề nghị **cập nhật** áp cho cả thuật ngữ chưa duyệt. Mọi cập nhật vào hàng chờ, người duyệt mới đổi.
+- Được lưu như bốn bước hiện nay, nên dữ liệu và màn hình xem lại không đổi.
+- Giới hạn: trả lời hỏng thì mất cả bốn phần và phải chạy lại cả bước. Trước đây từng gộp như vậy (`MEMORY_EXTRACT`) rồi mới tách ra.
+
+Bốn khối cũ giữ nguyên cho flow bản cũ.
 
 ## Thay đổi theo service
 
 | Service | Việc |
 |---|---|
-| `novel-translate-service` | Khối `meaning`, `style` và workflow riêng cho mỗi khối; báo cáo chấm lưu riêng theo vòng để lượt chấm lại không đọc nhầm lỗi của vòng kia; nhãn dữ liệu `meaning-ok` (cho ra bởi `meaning`, cần cho `style`), `passed` chỉ do `style` cho ra; dịch lại thì mất cả hai; `fix` được đặt 2 lần (đang giới hạn 1); cho đề xuất cập nhật thuật ngữ chưa duyệt |
-| `ai-agent-mcrs` | Hai prompt mới; `round` đếm riêng theo từng gateway |
+| `novel-translate-service` | Khối `meaning`, `style`, `memory` và workflow riêng cho mỗi khối; báo cáo chấm lưu riêng theo vòng để lượt chấm lại không đọc nhầm lỗi của vòng kia; nhãn dữ liệu `meaning-ok` (cho ra bởi `meaning`, cần cho `style`), `passed` chỉ do `style` cho ra; dịch lại thì mất cả hai; `fix` được đặt 2 lần (đang giới hạn 1); `memory` cần `passed`; cho đề xuất cập nhật thuật ngữ chưa duyệt |
+| `ai-agent-mcrs` | Ba prompt mới; `round` đếm riêng theo từng gateway |
 | `dev-tool-web` | Không cần thêm gì ngoài spec màn thiết kế |
 
 Khối `qa` và prompt `translation.qa` **giữ nguyên** để flow bản cũ và lượt đang chạy không đổi hành vi. Flow mới được phát hành thành bản mới từ màn thiết kế.
@@ -81,4 +88,4 @@ Mục này thay cho phần chờ model trong spec màn thiết kế.
 ## Cần kiểm khi làm
 
 - Nhãn hiển thị tiến trình ở translate service và web có nhận khối mới không.
-- Mỗi chương tốn thêm ít nhất một lượt gọi AI so với hiện tại, tối đa 8 lượt chấm và 6 lượt sửa.
+- Khi đạt ngay, mỗi chương gọi AI 4 lần (dịch, hai lượt chấm, ghi nhớ), ít hơn 6 lần hiện nay. Tối đa 8 lượt chấm và 6 lượt sửa.
