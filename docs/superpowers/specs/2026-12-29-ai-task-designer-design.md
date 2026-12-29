@@ -67,7 +67,7 @@ Bảng gốc: General, Documentation, và nhóm Implementation chọn **một h�
 
 Khối "Còn lượt sửa?" đang là chỗ duy nhất đếm lượt (`round`). Bỏ khối đó thì:
 
-- `round` là số lần luồng đã đi qua một **dây quay lại** (dây từ gateway trỏ về bước đã đi qua). Engine tăng số này khi chọn dây đó.
+- `round` đếm **riêng cho từng gateway**: số lần luồng đã đi theo **dây quay lại** của gateway đó (dây trỏ về bước đã đi qua).
 - Một vòng lặp hợp lệ khi có dây quay lại mà biểu thức không thể đúng khi `round >= 10`, ví dụ `round < 5`, và gateway có một đường thoát. Không thoả thì báo "vòng lặp không có giới hạn".
 - Flow cũ dùng khối đếm lượt vẫn chạy và vẫn sửa được. Người dùng tự chuyển khi muốn.
 
@@ -98,6 +98,8 @@ Nhờ bước 5 và 6, 8 prompt đang có chạy y như cũ mà không phải s�
 **Khi lưu:** biến lạ (không thuộc việc nào dùng prompt đó) bị từ chối, báo rõ tên. Prompt dùng chung ("Ngữ cảnh chung") được cảnh báo là áp cho nhiều việc.
 
 **Ngăn sửa:** ô soạn, danh sách biến bấm để chèn (đánh dấu biến đã đặt), xem các bản trước, và "Xem toàn bộ": mcrs ghép thử với dữ liệu mẫu cố định do translate service khai báo, không lấy chương thật và không gọi AI. Lưu là dùng ngay, giữ kiểm tra `baseVersion` như API hiện có.
+
+*Phần chờ model và đánh thức được thay bằng mục "AI Quota Refresh" trong `2026-12-29-two-stage-review-flow-design.md`.*
 
 ## Phạm vi theo service
 
