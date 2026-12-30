@@ -15,37 +15,37 @@ Trạng thái: chờ duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn 
 ## Phạm vi
 - Làm: flow, API, chuyển audio từ sdk sang, đổi `novel-translate-service` sang gọi service mới, gỡ audio khỏi sdk.
 - Không làm: chạy nhiều máy cùng loại, giao diện web, worker video (spec riêng), đổi worker TTS.
-- Một job audio = một chương.
+- **Một job = một lô chương**: các chương cùng `llmType` trong một lần gọi API (tối đa 200) chạy chung một process.
 
 ## Hợp đồng với bên gọi (giữ nguyên như sdk đang chạy)
-- `POST /v1/internal/audio/records` `{llmType, chapters[1..200]{novelId, chapterId}}` → `records[{id, novelId, chapterId}]`. Chương đang chờ hoặc đang chạy thì trả bản ghi cũ, không tạo process thứ hai.
+- `POST /v1/internal/audio/records` `{llmType, chapters[1..200]{novelId, chapterId}}` → `records[{id, novelId, chapterId}]`. Chương đang chờ hoặc đang chạy thì trả bản ghi cũ, không đưa vào lô mới.
 - `GET /v1/internal/audio/records/{id}`; `POST .../{id}/cancel` (409 nếu đã chạy hoặc đã xong).
 - Nguồn lấy theo `azp` của token; nội dung và callback theo cấu hình `AUDIO_SOURCES`. Chữ được lấy lúc gửi lên máy, không lưu.
 - Callback `{recordId, novelId, chapterId, status DONE|FAILED, fileId?, translationJobId?, error?}`.
 - Tên file và group trên Pinata lấy từ nguồn; không có thì `<novelId>-<chapterId>.mp3`.
-- Không còn `/dispatch`: tạo bản ghi là process chạy luôn.
+- Không còn `/dispatch`: tạo bản ghi là process của lô chạy luôn.
 
 ## Thành phần (`ai-agent-mcrs`, module mới `modules/gpujob`; API audio nằm ở `modules/gpujob/api`)
 - `api`: ba endpoint audio ở trên. Chỉ service account; test 401/403/2xx.
 - `application`: tạo job, khởi động process, các bước của flow.
-- `domain`: `GpuJob`, `GpuJobStatus` (WAITING, RUNNING, DONE, FAILED, CANCELLED), port `GpuRentalPort`, `GpuWorkerPort`, `FileStorePort`.
-- `infrastructure`: Mongo `gpu_job`; delegate mỏng; `processes/gpu-job.bpmn20.xml`.
+- `domain`: `GpuJob` (lô), `AudioRecord` (chương; WAITING, RUNNING, DONE, FAILED, CANCELLED), port `GpuRentalPort`, `GpuWorkerPort`, `FileStorePort`.
+- `infrastructure`: Mongo `gpu_job`, `audio_record`; delegate mỏng; `processes/gpu-job.bpmn20.xml`.
 - `integrations`: client `tool-mcrs` (`/v1/internal/rentals`), client worker (HTTPS, chứng chỉ và key của lượt thuê), `file-mcrs`, nguồn nội dung và callback.
 
 ## Quy tắc chạy
-- Flow chỉ điều phối; một biến `flowData` (`jobId`, `rentalId`, `rentalStatus`, `jobStatus`, `machines`, `attempts`, `waitedHours`). Không lưu API key hay chứng chỉ vào biến: mỗi bước đọc lại từ `tool-mcrs`.
-- Business key = id job. Một job chỉ có một process.
+- Flow chỉ điều phối; một biến `flowData` (`jobId`, `rentalId`, `rentalStatus`, `jobStatus`, `next`, `machines`, `waitedHours`). Danh sách chương và số lần thử nằm ở Mongo, không nằm trong biến. Không lưu API key hay chứng chỉ vào biến: mỗi bước đọc lại từ `tool-mcrs`.
+- Business key = id job. Một lô chỉ có một process.
 - **Không huỷ máy trong flow.** `tool-mcrs` tự huỷ khi rảnh hoặc quá tuổi.
 - Hết máy: thử lại mỗi 10 phút, quá 24 giờ thì thất bại.
 - Kiểm tra máy mỗi 30 giây, tiến độ mỗi 15 giây.
-- Máy lỗi, biến mất, hoặc im lặng 3 lần: xin máy khác, tối đa 2 máy cho một job.
-- Máy đầy hàng chờ (429, tối đa 5 job): chờ rồi gửi lại, không tính là lỗi.
-- Chương trống, chỉ có dấu câu, thiếu nội dung, hoặc worker từ chối (422): thất bại ngay, không thử lại.
-- Đọc hoặc tải lên lỗi: thử lại một lần (tổng 2 lần).
-- Callback lỗi: gửi lại cho tới khi được, không làm job thất bại.
-- Mỗi chương gửi riêng nên máy gộp đoạn trong một chương, không gộp giữa các chương như hiện nay; chậm hơn một chút, chưa đo.
-- Huỷ: đánh dấu CANCELLED và dừng theo dõi. Worker chưa có API huỷ nên việc đang chạy trên máy vẫn chạy nốt.
-- Lỗi gọi mạng: Flowable chạy lại bước; hết lượt thì job FAILED.
+- Máy lỗi, biến mất, hoặc im lặng 3 lần: xin máy khác, tối đa 2 máy cho một lô. Chương đã lưu không chạy lại; chương đang dở quay về chờ.
+- Gom chương như đang chạy: mỗi lần gửi `batchSize` chương (lấy từ lượt thuê máy) trong một việc trên worker, để máy đọc gộp giữa các chương. Gửi lô kế trước khi tải lên lô vừa xong.
+- Máy đầy hàng chờ (429, tối đa 5 việc): chờ rồi gửi lại, không tính là lỗi.
+- Chương trống, chỉ có dấu câu hoặc thiếu nội dung: chương đó thất bại ngay, lô chạy tiếp. Worker từ chối cả lô (422): gửi lẻ từng chương để tìm đúng chương hỏng.
+- Đọc hoặc tải lên lỗi: chương đó quay về chờ và đi cùng lô sau, tổng tối đa 2 lần. Callback báo theo từng chương.
+- Callback lỗi: gửi lại cho tới khi được, không làm chương thất bại.
+- Huỷ theo từng chương: chỉ huỷ được chương chưa gửi lên máy (đang chạy thì 409); lô bỏ qua chương đã huỷ.
+- Lỗi gọi mạng: Flowable chạy lại bước; hết lượt thì các chương chưa xong của lô FAILED.
 - Lưu kết quả và callback phải gọi lại được mà không tạo file hay thông báo trùng.
 - Bật bằng cờ `workflow.flowable.enabled`; dùng Flowable DB sẵn có.
 
@@ -53,7 +53,7 @@ Trạng thái: chờ duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn 
 Cùng kiểu HTTP với `tools/tts-worker`: `POST /v1/jobs`, `GET /v1/jobs/{id}`, tải file theo từng content.
 
 ## Kiểm thử
-Unit cho domain và service; test process với worker và `tool-mcrs` giả cho từng nhánh: xong, hết máy, máy cài lỗi, mất máy hai lần, máy đầy, chương không có nội dung, job lỗi hai lần, huỷ, tạo trùng chương.
+Unit cho domain và service; test process với worker và `tool-mcrs` giả cho từng nhánh: xong, hết máy, máy cài lỗi, mất máy hai lần, máy đầy, chương không có nội dung, chương lỗi hai lần, lô bị từ chối, huỷ, tạo trùng chương.
 
 ## Người làm tự quyết
 Tên lớp, khuôn request/response, chi tiết cấu hình client.
