@@ -15,19 +15,25 @@ Trạng thái: chờ duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn 
 ## Phạm vi
 - Làm: flow, API, chuyển audio từ sdk sang, đổi `novel-translate-service` sang gọi service mới, gỡ audio khỏi sdk.
 - Không làm: chạy nhiều máy cùng loại, giao diện web, worker video (spec riêng), đổi worker TTS.
-- **Một job = một lô chương**: các chương cùng `llmType` trong một lần gọi API (tối đa 200) chạy chung một process.
+- **Một job = một lô chương**: mọi chương đang chờ cùng `llmType` tại lúc job quét (kể cả gửi ở nhiều lần) chạy chung một process.
 
 ## Hợp đồng với bên gọi (giữ nguyên như sdk đang chạy)
-- `POST /v1/internal/audio/records` `{llmType, chapters[1..200]{novelId, chapterId}}` → `records[{id, novelId, chapterId}]`. Chương đang chờ hoặc đang chạy thì trả bản ghi cũ, không đưa vào lô mới.
+- `POST /v1/internal/audio/records` `{llmType, chapters[1..200]{novelId, chapterId}}` → `records[{id, novelId, chapterId}]`. Chỉ lưu bản ghi WAITING, chưa chạy gì. Chương đang chờ hoặc đang chạy thì trả bản ghi cũ.
 - `GET /v1/internal/audio/records/{id}`; `POST .../{id}/cancel` (409 nếu đã chạy hoặc đã xong).
 - Nguồn lấy theo `azp` của token; nội dung và callback theo cấu hình `AUDIO_SOURCES`. Chữ được lấy lúc gửi lên máy, không lưu.
 - Callback `{recordId, novelId, chapterId, status DONE|FAILED, fileId?, translationJobId?, error?}`.
 - Tên file và group trên Pinata lấy từ nguồn; không có thì `<novelId>-<chapterId>.mp3`.
-- Không còn `/dispatch`: tạo bản ghi là process của lô chạy luôn.
+- `POST /v1/internal/audio/dispatch` → `{started}`: `job-service` gọi theo lịch (job `audio-dispatch`, trỏ sang `ai-agent-mcrs`). Đây là chỗ duy nhất khởi động flow.
+
+## Khi job gọi `dispatch`
+- Mỗi `llmType` có chương chờ chưa thuộc lô nào: gán các chương đó vào một lô mới (gán nguyên tử, hai lần gọi chồng nhau không tạo hai lô cho một chương) rồi chạy process. Không có giới hạn số lô đang chạy.
+- Lô đã gán chương nhưng không có process (lỗi lúc khởi động): trả chương về hàng chờ.
+- Gửi lại callback còn nợ.
+- Job không theo dõi process; việc đó do đồng hồ trong flow làm.
 
 ## Thành phần (`ai-agent-mcrs`, module mới `modules/gpujob`; API audio nằm ở `modules/gpujob/api`)
-- `api`: ba endpoint audio ở trên. Chỉ service account; test 401/403/2xx.
-- `application`: tạo job, khởi động process, các bước của flow.
+- `api`: bốn endpoint audio ở trên. Chỉ service account; test 401/403/2xx.
+- `application`: nhận chương, gom lô và khởi động process, các bước của flow.
 - `domain`: `GpuJob` (lô), `AudioRecord` (chương; WAITING, RUNNING, DONE, FAILED, CANCELLED), port `GpuRentalPort`, `GpuWorkerPort`, `FileStorePort`.
 - `infrastructure`: Mongo `gpu_job`, `audio_record`; delegate mỏng; `processes/gpu-job.bpmn20.xml`.
 - `integrations`: client `tool-mcrs` (`/v1/internal/rentals`), client worker (HTTPS, chứng chỉ và key của lượt thuê), `file-mcrs`, nguồn nội dung và callback.
@@ -53,7 +59,7 @@ Trạng thái: chờ duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn 
 Cùng kiểu HTTP với `tools/tts-worker`: `POST /v1/jobs`, `GET /v1/jobs/{id}`, tải file theo từng content.
 
 ## Kiểm thử
-Unit cho domain và service; test process với worker và `tool-mcrs` giả cho từng nhánh: xong, hết máy, máy cài lỗi, mất máy hai lần, máy đầy, chương không có nội dung, chương lỗi hai lần, lô bị từ chối, huỷ, tạo trùng chương.
+Unit cho domain và service; test process với worker và `tool-mcrs` giả cho từng nhánh: xong, hết máy, máy cài lỗi, mất máy hai lần, máy đầy, chương không có nội dung, chương lỗi hai lần, lô bị từ chối, huỷ, tạo trùng chương, gom hai lần gửi vào một lô, `dispatch` gọi chồng nhau.
 
 ## Người làm tự quyết
 Tên lớp, khuôn request/response, chi tiết cấu hình client.
@@ -61,13 +67,14 @@ Tên lớp, khuôn request/response, chi tiết cấu hình client.
 ## Chuyển đổi
 1. Đưa `ai-agent-mcrs` lên với API mới (chưa ai gọi).
 2. Ngừng gửi chương mới, chờ hàng chờ của sdk hết (không chuyển bản ghi cũ; id cũ sẽ không tra được ở service mới).
-3. Đổi địa chỉ trong `novel-translate-service` sang `ai-agent-mcrs`, tắt job `audio-dispatch` ở `job-service`.
+3. Đổi địa chỉ trong `novel-translate-service` sang `ai-agent-mcrs`, trỏ job `audio-dispatch` ở `job-service` sang `ai-agent-mcrs`.
 4. Chạy thử 1 chương thật (tốn tiền thuê máy: hỏi trước).
 5. Gỡ module audio, client `tool-mcrs`, cấu hình `AUDIO_SOURCES` khỏi sdk.
 
-Hỏng ở bước 3 hoặc 4: trả địa chỉ về sdk và bật lại job.
+Hỏng ở bước 3 hoặc 4: trả địa chỉ của `novel-translate-service` và của job về sdk.
 
 ## Lưu ý triển khai
 - Service account của `ai-agent-mcrs` cần quyền gọi `tool-mcrs`, `file-mcrs`, hai endpoint audio của `novel-translate-service`; `novel-translate-service` cần quyền gọi `ai-agent-mcrs` (đổi Keycloak: hỏi trước).
+- `job-service` cần quyền gọi `dispatch` của `ai-agent-mcrs`.
 - `idleMinutes` của profile đủ dài để tải xong file.
 - Nhánh mới tách từ `master` của `ai-agent-mcrs`.

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:flowable="http://flowable.org/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" targetNamespace="ai-agent">
 <bpmn:process id="aiAgent.gpuJob" name="Job chạy trên máy thuê" isExecutable="true">
-<bpmn:startEvent id="start" name="Lô chương mới"></bpmn:startEvent>
+<bpmn:startEvent id="start" name="Job đã gom lô"></bpmn:startEvent>
 <bpmn:serviceTask id="rent" name="Xin máy" flowable:delegateExpression="${rentDelegate}"></bpmn:serviceTask>
 <bpmn:exclusiveGateway id="gRent" name="Có máy?"></bpmn:exclusiveGateway>
 <bpmn:intermediateCatchEvent id="tNo" name="Chờ 10 phút"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
