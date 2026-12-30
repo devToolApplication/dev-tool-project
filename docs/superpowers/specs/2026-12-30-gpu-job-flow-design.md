@@ -1,6 +1,6 @@
 # Thiết kế: flow chạy job trên máy GPU thuê
 
-Trạng thái: chờ duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn `.bpmn20.xml`, bản nháp).
+Trạng thái: đã duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn `.bpmn20.xml`, bản nháp).
 
 ## Mục đích
 `ai-agent-mcrs` nhận job (audio trước, video sau), tự xin máy, chạy, lưu kết quả, báo lại. Phần audio ở `ai-agent-sdk-service` được chuyển sang đây và **xoá khỏi sdk** (người dùng quyết định).
@@ -35,13 +35,13 @@ Trạng thái: chờ duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn 
 - `api`: bốn endpoint audio ở trên. Chỉ service account; test 401/403/2xx.
 - `application`: nhận chương, gom lô và khởi động process, các bước của flow.
 - `domain`: `GpuJob` (lô), `AudioRecord` (chương; WAITING, RUNNING, DONE, FAILED, CANCELLED), port `GpuRentalPort`, `GpuWorkerPort`, `FileStorePort`.
-- `infrastructure`: Mongo `gpu_job`, `audio_record`; delegate mỏng; `processes/gpu-job.bpmn20.xml`.
+- `infrastructure`: Mongo `gpu_job`, `gpu_audio_record` (không dùng `audio_records` của sdk vì chung database); delegate mỏng; `processes/gpu-job.bpmn20.xml`.
 - `integrations`: client `tool-mcrs` (`/v1/internal/rentals`), client worker (HTTPS, chứng chỉ và key của lượt thuê), `file-mcrs`, nguồn nội dung và callback.
 
 ## Quy tắc chạy
 - Flow chỉ điều phối; một biến `flowData` (`jobId`, `rentalId`, `rentalStatus`, `jobStatus`, `next`, `machines`, `waitedHours`). Danh sách chương và số lần thử nằm ở Mongo, không nằm trong biến. Không lưu API key hay chứng chỉ vào biến: mỗi bước đọc lại từ `tool-mcrs`.
 - Business key = id job. Một lô chỉ có một process.
-- **Không huỷ máy trong flow.** `tool-mcrs` tự huỷ khi rảnh hoặc quá tuổi.
+- **Flow chỉ huỷ máy hỏng** (cài lỗi, quá 30 phút chưa sẵn sàng, im lặng 3 lần, quá 60 phút một việc), vì `tool-mcrs` sẽ trả lại máy còn sống cho lần xin kế. Máy tốt không huỷ; `tool-mcrs` tự huỷ khi rảnh hoặc quá tuổi.
 - Hết máy: thử lại mỗi 10 phút, quá 24 giờ thì thất bại.
 - Kiểm tra máy mỗi 30 giây, tiến độ mỗi 15 giây.
 - Máy lỗi, biến mất, hoặc im lặng 3 lần: xin máy khác, tối đa 2 máy cho một lô. Chương đã lưu không chạy lại; chương đang dở quay về chờ.
