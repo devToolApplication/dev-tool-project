@@ -39,7 +39,7 @@ Trạng thái: đã duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn `
 - `integrations`: client `tool-mcrs` (`/v1/internal/rentals`), client worker (HTTPS, chứng chỉ và key của lượt thuê), `file-mcrs`, nguồn nội dung và callback.
 
 ## Quy tắc chạy
-- Flow chỉ điều phối; một biến `flowData` (`jobId`, `rentalId`, `rentalStatus`, `jobStatus`, `next`, `machines`, `waitedHours`). Danh sách chương và số lần thử nằm ở Mongo, không nằm trong biến. Không lưu API key hay chứng chỉ vào biến: mỗi bước đọc lại từ `tool-mcrs`.
+- Flow chỉ điều phối; một biến `flowData`, phần riêng ở `flowData.variableData` (`jobId`, `rentalState`, `workState`, `next`, `machines`). Danh sách chương và số lần thử nằm ở Mongo, không nằm trong biến. Không lưu API key hay chứng chỉ vào biến: mỗi bước đọc lại từ `tool-mcrs`.
 - Business key = id job. Một lô chỉ có một process.
 - **Flow chỉ huỷ máy hỏng** (cài lỗi, quá 30 phút chưa sẵn sàng, im lặng 3 lần, quá 60 phút một việc), vì `tool-mcrs` sẽ trả lại máy còn sống cho lần xin kế. Máy tốt không huỷ; `tool-mcrs` tự huỷ khi rảnh hoặc quá tuổi.
 - Hết máy: thử lại mỗi 10 phút, quá 24 giờ thì thất bại.
@@ -54,6 +54,16 @@ Trạng thái: đã duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn `
 - Lỗi gọi mạng: Flowable chạy lại bước; hết lượt thì các chương chưa xong của lô FAILED.
 - Lưu kết quả và callback phải gọi lại được mà không tạo file hay thông báo trùng.
 - Bật bằng cờ `workflow.flowable.enabled`; dùng Flowable DB sẵn có.
+
+## Mốc và quy ước
+- "Quá N" là lớn hơn N: đúng 30 phút, 60 phút, 24 giờ thì chưa tính là quá.
+- Mỗi chương gửi đi tối đa 2 lần.
+- Lô chốt danh sách chương lúc job quét; chương gửi sau đó vào lô sau.
+- Callback bỏ hẳn trường không có giá trị; gửi lại ở mỗi lần `dispatch`, không backoff.
+- Request sai định dạng: 400.
+- Gửi hoặc tải không được vì máy mất liên lạc 3 lần: huỷ máy, sang nhánh đổi máy.
+- `tool-mcrs` báo lỗi khi xin máy: coi như hết máy, thử lại.
+- Trả địa chỉ về sdk khi chuyển hỏng: để `ai-agent-mcrs` chạy nốt chương đã nhận trước khi đổi.
 
 ## Giả định về worker
 Cùng kiểu HTTP với `tools/tts-worker`: `POST /v1/jobs`, `GET /v1/jobs/{id}`, tải file theo từng content.

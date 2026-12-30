@@ -43,7 +43,7 @@
 enum AudioStatus { WAITING, RUNNING, DONE, FAILED, CANCELLED }
 enum RentalState { NONE, WAITING_MACHINE, GIVE_UP, INSTALLING, READY, LOST }
 enum WorkState { RUNNING, DONE, LOST }
-enum NextState { RUNNING, PENDING, BUSY, NONE }
+enum NextState { RUNNING, PENDING, BUSY, NONE, LOST }
 enum GpuJobStatus { NEW, RUNNING, DONE, FAILED }
 record ChapterRef(String novelId, String chapterId)
 record AudioRecord(String id, String source, String llmType, String novelId, String chapterId, AudioStatus status,
@@ -140,13 +140,13 @@ GpuJobWorkSteps: NextState submit(String jobId); WorkState poll(String jobId);
   NextState saveAndSubmitNext(String jobId); void failRemaining(String jobId, String reason); void finish(String jobId);
 ```
 Quy tắc:
-- `rent`: acquire; FAILED → `WAITING_MACHINE`, quá 24 giờ kể từ `waitingMachineSince` → `GIVE_UP`; còn lại lưu `rentalId`, `rentedAt`, trả `NONE`.
+- `rent`: acquire; lỗi gọi `tool-mcrs` hoặc rental FAILED → `WAITING_MACHINE`, quá 24 giờ kể từ `waitingMachineSince` → `GIVE_UP`; còn lại lưu `rentalId`, `rentedAt`, trả `NONE`.
 - `checkMachine`: READY → `READY`; RENTING/INSTALLING chưa quá 30 phút → `INSTALLING`; còn lại → `release` rồi `LOST`, record RUNNING về WAITING, xoá `current/next`.
-- `submit`: đã có `current` → `RUNNING`; `claim(jobId, batchSize)` → `fetch` → lọc item không có chữ/số; chương lỗi hoặc trống → `fail` + notify (`CONTENT_MISSING`, `EMPTY_CONTENT`); worker 422 → gửi lẻ từng chương, chương bị từ chối fail; 429 → requeue, `BUSY`; không còn chương → `NONE`.
+- `submit`: trước hết trả về WAITING mọi record RUNNING của lô không nằm trong `current/next` (bước trước chết giữa chừng); `fetch` hoặc gửi lỗi thì requeue phần vừa claim rồi mới ném lỗi; worker không trả lời thì requeue, `silences+1`, trả `BUSY`, đủ 3 thì `release` và trả `LOST`; đã có `current` → `RUNNING`; `claim(jobId, batchSize)` → `fetch` → lọc item không có chữ/số; chương lỗi hoặc trống → `fail` + notify (`CONTENT_MISSING`, `EMPTY_CONTENT`); worker 422 → gửi lẻ từng chương, chương bị từ chối fail; 429 → requeue, `BUSY`; không còn chương → `NONE`.
 - `poll`: unreachable → `silences+1`, đủ 3 → LOST; quá 60 phút → LOST; LOST thì `release` và requeue và tăng `lostMachines` (máy hỏng đầu không tính lần thử của chương, từ máy thứ hai thì tính). `checkMachine` cũng tăng `lostMachines`.
-- `saveAndSubmitNext`: nếu `next` rỗng thì claim/gửi lô kế và lưu trước; rồi với record còn RUNNING của `current`: nội dung `done` → tải, `save(fileName ?? novelId-chapterId.mp3, group)`, `complete`, notify; khác → thử lại (dưới 2 lần requeue, không thì fail). Cuối cùng `current = next`, `next = []`. Trả `RUNNING` nếu còn `current`, `PENDING` nếu còn chương WAITING, không thì `NONE`.
+- `saveAndSubmitNext`: nếu `next` rỗng thì claim/gửi lô kế và lưu trước; rồi với record còn RUNNING của `current`: nội dung `done` → tải, `save(fileName ?? novelId-chapterId.mp3, group)`, `complete`, notify; khác → thử lại (dưới 2 lần requeue, không thì fail). Cuối cùng `current = next`, `next = []`. Tải file mà worker không trả lời 3 lần → `release`, requeue chương chưa lưu, trả `LOST`. Trả `RUNNING` nếu còn `current`, `PENDING` nếu còn chương WAITING, không thì `NONE`.
 
-- [ ] Test: `noMachineFor24hGivesUp`, `installOver30MinutesReleasesMachine`, `thirdSilenceReleasesMachine`, `rejectedBatchIsSentOneByOne`, `busyWorkerPutsChaptersBack`, `emptyChapterFailsAndOthersGo`, `retryOfSaveDoesNotResubmitNorResave`, `cancelledChapterIsNeverSent`, `uploadFailureRetriesOnceThenFails`.
+- [ ] Test: `toolErrorWaitsForMachine`, `fetchFailureRequeuesClaimed`, `orphanRunningRecordsAreRequeued`, `deadMachineAtSubmitIsReleased`, `deadMachineAtDownloadIsReleased`, `noMachineFor24hGivesUp`, `installOver30MinutesReleasesMachine`, `thirdSilenceReleasesMachine`, `rejectedBatchIsSentOneByOne`, `busyWorkerPutsChaptersBack`, `emptyChapterFailsAndOthersGo`, `retryOfSaveDoesNotResubmitNorResave`, `cancelledChapterIsNeverSent`, `uploadFailureRetriesOnceThenFails`.
 - [ ] FAIL → viết → PASS. Commit.
 
 ### Task 7: Delegate và BPMN
@@ -155,7 +155,7 @@ Quy tắc:
 
 `GpuJobVariables extends BaseVariableData`: `jobId`, `RentalState rentalState`, `WorkState workState`, `NextState next`, `int machines`. Mọi delegate `extends AbstractWorkflowDelegate<GpuJobVariables>`, `@ConditionalOnProperty(workflow.flowable.enabled)`, gọi đúng một method của Task 6. `RentMachineDelegate` tăng `machines` khi nhận được máy.
 
-BPMN: chép từ sơ đồ spec, giữ DI; process id `aiAgent.gpu.audio`; id theo rule mục 4 (`taskRentMachine`, `gwHasMachine`, …); service task `flowable:async="true"`; điều kiện đọc `flowData.variableData.*`. Bước `finish` đặt trước end "Xong lô".
+BPMN: chép từ file spec, giữ DI (đã có id process, `async`, đường điều kiện, bước `finish`, hai nhánh `LOST`); process id `aiAgent.gpu.audio`; id theo rule mục 4 (`taskRentMachine`, `gwHasMachine`, …); service task `flowable:async="true"`; điều kiện đọc `flowData.variableData.*`. Bước `finish` đặt trước end "Xong lô".
 
 - [ ] Test (fake steps, chạy job và timer bằng tay): `happyPathTwoBatches`; `waitsForMachineThenRuns`; `givesUpAfter24h`; `secondLostMachineFailsRemaining`; `busyThenSent`; `nothingToSendEnds`; `everyDelegateExpressionHasABean`.
 - [ ] FAIL → viết → PASS. Commit.
