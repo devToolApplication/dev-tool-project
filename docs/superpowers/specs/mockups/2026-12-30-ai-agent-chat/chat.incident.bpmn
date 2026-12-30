@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:dt="urn:devtool:flow" id="defs" targetNamespace="urn:devtool:flow">
+  <bpmn:process id="chat.incident" isExecutable="true">
+    <bpmn:startEvent id="evtStart" name="Nhận tin nhắn" />
+    <bpmn:serviceTask id="taskAnalyze" name="AI xử lý" dt:block="chat.ai" dt:modelRole="assist" dt:retry="1" />
+    <bpmn:exclusiveGateway id="gwResult" name="Kết quả?" dt:block="branch" />
+    <bpmn:serviceTask id="taskReply" name="Trả kết quả và file" dt:block="chat.reply" />
+    <bpmn:endEvent id="evtDone" name="Xong" dt:block="done" />
+    <bpmn:exclusiveGateway id="gwRounds" name="Còn lượt hỏi?" dt:block="rounds" dt:maxRounds="5" />
+    <bpmn:userTask id="userTaskAsk" name="Hỏi người dùng" dt:block="chat.ask" dt:maxWaitMinutes="10080" />
+    <bpmn:endEvent id="evtTooMany" name="Dừng: hỏi quá 5 lần" dt:block="stop" />
+    <bpmn:endEvent id="evtBlocked" name="Dừng: AI từ chối" dt:block="stop" />
+    <bpmn:sequenceFlow id="flow1" sourceRef="evtStart" targetRef="taskAnalyze" />
+    <bpmn:sequenceFlow id="flow2" sourceRef="taskAnalyze" targetRef="gwResult" />
+    <bpmn:sequenceFlow id="flow3" sourceRef="gwResult" targetRef="taskReply" name="Xong" dt:when="done" />
+    <bpmn:sequenceFlow id="flow4" sourceRef="taskReply" targetRef="evtDone" />
+    <bpmn:sequenceFlow id="flow5" sourceRef="gwResult" targetRef="gwRounds" name="Cần hỏi" dt:when="need_input" />
+    <bpmn:sequenceFlow id="flow6" sourceRef="gwRounds" targetRef="userTaskAsk" name="Còn lượt" dt:when="retry" />
+    <bpmn:sequenceFlow id="flow7" sourceRef="userTaskAsk" targetRef="taskAnalyze" />
+    <bpmn:sequenceFlow id="flow8" sourceRef="gwRounds" targetRef="evtTooMany" name="Quá 5 lần" dt:when="over" />
+    <bpmn:sequenceFlow id="flow9" sourceRef="gwResult" targetRef="evtBlocked" name="Từ chối" dt:when="blocked" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="chat.incident">
+      <bpmndi:BPMNShape id="evtStart_di" bpmnElement="evtStart"><dc:Bounds x="160" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="taskAnalyze_di" bpmnElement="taskAnalyze"><dc:Bounds x="260" y="200" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwResult_di" bpmnElement="gwResult"><dc:Bounds x="450" y="215" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="504" y="252" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="taskReply_di" bpmnElement="taskReply"><dc:Bounds x="600" y="200" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="evtDone_di" bpmnElement="evtDone"><dc:Bounds x="800" y="222" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwRounds_di" bpmnElement="gwRounds"><dc:Bounds x="450" y="350" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="userTaskAsk_di" bpmnElement="userTaskAsk"><dc:Bounds x="260" y="335" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="evtTooMany_di" bpmnElement="evtTooMany"><dc:Bounds x="600" y="357" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="evtBlocked_di" bpmnElement="evtBlocked"><dc:Bounds x="457" y="80" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="424" y="58" width="104" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow1_di" bpmnElement="flow1"><di:waypoint x="196" y="240" /><di:waypoint x="260" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow2_di" bpmnElement="flow2"><di:waypoint x="380" y="240" /><di:waypoint x="450" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow3_di" bpmnElement="flow3"><di:waypoint x="500" y="240" /><di:waypoint x="600" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow4_di" bpmnElement="flow4"><di:waypoint x="720" y="240" /><di:waypoint x="800" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow5_di" bpmnElement="flow5"><di:waypoint x="475" y="265" /><di:waypoint x="475" y="350" /><bpmndi:BPMNLabel><dc:Bounds x="484" y="298" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow6_di" bpmnElement="flow6"><di:waypoint x="450" y="375" /><di:waypoint x="380" y="375" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow7_di" bpmnElement="flow7"><di:waypoint x="320" y="335" /><di:waypoint x="320" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow8_di" bpmnElement="flow8"><di:waypoint x="500" y="375" /><di:waypoint x="600" y="375" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow9_di" bpmnElement="flow9"><di:waypoint x="475" y="215" /><di:waypoint x="475" y="116" /><bpmndi:BPMNLabel><dc:Bounds x="484" y="160" width="44" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
