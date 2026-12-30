@@ -223,3 +223,17 @@ Biến mới `AUDIO_QUEUE_BASE_URL` (mặc định `AI_AGENT_SDK_BASE_URL`, đ�
 ## Đối chiếu checklist (mục 12 rule code)
 
 Tầng/package theo Task 1–8; thư viện và HTTP chỉ ở `integrations/`; lỗi qua exception chuẩn + `GpuJobErrorCode`; mapping `from`/`to`; không lớp `…Storage`; mỗi service method có test; controller có test 401/403/2xx.
+
+## Kết quả thực hiện (2026-12-30)
+
+Task 1–12 xong trên nhánh `feature/20261230_gpu_audio_flow` (ai-agent-mcrs 400/400 test, novel-translate-service 664/664, verify realm pass, e2e cục bộ pass). Task 13 (chuyển đổi và gỡ khỏi sdk) chưa làm.
+
+Khác kế hoạch:
+- `Máy đầy` chờ 30 giây rồi gửi lại (`evtWaitQueue`); kế hoạch cũ quay lại ngay, sẽ lặp liên tục.
+- Gateway `Có máy?` khai nhánh mặc định.
+- `WorkerBatch` giữ thêm `translationJobId`, tên file và group của từng chương (không giữ chữ).
+- `Rental` bỏ `batchSize`.
+- `dispatch` chỉ coi lô `RUNNING` mất flow là hỏng sau 5 phút, tránh hai lượt chồng nhau.
+- `server-install` tách từ `origin/main` (mới hơn `master`).
+- Review cuối do người viết tự làm, chưa có người thứ hai đọc code.
+- Chưa đối chiếu từng case trong file test case (91) với test đã viết.

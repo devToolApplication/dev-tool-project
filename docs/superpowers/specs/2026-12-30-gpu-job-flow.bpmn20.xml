@@ -1,114 +1,118 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:flowable="http://flowable.org/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" targetNamespace="ai-agent">
 <bpmn:process id="aiAgent.gpu.audio" name="Job chạy trên máy thuê" isExecutable="true">
-<bpmn:startEvent id="start" name="Job đã gom lô"></bpmn:startEvent>
-<bpmn:serviceTask id="validate" name="Kiểm tra tham số" flowable:async="true" flowable:delegateExpression="${validateDelegate}"><bpmn:extensionElements><flowable:field name="maxChapterChars"><flowable:string>100000</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:exclusiveGateway id="gValid" name="Còn chương hợp lệ?"></bpmn:exclusiveGateway>
-<bpmn:serviceTask id="rent" name="Xin máy" flowable:async="true" flowable:delegateExpression="${rentDelegate}"><bpmn:extensionElements><flowable:field name="machineWaitLimit"><flowable:string>PT24H</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:exclusiveGateway id="gRent" name="Có máy?"></bpmn:exclusiveGateway>
-<bpmn:intermediateCatchEvent id="tNo" name="Chờ 10 phút"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
-<bpmn:intermediateCatchEvent id="t1" name="Chờ 30 giây"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30S</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
-<bpmn:serviceTask id="check" name="Kiểm tra máy" flowable:async="true" flowable:delegateExpression="${checkDelegate}"><bpmn:extensionElements><flowable:field name="installLimit"><flowable:string>PT30M</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:exclusiveGateway id="gReady" name="Sẵn sàng?"></bpmn:exclusiveGateway>
-<bpmn:serviceTask id="submit" name="Gửi lô chương" flowable:async="true" flowable:delegateExpression="${submitDelegate}"><bpmn:extensionElements><flowable:field name="batchSize"><flowable:string>8</flowable:string></flowable:field><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:exclusiveGateway id="gSub" name="Gửi được?"></bpmn:exclusiveGateway>
-<bpmn:intermediateCatchEvent id="t2" name="Chờ 15 giây"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15S</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
-<bpmn:serviceTask id="poll" name="Kiểm tra tiến độ" flowable:async="true" flowable:delegateExpression="${pollDelegate}"><bpmn:extensionElements><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field><flowable:field name="workLimit"><flowable:string>PT60M</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:exclusiveGateway id="gDone" name="Thế nào?"></bpmn:exclusiveGateway>
-<bpmn:serviceTask id="save" name="Gửi lô kế, lưu lô vừa xong" flowable:async="true" flowable:delegateExpression="${saveDelegate}"><bpmn:extensionElements><flowable:field name="batchSize"><flowable:string>8</flowable:string></flowable:field><flowable:field name="maxAttempts"><flowable:string>2</flowable:string></flowable:field><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
-<bpmn:exclusiveGateway id="gMore" name="Còn việc?"></bpmn:exclusiveGateway>
-<bpmn:serviceTask id="finish" name="Kết thúc lô" flowable:async="true" flowable:delegateExpression="${finishDelegate}"></bpmn:serviceTask>
-<bpmn:endEvent id="endOk" name="Xong lô"></bpmn:endEvent>
-<bpmn:exclusiveGateway id="gRetry" name="Còn đổi máy được?"></bpmn:exclusiveGateway>
-<bpmn:serviceTask id="fail" name="Báo lỗi các chương còn lại" flowable:async="true" flowable:delegateExpression="${failDelegate}"></bpmn:serviceTask>
-<bpmn:endEvent id="endFail" name="Thất bại"></bpmn:endEvent>
-<bpmn:sequenceFlow id="f1" name="" sourceRef="start" targetRef="validate"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f30" name="" sourceRef="validate" targetRef="gValid"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f31" name="Còn" sourceRef="gValid" targetRef="rent"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'PENDING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f32" name="Không còn chương hợp lệ" sourceRef="gValid" targetRef="finish"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'NONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f2" name="" sourceRef="rent" targetRef="gRent"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f3" name="Hết máy" sourceRef="gRent" targetRef="tNo"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'WAITING_MACHINE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f3c" name="Quá 24 giờ" sourceRef="gRent" targetRef="fail"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'GIVE_UP'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f3b" name="Chưa quá 24 giờ" sourceRef="tNo" targetRef="rent"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f4" name="Có" sourceRef="gRent" targetRef="t1"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f5" name="" sourceRef="t1" targetRef="check"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f6" name="" sourceRef="check" targetRef="gReady"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f7" name="Đang cài" sourceRef="gReady" targetRef="t1"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'INSTALLING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f8" name="Rồi" sourceRef="gReady" targetRef="submit"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'READY'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f9" name="" sourceRef="submit" targetRef="gSub"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f9b" name="Máy đầy, chờ" sourceRef="gSub" targetRef="submit"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'BUSY'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f10a" name="Đã gửi" sourceRef="gSub" targetRef="t2"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'RUNNING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f23" name="Không còn chương" sourceRef="gSub" targetRef="finish"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'NONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f10" name="" sourceRef="t2" targetRef="poll"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f11" name="" sourceRef="poll" targetRef="gDone"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f12" name="Đang chạy" sourceRef="gDone" targetRef="t2"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.workState == 'RUNNING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f13" name="Xong lô" sourceRef="gDone" targetRef="save"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.workState == 'DONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f14" name="" sourceRef="save" targetRef="gMore"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f25" name="" sourceRef="finish" targetRef="endOk"></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f26" name="Gửi không được: máy mất" sourceRef="gSub" targetRef="gRetry"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f27" name="Tải không được: máy mất" sourceRef="gMore" targetRef="gRetry"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f15" name="Hết" sourceRef="gMore" targetRef="finish"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'NONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f24" name="Lô kế đang chạy" sourceRef="gMore" targetRef="t2"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'RUNNING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f22" name="Còn chương cần gửi lại" sourceRef="gMore" targetRef="submit"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'PENDING' || flowData.variableData.next == 'BUSY'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f16" name="Máy lỗi" sourceRef="gReady" targetRef="gRetry"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f17" name="Mất máy" sourceRef="gDone" targetRef="gRetry"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.workState == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f19" name="Còn (tối đa 2 máy)" sourceRef="gRetry" targetRef="rent"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.machines < 2}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f20" name="Hết" sourceRef="gRetry" targetRef="fail"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.machines >= 2}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
-<bpmn:sequenceFlow id="f21" name="" sourceRef="fail" targetRef="endFail"></bpmn:sequenceFlow>
+<bpmn:startEvent id="evtBatchCreated" name="Job đã gom lô"></bpmn:startEvent>
+<bpmn:serviceTask id="taskValidateJob" name="Kiểm tra tham số" flowable:async="true" flowable:delegateExpression="${validateGpuJobDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle><flowable:field name="maxChapterChars"><flowable:string>100000</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gwHasChapters" name="Còn chương hợp lệ?"></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="taskRentMachine" name="Xin máy" flowable:async="true" flowable:delegateExpression="${rentMachineDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle><flowable:field name="machineWaitLimit"><flowable:string>PT24H</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gwHasMachine" name="Có máy?" default="flow4"></bpmn:exclusiveGateway>
+<bpmn:intermediateCatchEvent id="evtWaitFreeMachine" name="Chờ 10 phút"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+<bpmn:intermediateCatchEvent id="evtWaitInstall" name="Chờ 30 giây"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30S</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+<bpmn:serviceTask id="taskCheckMachine" name="Kiểm tra máy" flowable:async="true" flowable:delegateExpression="${checkMachineDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle><flowable:field name="installLimit"><flowable:string>PT30M</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gwMachineReady" name="Sẵn sàng?"></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="taskSubmitBatch" name="Gửi lô chương" flowable:async="true" flowable:delegateExpression="${submitBatchDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle><flowable:field name="batchSize"><flowable:string>8</flowable:string></flowable:field><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gwSubmitted" name="Gửi được?"></bpmn:exclusiveGateway>
+<bpmn:intermediateCatchEvent id="evtWaitBatch" name="Chờ 15 giây"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15S</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+<bpmn:serviceTask id="taskPollBatch" name="Kiểm tra tiến độ" flowable:async="true" flowable:delegateExpression="${pollBatchDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field><flowable:field name="workLimit"><flowable:string>PT60M</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gwBatchDone" name="Thế nào?"></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="taskSaveBatch" name="Gửi lô kế, lưu lô vừa xong" flowable:async="true" flowable:delegateExpression="${saveBatchDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle><flowable:field name="batchSize"><flowable:string>8</flowable:string></flowable:field><flowable:field name="maxAttempts"><flowable:string>2</flowable:string></flowable:field><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gwHasMore" name="Còn việc?"></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="taskFinishJob" name="Kết thúc lô" flowable:async="true" flowable:delegateExpression="${finishGpuJobDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="evtBatchDone" name="Xong lô"></bpmn:endEvent>
+<bpmn:exclusiveGateway id="gwCanReplaceMachine" name="Còn đổi máy được?"></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="taskFailJob" name="Báo lỗi các chương còn lại" flowable:async="true" flowable:delegateExpression="${failGpuJobDelegate}"><bpmn:extensionElements><flowable:failedJobRetryTimeCycle>R3/PT30S</flowable:failedJobRetryTimeCycle></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:endEvent id="evtBatchFailed" name="Thất bại"></bpmn:endEvent>
+<bpmn:intermediateCatchEvent id="evtWaitQueue" name="Chờ 30 giây, máy đầy"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30S</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+<bpmn:sequenceFlow id="flow1" name="" sourceRef="evtBatchCreated" targetRef="taskValidateJob"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow30" name="" sourceRef="taskValidateJob" targetRef="gwHasChapters"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow31" name="Còn" sourceRef="gwHasChapters" targetRef="taskRentMachine"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'PENDING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow32" name="Không còn chương hợp lệ" sourceRef="gwHasChapters" targetRef="taskFinishJob"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'NONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow2" name="" sourceRef="taskRentMachine" targetRef="gwHasMachine"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow3" name="Hết máy" sourceRef="gwHasMachine" targetRef="evtWaitFreeMachine"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'WAITING_MACHINE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow3c" name="Quá 24 giờ" sourceRef="gwHasMachine" targetRef="taskFailJob"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'GIVE_UP'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow3b" name="Chưa quá 24 giờ" sourceRef="evtWaitFreeMachine" targetRef="taskRentMachine"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow4" name="Có" sourceRef="gwHasMachine" targetRef="evtWaitInstall"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow5" name="" sourceRef="evtWaitInstall" targetRef="taskCheckMachine"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow6" name="" sourceRef="taskCheckMachine" targetRef="gwMachineReady"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow7" name="Đang cài" sourceRef="gwMachineReady" targetRef="evtWaitInstall"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'INSTALLING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow8" name="Rồi" sourceRef="gwMachineReady" targetRef="taskSubmitBatch"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'READY'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow9" name="" sourceRef="taskSubmitBatch" targetRef="gwSubmitted"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow10a" name="Đã gửi" sourceRef="gwSubmitted" targetRef="evtWaitBatch"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'RUNNING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow23" name="Không còn chương" sourceRef="gwSubmitted" targetRef="taskFinishJob"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'NONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow10" name="" sourceRef="evtWaitBatch" targetRef="taskPollBatch"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow11" name="" sourceRef="taskPollBatch" targetRef="gwBatchDone"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow12" name="Đang chạy" sourceRef="gwBatchDone" targetRef="evtWaitBatch"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.workState == 'RUNNING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow13" name="Xong lô" sourceRef="gwBatchDone" targetRef="taskSaveBatch"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.workState == 'DONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow14" name="" sourceRef="taskSaveBatch" targetRef="gwHasMore"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow25" name="" sourceRef="taskFinishJob" targetRef="evtBatchDone"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow26" name="Gửi không được: máy mất" sourceRef="gwSubmitted" targetRef="gwCanReplaceMachine"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow27" name="Tải không được: máy mất" sourceRef="gwHasMore" targetRef="gwCanReplaceMachine"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow15" name="Hết" sourceRef="gwHasMore" targetRef="taskFinishJob"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'NONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow24" name="Lô kế đang chạy" sourceRef="gwHasMore" targetRef="evtWaitBatch"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'RUNNING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow22" name="Còn chương cần gửi lại" sourceRef="gwHasMore" targetRef="taskSubmitBatch"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'PENDING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow16" name="Máy lỗi" sourceRef="gwMachineReady" targetRef="gwCanReplaceMachine"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow17" name="Mất máy" sourceRef="gwBatchDone" targetRef="gwCanReplaceMachine"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.workState == 'LOST'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow19" name="Còn (tối đa 2 máy)" sourceRef="gwCanReplaceMachine" targetRef="taskRentMachine"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.machines < 2}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow20" name="Hết" sourceRef="gwCanReplaceMachine" targetRef="taskFailJob"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.machines >= 2}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow21" name="" sourceRef="taskFailJob" targetRef="evtBatchFailed"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow9b" name="Máy đầy" sourceRef="gwSubmitted" targetRef="evtWaitQueue"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'BUSY'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="flow9c" name="" sourceRef="evtWaitQueue" targetRef="taskSubmitBatch"></bpmn:sequenceFlow>
 </bpmn:process>
 <bpmndi:BPMNDiagram id="d"><bpmndi:BPMNPlane id="p" bpmnElement="aiAgent.gpu.audio">
-<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="-218.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="-255" y="262.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="validate_di" bpmnElement="validate"><dc:Bounds x="-135.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="gValid_di" bpmnElement="gValid"><dc:Bounds x="35.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="5" y="269.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="rent_di" bpmnElement="rent"><dc:Bounds x="115.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="gRent_di" bpmnElement="gRent"><dc:Bounds x="285.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="255" y="270" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="tNo_di" bpmnElement="tNo"><dc:Bounds x="292.0" y="92.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="332" y="102" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="t1_di" bpmnElement="t1"><dc:Bounds x="392.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="355" y="262" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="check_di" bpmnElement="check"><dc:Bounds x="465.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="gReady_di" bpmnElement="gReady"><dc:Bounds x="635.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="560" y="292" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="submit_di" bpmnElement="submit"><dc:Bounds x="735.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="gSub_di" bpmnElement="gSub"><dc:Bounds x="915.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="885" y="270" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="t2_di" bpmnElement="t2"><dc:Bounds x="1032.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="995" y="262" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="poll_di" bpmnElement="poll"><dc:Bounds x="1105.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="gDone_di" bpmnElement="gDone"><dc:Bounds x="1285.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1210" y="292" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="save_di" bpmnElement="save"><dc:Bounds x="1385.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="gMore_di" bpmnElement="gMore"><dc:Bounds x="1575.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1545" y="269.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="finish_di" bpmnElement="finish"><dc:Bounds x="1695.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="endOk_di" bpmnElement="endOk"><dc:Bounds x="1872.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1835" y="262.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="gRetry_di" bpmnElement="gRetry"><dc:Bounds x="635.0" y="405.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="615" y="382" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="fail_di" bpmnElement="fail"><dc:Bounds x="1385.0" y="390.0" width="130" height="80"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="endFail_di" bpmnElement="endFail"><dc:Bounds x="1582.0" y="412.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1545" y="452.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="-182.0" y="240"/><di:waypoint x="-135.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f30_di" bpmnElement="f30"><di:waypoint x="-5.0" y="240"/><di:waypoint x="35.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f31_di" bpmnElement="f31"><di:waypoint x="85.0" y="240"/><di:waypoint x="115.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="75" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f32_di" bpmnElement="f32"><di:waypoint x="60" y="215"/><di:waypoint x="60" y="20"/><di:waypoint x="1760" y="20"/><di:waypoint x="1760" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="820" y="3" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="245.0" y="240"/><di:waypoint x="285.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="310" y="215"/><di:waypoint x="310" y="128"/><bpmndi:BPMNLabel><dc:Bounds x="316" y="175" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f3c_di" bpmnElement="f3c"><di:waypoint x="310" y="265"/><di:waypoint x="310" y="520"/><di:waypoint x="1430" y="520"/><di:waypoint x="1430" y="470"/><bpmndi:BPMNLabel><dc:Bounds x="330" y="500" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f3b_di" bpmnElement="f3b"><di:waypoint x="292" y="110"/><di:waypoint x="180" y="110"/><di:waypoint x="180" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="190" y="90" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="335.0" y="240"/><di:waypoint x="392.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="335" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="428.0" y="240"/><di:waypoint x="465.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="595.0" y="240"/><di:waypoint x="635.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="660" y="215"/><di:waypoint x="660" y="160"/><di:waypoint x="410" y="160"/><di:waypoint x="410" y="222"/><bpmndi:BPMNLabel><dc:Bounds x="490" y="142" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="685.0" y="240"/><di:waypoint x="735.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="660" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="865.0" y="240"/><di:waypoint x="915.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f9b_di" bpmnElement="f9b"><di:waypoint x="940" y="215"/><di:waypoint x="940" y="160"/><di:waypoint x="800" y="160"/><di:waypoint x="800" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="820" y="142" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f10a_di" bpmnElement="f10a"><di:waypoint x="965.0" y="240"/><di:waypoint x="1032.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="950" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f23_di" bpmnElement="f23"><di:waypoint x="940" y="265"/><di:waypoint x="940" y="320"/><di:waypoint x="1760" y="320"/><di:waypoint x="1760" y="280"/><bpmndi:BPMNLabel><dc:Bounds x="1500" y="306" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1068.0" y="240"/><di:waypoint x="1105.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1235.0" y="240"/><di:waypoint x="1285.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1310" y="215"/><di:waypoint x="1310" y="160"/><di:waypoint x="1050" y="160"/><di:waypoint x="1050" y="222"/><bpmndi:BPMNLabel><dc:Bounds x="1120" y="142" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="1335.0" y="240"/><di:waypoint x="1385.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="1325" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="1515.0" y="240"/><di:waypoint x="1575.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f25_di" bpmnElement="f25"><di:waypoint x="1825.0" y="240"/><di:waypoint x="1872.0" y="240"/></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f26_di" bpmnElement="f26"><di:waypoint x="965" y="240"/><di:waypoint x="985" y="240"/><di:waypoint x="985" y="405"/><di:waypoint x="700" y="405"/><di:waypoint x="685" y="430"/><bpmndi:BPMNLabel><dc:Bounds x="990" y="390" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f27_di" bpmnElement="f27"><di:waypoint x="1600" y="265"/><di:waypoint x="1600" y="365"/><di:waypoint x="720" y="365"/><di:waypoint x="720" y="430"/><di:waypoint x="685" y="430"/><bpmndi:BPMNLabel><dc:Bounds x="1250" y="350" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f15_di" bpmnElement="f15"><di:waypoint x="1625.0" y="240"/><di:waypoint x="1695.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="1610" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f24_di" bpmnElement="f24"><di:waypoint x="1600" y="215"/><di:waypoint x="1600" y="105"/><di:waypoint x="1050" y="105"/><di:waypoint x="1050" y="222"/><bpmndi:BPMNLabel><dc:Bounds x="1150" y="88" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f22_di" bpmnElement="f22"><di:waypoint x="1600" y="215"/><di:waypoint x="1600" y="60"/><di:waypoint x="820" y="60"/><di:waypoint x="820" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="1150" y="43" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f16_di" bpmnElement="f16"><di:waypoint x="660" y="265"/><di:waypoint x="660" y="405"/><bpmndi:BPMNLabel><dc:Bounds x="668" y="280" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f17_di" bpmnElement="f17"><di:waypoint x="1310" y="265"/><di:waypoint x="1310" y="340"/><di:waypoint x="660" y="340"/><di:waypoint x="660" y="405"/><bpmndi:BPMNLabel><dc:Bounds x="1180" y="344" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f19_di" bpmnElement="f19"><di:waypoint x="635" y="430"/><di:waypoint x="180" y="430"/><di:waypoint x="180" y="280"/><bpmndi:BPMNLabel><dc:Bounds x="360" y="410" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f20_di" bpmnElement="f20"><di:waypoint x="660" y="455"/><di:waypoint x="660" y="490"/><di:waypoint x="1470" y="490"/><di:waypoint x="1470" y="470"/><bpmndi:BPMNLabel><dc:Bounds x="1000" y="470" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
-<bpmndi:BPMNEdge id="f21_di" bpmnElement="f21"><di:waypoint x="1515.0" y="430"/><di:waypoint x="1582.0" y="430"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="evtBatchCreated_di" bpmnElement="evtBatchCreated"><dc:Bounds x="-218.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="-255" y="262.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskValidateJob_di" bpmnElement="taskValidateJob"><dc:Bounds x="-135.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gwHasChapters_di" bpmnElement="gwHasChapters"><dc:Bounds x="35.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="5" y="269.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskRentMachine_di" bpmnElement="taskRentMachine"><dc:Bounds x="115.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gwHasMachine_di" bpmnElement="gwHasMachine"><dc:Bounds x="285.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="255" y="270" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="evtWaitFreeMachine_di" bpmnElement="evtWaitFreeMachine"><dc:Bounds x="292.0" y="92.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="332" y="102" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="evtWaitInstall_di" bpmnElement="evtWaitInstall"><dc:Bounds x="392.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="355" y="262" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskCheckMachine_di" bpmnElement="taskCheckMachine"><dc:Bounds x="465.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gwMachineReady_di" bpmnElement="gwMachineReady"><dc:Bounds x="635.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="560" y="292" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskSubmitBatch_di" bpmnElement="taskSubmitBatch"><dc:Bounds x="735.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gwSubmitted_di" bpmnElement="gwSubmitted"><dc:Bounds x="915.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="885" y="270" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="evtWaitBatch_di" bpmnElement="evtWaitBatch"><dc:Bounds x="1032.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="995" y="262" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskPollBatch_di" bpmnElement="taskPollBatch"><dc:Bounds x="1105.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gwBatchDone_di" bpmnElement="gwBatchDone"><dc:Bounds x="1285.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1210" y="292" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskSaveBatch_di" bpmnElement="taskSaveBatch"><dc:Bounds x="1385.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gwHasMore_di" bpmnElement="gwHasMore"><dc:Bounds x="1575.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1545" y="269.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskFinishJob_di" bpmnElement="taskFinishJob"><dc:Bounds x="1695.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="evtBatchDone_di" bpmnElement="evtBatchDone"><dc:Bounds x="1872.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1835" y="262.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gwCanReplaceMachine_di" bpmnElement="gwCanReplaceMachine"><dc:Bounds x="635.0" y="405.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="615" y="382" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="taskFailJob_di" bpmnElement="taskFailJob"><dc:Bounds x="1385.0" y="390.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="evtBatchFailed_di" bpmnElement="evtBatchFailed"><dc:Bounds x="1582.0" y="412.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1545" y="452.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="evtWaitQueue_di" bpmnElement="evtWaitQueue"><dc:Bounds x="852.0" y="142.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="815" y="120" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="flow1_di" bpmnElement="flow1"><di:waypoint x="-182.0" y="240"/><di:waypoint x="-135.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow30_di" bpmnElement="flow30"><di:waypoint x="-5.0" y="240"/><di:waypoint x="35.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow31_di" bpmnElement="flow31"><di:waypoint x="85.0" y="240"/><di:waypoint x="115.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="75" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow32_di" bpmnElement="flow32"><di:waypoint x="60" y="215"/><di:waypoint x="60" y="20"/><di:waypoint x="1760" y="20"/><di:waypoint x="1760" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="820" y="3" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow2_di" bpmnElement="flow2"><di:waypoint x="245.0" y="240"/><di:waypoint x="285.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow3_di" bpmnElement="flow3"><di:waypoint x="310" y="215"/><di:waypoint x="310" y="128"/><bpmndi:BPMNLabel><dc:Bounds x="316" y="175" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow3c_di" bpmnElement="flow3c"><di:waypoint x="310" y="265"/><di:waypoint x="310" y="520"/><di:waypoint x="1430" y="520"/><di:waypoint x="1430" y="470"/><bpmndi:BPMNLabel><dc:Bounds x="330" y="500" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow3b_di" bpmnElement="flow3b"><di:waypoint x="292" y="110"/><di:waypoint x="180" y="110"/><di:waypoint x="180" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="190" y="90" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow4_di" bpmnElement="flow4"><di:waypoint x="335.0" y="240"/><di:waypoint x="392.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="335" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow5_di" bpmnElement="flow5"><di:waypoint x="428.0" y="240"/><di:waypoint x="465.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow6_di" bpmnElement="flow6"><di:waypoint x="595.0" y="240"/><di:waypoint x="635.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow7_di" bpmnElement="flow7"><di:waypoint x="660" y="215"/><di:waypoint x="660" y="160"/><di:waypoint x="410" y="160"/><di:waypoint x="410" y="222"/><bpmndi:BPMNLabel><dc:Bounds x="490" y="142" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow8_di" bpmnElement="flow8"><di:waypoint x="685.0" y="240"/><di:waypoint x="735.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="660" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow9_di" bpmnElement="flow9"><di:waypoint x="865.0" y="240"/><di:waypoint x="915.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow10a_di" bpmnElement="flow10a"><di:waypoint x="965.0" y="240"/><di:waypoint x="1032.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="950" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow23_di" bpmnElement="flow23"><di:waypoint x="940" y="265"/><di:waypoint x="940" y="320"/><di:waypoint x="1760" y="320"/><di:waypoint x="1760" y="280"/><bpmndi:BPMNLabel><dc:Bounds x="1500" y="306" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow10_di" bpmnElement="flow10"><di:waypoint x="1068.0" y="240"/><di:waypoint x="1105.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow11_di" bpmnElement="flow11"><di:waypoint x="1235.0" y="240"/><di:waypoint x="1285.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow12_di" bpmnElement="flow12"><di:waypoint x="1310" y="215"/><di:waypoint x="1310" y="160"/><di:waypoint x="1050" y="160"/><di:waypoint x="1050" y="222"/><bpmndi:BPMNLabel><dc:Bounds x="1120" y="142" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow13_di" bpmnElement="flow13"><di:waypoint x="1335.0" y="240"/><di:waypoint x="1385.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="1325" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow14_di" bpmnElement="flow14"><di:waypoint x="1515.0" y="240"/><di:waypoint x="1575.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow25_di" bpmnElement="flow25"><di:waypoint x="1825.0" y="240"/><di:waypoint x="1872.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow26_di" bpmnElement="flow26"><di:waypoint x="965" y="240"/><di:waypoint x="985" y="240"/><di:waypoint x="985" y="405"/><di:waypoint x="700" y="405"/><di:waypoint x="685" y="430"/><bpmndi:BPMNLabel><dc:Bounds x="990" y="390" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow27_di" bpmnElement="flow27"><di:waypoint x="1600" y="265"/><di:waypoint x="1600" y="365"/><di:waypoint x="720" y="365"/><di:waypoint x="720" y="430"/><di:waypoint x="685" y="430"/><bpmndi:BPMNLabel><dc:Bounds x="1250" y="350" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow15_di" bpmnElement="flow15"><di:waypoint x="1625.0" y="240"/><di:waypoint x="1695.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="1610" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow24_di" bpmnElement="flow24"><di:waypoint x="1600" y="215"/><di:waypoint x="1600" y="105"/><di:waypoint x="1050" y="105"/><di:waypoint x="1050" y="222"/><bpmndi:BPMNLabel><dc:Bounds x="1150" y="88" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow22_di" bpmnElement="flow22"><di:waypoint x="1600" y="215"/><di:waypoint x="1600" y="60"/><di:waypoint x="820" y="60"/><di:waypoint x="820" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="1150" y="43" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow16_di" bpmnElement="flow16"><di:waypoint x="660" y="265"/><di:waypoint x="660" y="405"/><bpmndi:BPMNLabel><dc:Bounds x="668" y="280" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow17_di" bpmnElement="flow17"><di:waypoint x="1310" y="265"/><di:waypoint x="1310" y="340"/><di:waypoint x="660" y="340"/><di:waypoint x="660" y="405"/><bpmndi:BPMNLabel><dc:Bounds x="1180" y="344" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow19_di" bpmnElement="flow19"><di:waypoint x="635" y="430"/><di:waypoint x="180" y="430"/><di:waypoint x="180" y="280"/><bpmndi:BPMNLabel><dc:Bounds x="360" y="410" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow20_di" bpmnElement="flow20"><di:waypoint x="660" y="455"/><di:waypoint x="660" y="490"/><di:waypoint x="1470" y="490"/><di:waypoint x="1470" y="470"/><bpmndi:BPMNLabel><dc:Bounds x="1000" y="470" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow21_di" bpmnElement="flow21"><di:waypoint x="1515.0" y="430"/><di:waypoint x="1582.0" y="430"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow9b_di" bpmnElement="flow9b"><di:waypoint x="940" y="215"/><di:waypoint x="940" y="160"/><di:waypoint x="888" y="160"/><bpmndi:BPMNLabel><dc:Bounds x="820" y="142" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="flow9c_di" bpmnElement="flow9c"><di:waypoint x="852" y="160"/><di:waypoint x="800" y="160"/><di:waypoint x="800" y="200"/></bpmndi:BPMNEdge>
 </bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>
