@@ -127,9 +127,21 @@ Phạm vi: kiểm thử theo spec, BPMN và kế hoạch ngày 30/12/2026. Các 
 | MIG-008 | Đã chuyển thành công; chuẩn bị gỡ module audio SDK | Chạy test SDK sau khi xoá module/client/cấu hình theo kế hoạch | `npm test` PASS; không còn import/module audio cũ; realm gỡ role cũ chỉ sau khi xác nhận không rollback | thủ công | Task 13 |
 | MIG-009 | Có request chuyển đổi chứa `200` chương | Đổi queue sang mcrs và chạy dispatch cục bộ | Mcrs nhận đủ `200` record và một job; không có request thứ `201` ngầm sinh ra | e2e cục bộ | Task 11, 12, 13 |
 
+## Kiểm tra tham số và cấu hình flow
+
+| ID | Điều kiện ban đầu | Bước | Kết quả mong đợi (giá trị cụ thể) | Mức | Task trong kế hoạch |
+|---|---|---|---|---|---|
+| VAL-001 | Profile `vieneu-v3` bị tắt, lô `2` chương | Chạy flow | Cả `2` chương `FAILED` `PROFILE_UNAVAILABLE`; không gọi `acquire` | flow engine | Task 6, 7 |
+| VAL-002 | Một chương dùng giọng không có trong profile, một chương hợp lệ | Bước kiểm tra | Chương đầu `VOICE_NOT_AVAILABLE`; chương sau `WAITING`; thuê máy | unit / flow engine | Task 6 |
+| VAL-003 | Chương dài `100000` và `100001` ký tự | Bước kiểm tra | `100000` hợp lệ; `100001` `CONTENT_TOO_LONG` | unit | Task 6 |
+| VAL-004 | Mọi chương đều trống | Chạy flow | Tất cả `EMPTY_CONTENT`; kết thúc "Xong lô"; không thuê máy | flow engine | Task 7 |
+| VAL-005 | BPMN test đặt `maxChapterChars=10` | Chương `11` ký tự | `CONTENT_TOO_LONG` mà không đổi code Java | flow engine | Task 7 |
+| VAL-006 | Chương hợp lệ lúc kiểm tra, sửa thành trống trước khi gửi | Chạy `submit` | `EMPTY_CONTENT`; không gửi lên máy | unit | Task 6 |
+
 ## Review
 
 - Codex (`gpt-6-luna`) viết 80 case; Claude review, sửa 10 case và thêm 5 (ERR-008..010, RENT-013, DIS-011).
 - Các chỗ Codex nêu còn hở đã chốt ở mục "Mốc và quy ước" của spec; sơ đồ đã đồng bộ id process, `async`, đường điều kiện và bước `finish`.
 - Ba lỗ hổng tìm thêm khi review: record kẹt `RUNNING` khi bước gửi chết giữa chừng; không có đường đổi máy khi máy mất lúc gửi hoặc tải; lỗi `tool-mcrs` lúc xin máy.
+- Sau đó thêm 6 case VAL cho bước kiểm tra tham số (tổng 91).
 - Chưa case nào được chạy: chưa có code.

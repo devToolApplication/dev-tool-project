@@ -2,25 +2,30 @@
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:flowable="http://flowable.org/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" targetNamespace="ai-agent">
 <bpmn:process id="aiAgent.gpu.audio" name="Job chạy trên máy thuê" isExecutable="true">
 <bpmn:startEvent id="start" name="Job đã gom lô"></bpmn:startEvent>
-<bpmn:serviceTask id="rent" name="Xin máy" flowable:async="true" flowable:delegateExpression="${rentDelegate}"></bpmn:serviceTask>
+<bpmn:serviceTask id="validate" name="Kiểm tra tham số" flowable:async="true" flowable:delegateExpression="${validateDelegate}"><bpmn:extensionElements><flowable:field name="maxChapterChars"><flowable:string>100000</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="gValid" name="Còn chương hợp lệ?"></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="rent" name="Xin máy" flowable:async="true" flowable:delegateExpression="${rentDelegate}"><bpmn:extensionElements><flowable:field name="machineWaitLimit"><flowable:string>PT24H</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
 <bpmn:exclusiveGateway id="gRent" name="Có máy?"></bpmn:exclusiveGateway>
 <bpmn:intermediateCatchEvent id="tNo" name="Chờ 10 phút"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
 <bpmn:intermediateCatchEvent id="t1" name="Chờ 30 giây"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30S</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
-<bpmn:serviceTask id="check" name="Kiểm tra máy" flowable:async="true" flowable:delegateExpression="${checkDelegate}"></bpmn:serviceTask>
+<bpmn:serviceTask id="check" name="Kiểm tra máy" flowable:async="true" flowable:delegateExpression="${checkDelegate}"><bpmn:extensionElements><flowable:field name="installLimit"><flowable:string>PT30M</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
 <bpmn:exclusiveGateway id="gReady" name="Sẵn sàng?"></bpmn:exclusiveGateway>
-<bpmn:serviceTask id="submit" name="Gửi lô chương" flowable:async="true" flowable:delegateExpression="${submitDelegate}"></bpmn:serviceTask>
+<bpmn:serviceTask id="submit" name="Gửi lô chương" flowable:async="true" flowable:delegateExpression="${submitDelegate}"><bpmn:extensionElements><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
 <bpmn:exclusiveGateway id="gSub" name="Gửi được?"></bpmn:exclusiveGateway>
 <bpmn:intermediateCatchEvent id="t2" name="Chờ 15 giây"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15S</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
-<bpmn:serviceTask id="poll" name="Kiểm tra tiến độ" flowable:async="true" flowable:delegateExpression="${pollDelegate}"></bpmn:serviceTask>
+<bpmn:serviceTask id="poll" name="Kiểm tra tiến độ" flowable:async="true" flowable:delegateExpression="${pollDelegate}"><bpmn:extensionElements><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field><flowable:field name="workLimit"><flowable:string>PT60M</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
 <bpmn:exclusiveGateway id="gDone" name="Thế nào?"></bpmn:exclusiveGateway>
-<bpmn:serviceTask id="save" name="Gửi lô kế, lưu lô vừa xong" flowable:async="true" flowable:delegateExpression="${saveDelegate}"></bpmn:serviceTask>
+<bpmn:serviceTask id="save" name="Gửi lô kế, lưu lô vừa xong" flowable:async="true" flowable:delegateExpression="${saveDelegate}"><bpmn:extensionElements><flowable:field name="maxAttempts"><flowable:string>2</flowable:string></flowable:field><flowable:field name="maxSilences"><flowable:string>3</flowable:string></flowable:field></bpmn:extensionElements></bpmn:serviceTask>
 <bpmn:exclusiveGateway id="gMore" name="Còn việc?"></bpmn:exclusiveGateway>
 <bpmn:serviceTask id="finish" name="Kết thúc lô" flowable:async="true" flowable:delegateExpression="${finishDelegate}"></bpmn:serviceTask>
 <bpmn:endEvent id="endOk" name="Xong lô"></bpmn:endEvent>
 <bpmn:exclusiveGateway id="gRetry" name="Còn đổi máy được?"></bpmn:exclusiveGateway>
 <bpmn:serviceTask id="fail" name="Báo lỗi các chương còn lại" flowable:async="true" flowable:delegateExpression="${failDelegate}"></bpmn:serviceTask>
 <bpmn:endEvent id="endFail" name="Thất bại"></bpmn:endEvent>
-<bpmn:sequenceFlow id="f1" name="" sourceRef="start" targetRef="rent"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f1" name="" sourceRef="start" targetRef="validate"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f30" name="" sourceRef="validate" targetRef="gValid"></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f31" name="Còn" sourceRef="gValid" targetRef="rent"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'PENDING'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f32" name="Không còn chương hợp lệ" sourceRef="gValid" targetRef="finish"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.next == 'NONE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
 <bpmn:sequenceFlow id="f2" name="" sourceRef="rent" targetRef="gRent"></bpmn:sequenceFlow>
 <bpmn:sequenceFlow id="f3" name="Hết máy" sourceRef="gRent" targetRef="tNo"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'WAITING_MACHINE'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
 <bpmn:sequenceFlow id="f3c" name="Quá 24 giờ" sourceRef="gRent" targetRef="fail"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"><![CDATA[${flowData.variableData.rentalState == 'GIVE_UP'}]]></bpmn:conditionExpression></bpmn:sequenceFlow>
@@ -52,7 +57,9 @@
 <bpmn:sequenceFlow id="f21" name="" sourceRef="fail" targetRef="endFail"></bpmn:sequenceFlow>
 </bpmn:process>
 <bpmndi:BPMNDiagram id="d"><bpmndi:BPMNPlane id="p" bpmnElement="aiAgent.gpu.audio">
-<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="42.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="5" y="262.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="-218.0" y="222.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="-255" y="262.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="validate_di" bpmnElement="validate"><dc:Bounds x="-135.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gValid_di" bpmnElement="gValid"><dc:Bounds x="35.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="5" y="269.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="rent_di" bpmnElement="rent"><dc:Bounds x="115.0" y="200.0" width="130" height="80"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="gRent_di" bpmnElement="gRent"><dc:Bounds x="285.0" y="215.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="255" y="270" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="tNo_di" bpmnElement="tNo"><dc:Bounds x="292.0" y="92.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="332" y="102" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
@@ -71,7 +78,10 @@
 <bpmndi:BPMNShape id="gRetry_di" bpmnElement="gRetry"><dc:Bounds x="635.0" y="405.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="615" y="382" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="fail_di" bpmnElement="fail"><dc:Bounds x="1385.0" y="390.0" width="130" height="80"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="endFail_di" bpmnElement="endFail"><dc:Bounds x="1582.0" y="412.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1545" y="452.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
-<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="78.0" y="240"/><di:waypoint x="115.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="-182.0" y="240"/><di:waypoint x="-135.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f30_di" bpmnElement="f30"><di:waypoint x="-5.0" y="240"/><di:waypoint x="35.0" y="240"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f31_di" bpmnElement="f31"><di:waypoint x="85.0" y="240"/><di:waypoint x="115.0" y="240"/><bpmndi:BPMNLabel><dc:Bounds x="75" y="220" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f32_di" bpmnElement="f32"><di:waypoint x="60" y="215"/><di:waypoint x="60" y="20"/><di:waypoint x="1760" y="20"/><di:waypoint x="1760" y="200"/><bpmndi:BPMNLabel><dc:Bounds x="820" y="3" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="245.0" y="240"/><di:waypoint x="285.0" y="240"/></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="310" y="215"/><di:waypoint x="310" y="128"/><bpmndi:BPMNLabel><dc:Bounds x="316" y="175" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="f3c_di" bpmnElement="f3c"><di:waypoint x="310" y="265"/><di:waypoint x="310" y="520"/><di:waypoint x="1430" y="520"/><di:waypoint x="1430" y="470"/><bpmndi:BPMNLabel><dc:Bounds x="330" y="500" width="100" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>

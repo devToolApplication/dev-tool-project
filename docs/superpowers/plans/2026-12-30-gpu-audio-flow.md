@@ -64,6 +64,7 @@ interface GpuRentalPort { Rental acquire(String llmType); Rental get(String id);
 interface GpuWorkerPort { String submit(Rental r, List<WorkerContent> c); WorkerJob job(Rental r, String jobId); byte[] audio(Rental r, String jobId, String contentId); }
    // ném WorkerRejectedException (422), WorkerBusyException (429), WorkerUnreachableException (còn lại, kể cả 404)
 interface AudioSourcePort { boolean knows(String source); List<ChapterContent> fetch(String source, List<ChapterRef> refs); void callback(String source, AudioCallback body); }
+interface TtsProfilePort { List<TtsProfile> list(); }   // record TtsProfile(String llmType, List<String> voices, boolean enabled)
 interface FileStorePort { String save(String fileName, byte[] mp3, String group); }
 ```
 `GpuJobErrorCode implements ErrorCode`: `AI_AGENT_AUDIO_SOURCE_NOT_ALLOWED` 403, `AI_AGENT_AUDIO_RECORD_NOT_FOUND` 404, `AI_AGENT_AUDIO_RECORD_NOT_CANCELLABLE` 409, `AI_AGENT_GPU_ENGINE_DISABLED` 503, `AI_AGENT_GPU_EXTERNAL_UNAVAILABLE` 502.
@@ -114,6 +115,7 @@ Permissions: AUDIO = "hasRole('AI_AGENT_AUDIO')", AUDIO_DISPATCH = "hasRole('AI_
 
 `RestClient.Builder` + `TokenService` như `TradeBotCallbackAdapter`. Properties: `gpu.tool-base-url`, `gpu.file-base-url`, `gpu.audio-sources.<clientId>.{content-url,callback-url}`; URL chỉ lấy từ cấu hình.
 - Rental: `POST/GET/DELETE {tool}/v1/internal/rentals[/{id}]`, JSON `data.{id,llmType,status,batchSize,endpoint{host,port},certPem,apiKey,error}`; trường thiếu = null.
+- Profile: `GET {tool}/v1/internal/tts-profiles` → `data[].{llmType,voices,enabled}` (`TtsProfilePort`).
 - File: `POST {file}/v1/upload` multipart `file` (audio/mpeg) + `metadata` `{"fileName":…,"group":…}` → `data.id`.
 - Nguồn: `POST content-url {chapters}` → `data[]`; `POST callback-url` body `AudioCallback`, bỏ trường null.
 
@@ -135,27 +137,31 @@ Permissions: AUDIO = "hasRole('AI_AGENT_AUDIO')", AUDIO_DISPATCH = "hasRole('AI_
 
 **Interfaces — Consumes:** Task 1, 2, 3 (`AudioNotifier`). **Produces:**
 ```java
+GpuJobValidationStep: NextState validate(String jobId, int maxChapterChars);   // PENDING còn chương, NONE hết
+// domain: ChapterValidator.problem(ChapterContent, TtsProfile, int maxChars) -> Optional<String> mã lỗi; dùng ở validate và submit
 GpuJobRentalSteps: RentalState rent(String jobId); RentalState checkMachine(String jobId);
 GpuJobWorkSteps: NextState submit(String jobId); WorkState poll(String jobId);
   NextState saveAndSubmitNext(String jobId); void failRemaining(String jobId, String reason); void finish(String jobId);
 ```
 Quy tắc:
+- Mọi ngưỡng là tham số truyền từ delegate (đọc `flowable:field` như `CheckRoundsDelegate`), không hằng trong Java: các số dưới đây là giá trị trong BPMN.
+- `validate`: profile không có hoặc tắt → fail cả lô `PROFILE_UNAVAILABLE`; lấy nội dung theo cụm ≤ 50; chương sai → fail + notify; không claim, không lưu chữ.
 - `rent`: acquire; lỗi gọi `tool-mcrs` hoặc rental FAILED → `WAITING_MACHINE`, quá 24 giờ kể từ `waitingMachineSince` → `GIVE_UP`; còn lại lưu `rentalId`, `rentedAt`, trả `NONE`.
 - `checkMachine`: READY → `READY`; RENTING/INSTALLING chưa quá 30 phút → `INSTALLING`; còn lại → `release` rồi `LOST`, record RUNNING về WAITING, xoá `current/next`.
 - `submit`: trước hết trả về WAITING mọi record RUNNING của lô không nằm trong `current/next` (bước trước chết giữa chừng); `fetch` hoặc gửi lỗi thì requeue phần vừa claim rồi mới ném lỗi; worker không trả lời thì requeue, `silences+1`, trả `BUSY`, đủ 3 thì `release` và trả `LOST`; đã có `current` → `RUNNING`; `claim(jobId, batchSize)` → `fetch` → lọc item không có chữ/số; chương lỗi hoặc trống → `fail` + notify (`CONTENT_MISSING`, `EMPTY_CONTENT`); worker 422 → gửi lẻ từng chương, chương bị từ chối fail; 429 → requeue, `BUSY`; không còn chương → `NONE`.
 - `poll`: unreachable → `silences+1`, đủ 3 → LOST; quá 60 phút → LOST; LOST thì `release` và requeue và tăng `lostMachines` (máy hỏng đầu không tính lần thử của chương, từ máy thứ hai thì tính). `checkMachine` cũng tăng `lostMachines`.
 - `saveAndSubmitNext`: nếu `next` rỗng thì claim/gửi lô kế và lưu trước; rồi với record còn RUNNING của `current`: nội dung `done` → tải, `save(fileName ?? novelId-chapterId.mp3, group)`, `complete`, notify; khác → thử lại (dưới 2 lần requeue, không thì fail). Cuối cùng `current = next`, `next = []`. Tải file mà worker không trả lời 3 lần → `release`, requeue chương chưa lưu, trả `LOST`. Trả `RUNNING` nếu còn `current`, `PENDING` nếu còn chương WAITING, không thì `NONE`.
 
-- [ ] Test: `toolErrorWaitsForMachine`, `fetchFailureRequeuesClaimed`, `orphanRunningRecordsAreRequeued`, `deadMachineAtSubmitIsReleased`, `deadMachineAtDownloadIsReleased`, `noMachineFor24hGivesUp`, `installOver30MinutesReleasesMachine`, `thirdSilenceReleasesMachine`, `rejectedBatchIsSentOneByOne`, `busyWorkerPutsChaptersBack`, `emptyChapterFailsAndOthersGo`, `retryOfSaveDoesNotResubmitNorResave`, `cancelledChapterIsNeverSent`, `uploadFailureRetriesOnceThenFails`.
+- [ ] Test: `disabledProfileRentsNothing`, `unknownVoiceFailsOnlyThatChapter`, `tooLongChapterFails`, `limitComesFromFlowField`, `toolErrorWaitsForMachine`, `fetchFailureRequeuesClaimed`, `orphanRunningRecordsAreRequeued`, `deadMachineAtSubmitIsReleased`, `deadMachineAtDownloadIsReleased`, `noMachineFor24hGivesUp`, `installOver30MinutesReleasesMachine`, `thirdSilenceReleasesMachine`, `rejectedBatchIsSentOneByOne`, `busyWorkerPutsChaptersBack`, `emptyChapterFailsAndOthersGo`, `retryOfSaveDoesNotResubmitNorResave`, `cancelledChapterIsNeverSent`, `uploadFailureRetriesOnceThenFails`.
 - [ ] FAIL → viết → PASS. Commit.
 
 ### Task 7: Delegate và BPMN
 
-**Files:** `infrastructure/engine/{GpuJobVariables,RentMachineDelegate,CheckMachineDelegate,SubmitBatchDelegate,PollBatchDelegate,SaveBatchDelegate,FailJobDelegate,FinishJobDelegate}.java`; `src/main/resources/processes/gpu-audio.bpmn20.xml`; test engine in-memory theo `FlowEngineTest`.
+**Files:** `infrastructure/engine/{GpuJobVariables,ValidateJobDelegate,RentMachineDelegate,CheckMachineDelegate,SubmitBatchDelegate,PollBatchDelegate,SaveBatchDelegate,FailJobDelegate,FinishJobDelegate}.java`; `src/main/resources/processes/gpu-audio.bpmn20.xml`; test engine in-memory theo `FlowEngineTest`.
 
 `GpuJobVariables extends BaseVariableData`: `jobId`, `RentalState rentalState`, `WorkState workState`, `NextState next`, `int machines`. Mọi delegate `extends AbstractWorkflowDelegate<GpuJobVariables>`, `@ConditionalOnProperty(workflow.flowable.enabled)`, gọi đúng một method của Task 6. `RentMachineDelegate` tăng `machines` khi nhận được máy.
 
-BPMN: chép từ file spec, giữ DI (đã có id process, `async`, đường điều kiện, bước `finish`, hai nhánh `LOST`); process id `aiAgent.gpu.audio`; id theo rule mục 4 (`taskRentMachine`, `gwHasMachine`, …); service task `flowable:async="true"`; điều kiện đọc `flowData.variableData.*`. Bước `finish` đặt trước end "Xong lô".
+BPMN: chép từ file spec, giữ DI (đã có id process, `async`, đường điều kiện, bước `finish`, hai nhánh `LOST`, bước kiểm tra tham số và các `flowable:field`); process id `aiAgent.gpu.audio`; id theo rule mục 4 (`taskRentMachine`, `gwHasMachine`, …); service task `flowable:async="true"`; điều kiện đọc `flowData.variableData.*`. Bước `finish` đặt trước end "Xong lô".
 
 - [ ] Test (fake steps, chạy job và timer bằng tay): `happyPathTwoBatches`; `waitsForMachineThenRuns`; `givesUpAfter24h`; `secondLostMachineFailsRemaining`; `busyThenSent`; `nothingToSendEnds`; `everyDelegateExpressionHasABean`.
 - [ ] FAIL → viết → PASS. Commit.

@@ -65,6 +65,32 @@ Trạng thái: đã duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn `
 - `tool-mcrs` báo lỗi khi xin máy: coi như hết máy, thử lại.
 - Trả địa chỉ về sdk khi chuyển hỏng: để `ai-agent-mcrs` chạy nốt chương đã nhận trước khi đổi.
 
+## Kiểm tra tham số (bước đầu của flow, trước khi thuê máy)
+Mọi kiểm tra để chạy audio nằm ở flow của `ai-agent-mcrs`; bên gọi chỉ gửi sự kiện.
+| Kiểm tra | Sai thì |
+|---|---|
+| `llmType` có profile đang bật ở `tool-mcrs` | mọi chương của lô `PROFILE_UNAVAILABLE` |
+| Lấy được nội dung | chương đó nhận lỗi của nguồn (`NOT_TRANSLATED`, `CONTENT_MISSING`) |
+| Có chữ hoặc số | `EMPTY_CONTENT` |
+| Không quá `maxChapterChars` | `CONTENT_TOO_LONG` |
+| Giọng nào cũng có trong profile | `VOICE_NOT_AVAILABLE` |
+
+Không còn chương hợp lệ thì kết thúc, không thuê máy. Lúc gửi lên máy kiểm tra lại vì chữ lấy lại từ nguồn.
+API chỉ kiểm tra khuôn request (400). `translate` vẫn giữ kiểm tra lúc lưu cài đặt giọng để báo lỗi ngay trên web (đề xuất của Claude).
+
+## Tham số ở cấu hình flow
+Khai trên bước trong file BPMN (`flowable:field`), không viết cứng trong Java, không để ở biến môi trường. Đổi giá trị là sửa BPMN và deploy.
+| Tham số | Bước | Giá trị |
+|---|---|---|
+| `maxChapterChars` | Kiểm tra tham số | 100000 |
+| `machineWaitLimit` | Xin máy | PT24H |
+| `installLimit` | Kiểm tra máy | PT30M |
+| `workLimit` | Kiểm tra tiến độ | PT60M |
+| `maxSilences` | Gửi, theo dõi, lưu | 3 |
+| `maxAttempts` | Lưu | 2 |
+| số máy mỗi lô | điều kiện "Còn đổi máy được?" | 2 |
+| chu kỳ chờ | các timer | 30 giây, 15 giây, 10 phút |
+
 ## Giả định về worker
 Cùng kiểu HTTP với `tools/tts-worker`: `POST /v1/jobs`, `GET /v1/jobs/{id}`, tải file theo từng content.
 
