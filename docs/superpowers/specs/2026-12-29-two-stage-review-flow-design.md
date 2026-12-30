@@ -1,6 +1,6 @@
 # Luồng dịch: chấm hai vòng (nghĩa, rồi văn)
 
-Ngày: 29/12/2026. Trạng thái: chờ duyệt. Dựng trên màn thiết kế trong `2026-12-29-ai-task-designer-design.md`.
+Ngày: 29/12/2026. Trạng thái: đã duyệt ngày 30/12/2026. Dựng trên màn thiết kế trong `2026-12-29-ai-task-designer-design.md`.
 
 ## Mục tiêu
 
@@ -65,7 +65,7 @@ Dùng lại khối `fix` và prompt `translation.fix`, đặt hai lần trong fl
 |---|---|
 | `novel-translate-service` | Khối `meaning`, `style`, `terms` và workflow riêng cho mỗi khối; báo cáo chấm lưu riêng theo vòng để lượt chấm lại không đọc nhầm lỗi của vòng kia; nhãn dữ liệu `meaning-ok` (cho ra bởi `meaning`, cần cho `style`), `passed` chỉ do `style` cho ra; dịch lại thì mất cả hai; `fix` được đặt 2 lần (đang giới hạn 1); `terms` cần `passed`; cho đề xuất cập nhật thuật ngữ chưa duyệt |
 | `ai-agent-mcrs` | Ba prompt mới; `round` đếm riêng theo từng gateway |
-| `dev-tool-web` | Không cần thêm gì ngoài spec màn thiết kế |
+| `dev-tool-web` | Bỏ cột và tab "Ghi nhớ", bỏ menu ghi nhớ ở màn đọc (chỉ còn nút chạy lại bước cuối khi chưa xong); nhận tên bước mới |
 
 Khối `qa` và prompt `translation.qa` **giữ nguyên** để flow bản cũ và lượt đang chạy không đổi hành vi. Flow mới được phát hành thành bản mới từ màn thiết kế.
 
@@ -78,6 +78,8 @@ Khối `qa` và prompt `translation.qa` **giữ nguyên** để flow bản cũ v
 - Giới hạn: quota SDK đang lưu tính theo tài khoản, không theo model.
 
 Mục này thay cho phần chờ model trong spec màn thiết kế.
+
+**Cập nhật 30/12:** cơ chế job chờ (`2026-12-30-job-model-wake`) đã đáp ứng việc chờ quota và chạy tiếp đúng bước, dùng một sự kiện chờ chung. Đợt này không vẽ sự kiện riêng cho từng AI Task.
 
 ## Không làm
 
