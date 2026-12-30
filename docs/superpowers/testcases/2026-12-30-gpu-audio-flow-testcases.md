@@ -59,7 +59,7 @@ Phạm vi: kiểm thử theo spec, BPMN và kế hoạch ngày 30/12/2026. Các 
 
 | ID | Điều kiện ban đầu | Bước | Kết quả mong đợi (giá trị cụ thể) | Mức | Task trong kế hoạch |
 |---|---|---|---|---|---|
-| WORK-001 | Rental `READY`, `batchSize=2`, có `5` record `WAITING` | Chạy `submit` và các vòng poll/save đến hết | Worker nhận các nhóm lần lượt `2`, `2`, `1`; lô kế được submit trước khi tải lô hiện tại; cả `5` record `DONE` | flow engine / e2e cục bộ | Task 6, 7, 12 |
+| WORK-001 | Rental `READY`, flow `batchSize=2`, profile trả `batchSize=8`, có `5` record `WAITING` | Chạy `submit` và các vòng poll/save đến hết | Worker nhận `2`, `2`, `1` (theo flow, bỏ qua profile); lô kế được submit trước khi tải lô hiện tại; cả `5` record `DONE` | flow engine / e2e cục bộ | Task 6, 7, 12 |
 | WORK-002 | Có `2` chương; content source trả một chương có item chữ và một chương chỉ dấu câu | Chạy `submit` | Chương chỉ dấu câu `FAILED` với `EMPTY_CONTENT`; chương có chữ vẫn được gửi worker | unit / flow engine | Task 6 |
 | WORK-003 | Worker nhận một batch `2` content và trả HTTP `422` | Chạy `submit` | Gửi lại từng chương; chương hợp lệ được gửi thành công; chương bị worker từ chối `FAILED` với lỗi cụ thể; không retry cả batch vô hạn | unit / flow engine | Task 5, 6 |
 | WORK-004 | Worker đang có `5` việc pending, `POST /v1/jobs` trả HTTP `429` | Chạy `submit` | Trạng thái `BUSY`; các record vẫn `WAITING`; flow chờ rồi gọi lại `submit`, không đánh dấu máy hỏng | flow engine | Task 5, 6, 7 |
@@ -70,7 +70,7 @@ Phạm vi: kiểm thử theo spec, BPMN và kế hoạch ngày 30/12/2026. Các 
 | WORK-009 | Cùng lô hiện tại đã có `current`; bước lưu bị lỗi sau khi lô kế đã submit | Chạy lại đúng bước `saveAndSubmitNext` | Không submit lại lô kế; không lưu lại/chuyển lại `DONE` cho record đã complete; không tạo file trùng | unit / flow engine | Task 6 |
 | WORK-010 | Lỗi đọc hoặc upload của một chương lần đầu; `attempts=0` | Chạy bước xử lý lỗi | Record về `WAITING`, `attempts=1`, đi cùng lô sau; không chuyển `FAILED` ngay | unit / flow engine | Task 6 |
 | WORK-011 | Cùng chương tiếp tục lỗi đọc/upload khi `attempts=1` | Chạy retry lần hai | Record `FAILED`; không có lần thử thứ ba; callback báo `FAILED` với `error` khác rỗng | unit / flow engine | Task 6 |
-| WORK-012 | `200` chương; `batchSize=50` (tối đa của `tool-mcrs`) | Chạy đến hết | Đúng `4` việc, mỗi việc `50` chương | flow engine / e2e cục bộ | Task 6, 12 |
+| WORK-012 | `200` chương; flow `batchSize=50` | Chạy đến hết | Đúng `4` việc, mỗi việc `50` chương | flow engine / e2e cục bộ | Task 6, 12 |
 | WORK-013 | Worker trả `404` khi lấy status hoặc audio | Chạy adapter | Lỗi được map thành `WorkerUnreachableException`/external unavailable; không coi là worker `FAILED` hợp lệ và không làm lộ header bí mật | unit | Task 5 |
 
 ## Lỗi và máy hỏng

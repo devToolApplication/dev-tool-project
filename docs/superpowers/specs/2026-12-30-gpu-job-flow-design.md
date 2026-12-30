@@ -45,7 +45,7 @@ Trạng thái: đã duyệt. Sơ đồ: `2026-12-30-gpu-job-flow.png` (nguồn `
 - Hết máy: thử lại mỗi 10 phút, quá 24 giờ thì thất bại.
 - Kiểm tra máy mỗi 30 giây, tiến độ mỗi 15 giây.
 - Máy lỗi, biến mất, hoặc im lặng 3 lần: xin máy khác, tối đa 2 máy cho một lô. Chương đã lưu không chạy lại; chương đang dở quay về chờ.
-- Gom chương như đang chạy: mỗi lần gửi `batchSize` chương (lấy từ lượt thuê máy) trong một việc trên worker, để máy đọc gộp giữa các chương. Gửi lô kế trước khi tải lên lô vừa xong.
+- Gom chương như đang chạy: mỗi lần gửi `batchSize` chương (tham số của flow) trong một việc trên worker, để máy đọc gộp giữa các chương. Gửi lô kế trước khi tải lên lô vừa xong.
 - Máy đầy hàng chờ (429, tối đa 5 việc): chờ rồi gửi lại, không tính là lỗi.
 - Chương trống, chỉ có dấu câu hoặc thiếu nội dung: chương đó thất bại ngay, lô chạy tiếp. Worker từ chối cả lô (422): gửi lẻ từng chương để tìm đúng chương hỏng.
 - Đọc hoặc tải lên lỗi: chương đó quay về chờ và đi cùng lô sau, tổng tối đa 2 lần. Callback báo theo từng chương.
@@ -82,6 +82,7 @@ API chỉ kiểm tra khuôn request (400). `translate` vẫn giữ kiểm tra l�
 Khai trên bước trong file BPMN (`flowable:field`), không viết cứng trong Java, không để ở biến môi trường. Đổi giá trị là sửa BPMN và deploy.
 | Tham số | Bước | Giá trị |
 |---|---|---|
+| `batchSize` | Gửi, lưu | 8 (không quá 50, là trần của worker) |
 | `maxChapterChars` | Kiểm tra tham số | 100000 |
 | `machineWaitLimit` | Xin máy | PT24H |
 | `installLimit` | Kiểm tra máy | PT30M |
@@ -90,6 +91,8 @@ Khai trên bước trong file BPMN (`flowable:field`), không viết cứng tron
 | `maxAttempts` | Lưu | 2 |
 | số máy mỗi lô | điều kiện "Còn đổi máy được?" | 2 |
 | chu kỳ chờ | các timer | 30 giây, 15 giây, 10 phút |
+
+Giới hạn số chương do `ai-agent-mcrs` quyết định: `batchSize` trong profile của `tool-mcrs` không dùng cho audio nữa, và `translate` bỏ trần 50 ở API lấy nội dung.
 
 ## Giả định về worker
 Cùng kiểu HTTP với `tools/tts-worker`: `POST /v1/jobs`, `GET /v1/jobs/{id}`, tải file theo từng content.

@@ -148,7 +148,7 @@ Quy tắc:
 - `validate`: profile không có hoặc tắt → fail cả lô `PROFILE_UNAVAILABLE`; lấy nội dung theo cụm ≤ 50; chương sai → fail + notify; không claim, không lưu chữ.
 - `rent`: acquire; lỗi gọi `tool-mcrs` hoặc rental FAILED → `WAITING_MACHINE`, quá 24 giờ kể từ `waitingMachineSince` → `GIVE_UP`; còn lại lưu `rentalId`, `rentedAt`, trả `NONE`.
 - `checkMachine`: READY → `READY`; RENTING/INSTALLING chưa quá 30 phút → `INSTALLING`; còn lại → `release` rồi `LOST`, record RUNNING về WAITING, xoá `current/next`.
-- `submit`: trước hết trả về WAITING mọi record RUNNING của lô không nằm trong `current/next` (bước trước chết giữa chừng); `fetch` hoặc gửi lỗi thì requeue phần vừa claim rồi mới ném lỗi; worker không trả lời thì requeue, `silences+1`, trả `BUSY`, đủ 3 thì `release` và trả `LOST`; đã có `current` → `RUNNING`; `claim(jobId, batchSize)` → `fetch` → lọc item không có chữ/số; chương lỗi hoặc trống → `fail` + notify (`CONTENT_MISSING`, `EMPTY_CONTENT`); worker 422 → gửi lẻ từng chương, chương bị từ chối fail; 429 → requeue, `BUSY`; không còn chương → `NONE`.
+- `submit`: trước hết trả về WAITING mọi record RUNNING của lô không nằm trong `current/next` (bước trước chết giữa chừng); `fetch` hoặc gửi lỗi thì requeue phần vừa claim rồi mới ném lỗi; worker không trả lời thì requeue, `silences+1`, trả `BUSY`, đủ 3 thì `release` và trả `LOST`; đã có `current` → `RUNNING`; `claim(jobId, batchSize)` (`batchSize` là `flowable:field` của flow, 1–50; không đọc `rental.batchSize`) → `fetch` → lọc item không có chữ/số; chương lỗi hoặc trống → `fail` + notify (`CONTENT_MISSING`, `EMPTY_CONTENT`); worker 422 → gửi lẻ từng chương, chương bị từ chối fail; 429 → requeue, `BUSY`; không còn chương → `NONE`.
 - `poll`: unreachable → `silences+1`, đủ 3 → LOST; quá 60 phút → LOST; LOST thì `release` và requeue và tăng `lostMachines` (máy hỏng đầu không tính lần thử của chương, từ máy thứ hai thì tính). `checkMachine` cũng tăng `lostMachines`.
 - `saveAndSubmitNext`: nếu `next` rỗng thì claim/gửi lô kế và lưu trước; rồi với record còn RUNNING của `current`: nội dung `done` → tải, `save(fileName ?? novelId-chapterId.mp3, group)`, `complete`, notify; khác → thử lại (dưới 2 lần requeue, không thì fail). Cuối cùng `current = next`, `next = []`. Tải file mà worker không trả lời 3 lần → `release`, requeue chương chưa lưu, trả `LOST`. Trả `RUNNING` nếu còn `current`, `PENDING` nếu còn chương WAITING, không thì `NONE`.
 
@@ -205,6 +205,7 @@ Thêm cả `scopeMappings`. Role cũ của sdk giữ tới Task 13.
 **Files:** `src/app.ts` (dòng tạo `createHttpAudioQueue`), `.env.example`, `cicd/k8s/config.env`; test.
 
 Biến mới `AUDIO_QUEUE_BASE_URL` (mặc định `AI_AGENT_SDK_BASE_URL`, để trả về sdk chỉ cần đổi cấu hình). `AI_AGENT_SDK_BASE_URL` còn dùng cho agent client: không đổi.
+- [ ] `modules/audio/api/audioSchemas.ts`: bỏ `.max(50)` của `contentsBody` (giữ `.min(1)`); test `contentsAcceptsMoreThan50`.
 - [ ] Test `audioQueueUsesItsOwnBaseUrl` FAIL → sửa → `npm test` PASS. Commit.
 
 ### Task 12: Chạy thử cục bộ
