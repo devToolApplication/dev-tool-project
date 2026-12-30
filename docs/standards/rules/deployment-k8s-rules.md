@@ -25,8 +25,8 @@
 
 ## 1. Nguyên tắc
 
-1. **Cấu hình thường và secret tách hẳn nhau.** Cấu hình thường nằm trong file commit vào repo service, được render thành ConfigMap. Secret nằm trong Secret K8s **riêng của service**. Giá trị thật của secret **chỉ** nằm trong repo admin `server-install` (`clusters/<cụm>/secrets/`), **không bao giờ** nằm trong repo service.
-2. **Mỗi service chỉ thấy secret của mình.** Không mount Secret dùng chung chứa thông tin của service khác hoặc tài khoản admin hạ tầng.
+1. **Cấu hình thường và secret tách hẳn nhau.** Cấu hình thường nằm trong file commit vào repo service, được render thành ConfigMap. Secret nằm trong Secret K8s **riêng của service**, trừ thông tin kết nối hạ tầng dùng chung thì nằm trong Secret chung theo hệ thống (mục 4.2). Giá trị thật của secret **chỉ** nằm trong repo admin `server-install` (`clusters/<cụm>/secrets/`), **không bao giờ** nằm trong repo service.
+2. **Mỗi service chỉ thấy thứ nó cần.** Được dùng Secret chung theo hệ thống (mục 4.2). Không mount Secret của service khác, không nạp tài khoản admin hạ tầng.
 3. **Image bất biến.** Mỗi lần build có một tag duy nhất (theo commit). Không deploy bằng `latest`.
 4. **Pipeline phải biết deploy thành công hay chưa.** Apply xong phải chờ rollout. Hỏng thì pipeline đỏ và rollback.
 5. **Ứng dụng tự kiểm tra cấu hình lúc khởi động.** Thiếu biến bắt buộc thì service không lên. Không có giá trị mặc định trỏ tới hạ tầng thật (core lib đã làm vậy).
@@ -46,7 +46,7 @@
         ├── config.env              # cấu hình thường (commit), mỗi dòng KEY=VALUE
         ├── deployment.yaml         # Deployment + Service + ServiceMonitor + Ingress (+ PDB)
         ├── secret.keys             # TÊN key bắt buộc của <service>-secret (chỉ khi service có Secret riêng)
-        └── secret.example.env      # mẫu, giá trị rỗng (đi cùng secret.keys); giá trị thật ở server-install (4.3)
+        └── secret.example.env      # mẫu, giá trị rỗng (đi cùng secret.keys); giá trị thật ở server-install (4.4)
 ```
 
 Quy tắc:
@@ -169,23 +169,37 @@ Quy tắc:
 
 ## 4. Secret
 
-### 4.1. Mỗi service một Secret
+### 4.1. Secret riêng của service
 
 - Tên: `<service>-secret` (ví dụ `trade-bot-mcrs-secret`), cùng namespace.
-- Chỉ chứa key **service đó dùng**. Key trùng tên với service khác vẫn tách giá trị riêng.
-- **Mỗi service một user DB riêng**: `MONGODB_URI` trong `trade-bot-mcrs-secret` dùng user chỉ có quyền `readWrite` trên DB `trade-bot-mcrs`. Không dùng chung một URI cho mọi service.
-- Service gọi service khác bằng `core-client` có `SERVICE_CLIENT_ID`/`SERVICE_CLIENT_SECRET` của **chính** client Keycloak của nó (`rules/be-keycloak-authorization-rules.md`, mục 2.2).
+- Chỉ chứa key **chỉ service đó dùng** (ví dụ khoá mã hoá, API key bên thứ ba). Thông tin kết nối hạ tầng dùng chung không chép vào đây mà lấy từ Secret chung (mục 4.2).
+- **User DB:** được dùng chung `MONGODB_URI` trong `mongodb-secret`; tên DB vẫn tách theo service (`MONGODB_DB` trong `config.env`). Service cần cách ly quyền thì tạo user riêng và để URI trong Secret riêng.
+- Service gọi service khác bằng `core-client` dùng client id và client secret của **chính** client Keycloak của nó (`rules/be-keycloak-authorization-rules.md`, mục 2.2); secret lấy từ `keycloak-secret` (mục 4.2).
 - Secret đang dùng tên cũ (`ai-agent-sdk-secret`…) được đổi sang `<service>-secret` (`ai-agent-sdk-service-secret`) trong đợt service đó chuyển sang core `1.0.0`, không đổi lẻ.
 
-### 4.2. Cấm
+### 4.2. Secret dùng chung theo hệ thống
 
-- Mount Secret của hạ tầng hoặc của service khác cho tiện: `keycloak-secret` (có `KEYCLOAK_ADMIN_PASSWORD`), `zeebe-secret`, `ai-agent-mcrs-secret`…
-- Dùng `envFrom.secretRef` với Secret dùng chung có nhiều key không liên quan. Bắt buộc phải dùng chung (ví dụ tài khoản ghi log Elastic) thì lấy **đúng từng key** bằng `env[].valueFrom.secretKeyRef`.
+Cấu hình kết nối mà nhiều service cùng dùng thì lưu **một chỗ**, mỗi hệ thống một Secret:
+
+| Secret | Nội dung | Cách nạp |
+|---|---|---|
+| `mongodb-secret`, `redis-secret`, `kafka-secret`, `elastic-log-secret` | Thông tin kết nối của đúng hệ thống đó | `env[].valueFrom.secretKeyRef` (nên dùng) hoặc `envFrom.secretRef` |
+| `keycloak-secret` | Client secret của mọi service, kèm tài khoản admin Keycloak | **Chỉ** `env[].valueFrom.secretKeyRef`, đúng key của service (ví dụ `TOOL_MCRS_CLIENT_SECRET`) |
+
+- Không tạo Secret gom nhiều hệ thống (`common-secret`).
+- Secret chung chỉ chứa thông tin của hệ thống ghi trong tên, không chứa khoá riêng của service.
+- Key lấy từ Secret chung không ghi vào `secret.keys`.
+- Đổi giá trị trong Secret chung thì `rollout restart` mọi service đang dùng nó.
+
+### 4.3. Cấm
+
+- `envFrom` cả `keycloak-secret`, hoặc lấy key admin (`KEYCLOAK_ADMIN*`) hay client secret của service khác.
+- Mount `zeebe-secret` (chứa mật khẩu admin) hoặc Secret riêng của service khác (`ai-agent-mcrs-secret`…).
 - Đặt giá trị secret thật ở bất kỳ đâu ngoài `server-install/clusters/<cụm>/secrets/`: repo service, Jenkinsfile, biến môi trường của job Jenkins, wiki, chat.
 - In secret ra log pipeline (`cat`, `echo`, `kubectl get secret -o yaml`). Script dùng `set +x` quanh đoạn đụng tới secret.
 - Truyền secret qua build arg của Docker/Kaniko. Image không bao giờ chứa secret.
 
-### 4.3. Nơi lưu và cách áp dụng: repo admin `server-install`
+### 4.4. Nơi lưu và cách áp dụng: repo admin `server-install`
 
 `server-install` là repo riêng của admin, được phép lưu giá trị thật (`specs/2026-12-03-server-install-restructure-design.md`). Secret của service nằm ở:
 
@@ -207,11 +221,11 @@ Quy trình tạo hoặc đổi secret:
 3. Secret **mới** thì chạy pipeline của service. Secret **đổi giá trị** thì `kubectl rollout restart deploy/<service>`, vì pod chỉ đọc Secret lúc khởi động.
 
 Quy tắc:
-- Pipeline của service **không** tạo hay sửa Secret, chỉ **kiểm tra** Secret có đủ key (mục 4.5).
+- Pipeline của service **không** tạo hay sửa Secret, chỉ **kiểm tra** Secret có đủ key (mục 4.6).
 - Thêm key mới thì sửa cả hai nơi trong cùng đợt: `secret.keys` + `secret.example.env` ở repo service, và file `.env` ở `server-install`.
 - Secret lộ ra ngoài nhóm admin (in ra log, gửi nhầm, người rời nhóm) thì **xoay vòng**: đổi giá trị ở nguồn (mật khẩu Mongo, client secret Keycloak…), sửa file `.env`, áp lại.
 
-### 4.4. `secret.keys` và `secret.example.env`
+### 4.5. `secret.keys` và `secret.example.env`
 
 ```text
 # cicd/k8s/secret.keys — tên key bắt buộc trong trade-bot-mcrs-secret
@@ -230,7 +244,7 @@ LOG_ELASTIC_PASSWORD=
 
 Khi service cần gọi service khác (`core-client`), thêm `SERVICE_CLIENT_ID` (hoặc để ở `config.env` vì không phải secret) và `SERVICE_CLIENT_SECRET` vào cả hai file.
 
-### 4.5. Kiểm tra Secret trước khi deploy
+### 4.6. Kiểm tra Secret trước khi deploy
 
 Stage `Check secret` của thư viện (mục 8) chạy khi repo có `cicd/k8s/secret.keys`:
 
@@ -494,7 +508,7 @@ ENTRYPOINT ["node", "dist/main.js"]
 
 - Image `node` có sẵn user `node` UID 1000, khớp `securityContext` ở 5.6.
 - Không chạy bằng `npm start` (npm không chuyển SIGTERM đúng cách); gọi `node` trực tiếp.
-- Không `COPY .npmrc` có token. Không truyền `NODE_AUTH_TOKEN` qua build arg Kaniko (mục 4.2).
+- Không `COPY .npmrc` có token. Không truyền `NODE_AUTH_TOKEN` qua build arg Kaniko (mục 4.3).
 - Service cần ghi file (workspace của agent CLI) mount `emptyDir` hoặc PVC riêng, giữ `readOnlyRootFilesystem: true`.
 
 ### 7.2. Quy tắc chung
@@ -536,7 +550,7 @@ Cần thay đổi cách build thì sửa thư viện, không viết thêm stage 
 | 1 | `Checkout` | Clone nông một commit, dọn file của lần trước | Không lấy được mã |
 | 2 | `Build` | Java: `./mvnw clean package -Dmaven.test.skip=true`, chép thành `target/app.jar` rồi tách lớp. Node.js: `npm ci` (token GitHub Packages từ credential Jenkins), `npm run build`, `npm prune --omit=dev` | Build lỗi; Java không ra đúng một jar |
 | 3 | `Image` | Kaniko, tag `<sha7>-<số build>` | Build hoặc push image lỗi |
-| 4 | `Check secret` | Mục 4.5 | Thiếu Secret hoặc thiếu key |
+| 4 | `Check secret` | Mục 4.6 | Thiếu Secret hoặc thiếu key |
 | 5 | `Deploy` | Render ConfigMap (3.4) và `deployment.yaml`, `kubectl apply --server-side --force-conflicts`, chờ `rollout status` | Dry-run trên server bị từ chối (`APPLY_REJECTED`, cụm chưa đổi); apply hỏng hoặc pod không sẵn sàng trong `rolloutTimeout`, khi đó pipeline rollback |
 
 **Pipeline không chạy test, lint hay `arch:check`** (quyết định của chủ dự án ngày 2026-12-23). Người sửa code PHẢI chạy trên máy trước khi đẩy và ghi kết quả vào PR: Java `mvn test`; Node.js `npm run lint && npm run typecheck && npm test && npm run arch:check`.
@@ -637,10 +651,10 @@ Quy tắc:
 **Cấu hình và secret**
 - [ ] `config.env` không có giá trị bí mật; không có biến thừa; tên biến đúng bảng 3.6 (Java: khớp `application.yml`)
 - [ ] Biến bắt buộc trong `application.yml` không có giá trị mặc định
-- [ ] Service có Secret riêng `<service>-secret`; `secret.keys` liệt kê đủ key
-- [ ] Không mount Secret của service khác hay của admin hạ tầng
+- [ ] Khoá riêng của service nằm trong `<service>-secret`; `secret.keys` liệt kê đủ key
+- [ ] Không mount Secret của service khác; `keycloak-secret` chỉ lấy đúng key client secret của mình
 - [ ] Repo service không chứa giá trị secret (chỉ `secret.keys` và file mẫu rỗng); giá trị thật nằm ở `server-install/clusters/<cụm>/secrets/`
-- [ ] DB user riêng cho service, chỉ có quyền trên DB của nó
+- [ ] `MONGODB_DB` tách theo service
 
 **Manifest**
 - [ ] Cổng `8080` cho API, `8081` cho actuator; actuator không có trong Ingress
