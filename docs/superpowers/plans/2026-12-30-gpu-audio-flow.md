@@ -50,7 +50,7 @@ record AudioRecord(String id, String source, String llmType, String novelId, Str
     int attempts, String jobId, String fileId, String translationJobId, String error, boolean callbackPending, Instant createdAt)
 record WorkerBatch(String workerJobId, List<String> recordIds)
 record GpuJob(String id, String llmType, GpuJobStatus status, String rentalId, Instant rentedAt, Instant waitingMachineSince,
-    Instant submittedAt, List<WorkerBatch> current, List<WorkerBatch> next, int silences, Instant createdAt)
+    Instant submittedAt, List<WorkerBatch> current, List<WorkerBatch> next, int silences, int lostMachines, Instant createdAt)
 record Rental(String id, RentalStatus status, int batchSize, String host, int port, String certPem, String apiKey, String error)
    // RentalStatus { RENTING, INSTALLING, READY, DESTROYING, FAILED, RELEASED }; toString() che certPem, apiKey
 record SpeechItem(String text, String voice)
@@ -143,7 +143,7 @@ Quy tắc:
 - `rent`: acquire; FAILED → `WAITING_MACHINE`, quá 24 giờ kể từ `waitingMachineSince` → `GIVE_UP`; còn lại lưu `rentalId`, `rentedAt`, trả `NONE`.
 - `checkMachine`: READY → `READY`; RENTING/INSTALLING chưa quá 30 phút → `INSTALLING`; còn lại → `release` rồi `LOST`, record RUNNING về WAITING, xoá `current/next`.
 - `submit`: đã có `current` → `RUNNING`; `claim(jobId, batchSize)` → `fetch` → lọc item không có chữ/số; chương lỗi hoặc trống → `fail` + notify (`CONTENT_MISSING`, `EMPTY_CONTENT`); worker 422 → gửi lẻ từng chương, chương bị từ chối fail; 429 → requeue, `BUSY`; không còn chương → `NONE`.
-- `poll`: unreachable → `silences+1`, đủ 3 → LOST; quá 60 phút → LOST; LOST thì `release` và requeue (không tính lần thử ở máy đầu, tính ở máy thứ hai).
+- `poll`: unreachable → `silences+1`, đủ 3 → LOST; quá 60 phút → LOST; LOST thì `release` và requeue và tăng `lostMachines` (máy hỏng đầu không tính lần thử của chương, từ máy thứ hai thì tính). `checkMachine` cũng tăng `lostMachines`.
 - `saveAndSubmitNext`: nếu `next` rỗng thì claim/gửi lô kế và lưu trước; rồi với record còn RUNNING của `current`: nội dung `done` → tải, `save(fileName ?? novelId-chapterId.mp3, group)`, `complete`, notify; khác → thử lại (dưới 2 lần requeue, không thì fail). Cuối cùng `current = next`, `next = []`. Trả `RUNNING` nếu còn `current`, `PENDING` nếu còn chương WAITING, không thì `NONE`.
 
 - [ ] Test: `noMachineFor24hGivesUp`, `installOver30MinutesReleasesMachine`, `thirdSilenceReleasesMachine`, `rejectedBatchIsSentOneByOne`, `busyWorkerPutsChaptersBack`, `emptyChapterFailsAndOthersGo`, `retryOfSaveDoesNotResubmitNorResave`, `cancelledChapterIsNeverSent`, `uploadFailureRetriesOnceThenFails`.
@@ -178,6 +178,7 @@ FILE_MCRS_BASE_URL=http://file-mcrs/file-mcrs
 GPU_AUDIO_SOURCES_NOVEL_CONTENT_URL=http://novel-translate-service:31040/novel-translate-service/v1/internal/audio/contents
 GPU_AUDIO_SOURCES_NOVEL_CALLBACK_URL=http://novel-translate-service:31040/novel-translate-service/v1/internal/audio/callback
 ```
+- [ ] `application.yml` nối biến vào `gpu.audio-sources.novel-translate-service.{content-url,callback-url}`.
 - [ ] Đảm bảo async executor bật khi cờ bật. `./mvnw test` toàn bộ PASS (ghi số test). Commit.
 
 ### Task 10: Realm (`server-install`)
