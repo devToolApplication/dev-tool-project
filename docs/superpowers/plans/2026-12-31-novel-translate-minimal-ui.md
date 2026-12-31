@@ -8,6 +8,14 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-31-novel-translate-minimal-ui-design.md`
 
+## Trạng thái phase
+
+| Phase | Task | Test đỏ | Code xanh | Session Codex (test / code) |
+|---|---|---|---|---|
+| 1 | 1–5 | 0cbf6b1a | 5584771a | 01a2ccf3-8d59-7b72-8e1b-5b3891ea0291 / 01a2cd00-5b95-7741-9f01-9ba437fb0745 |
+
+Còn lại: E2E, kiểm tra 375px, merge và deploy (chờ duyệt).
+
 ## Global Constraints
 - Repo `dev-tool-web`, nhánh `feature/20261231_giao_dien_dich_truyen` từ `origin/master`. Đường dẫn dưới đây tính từ `src/app/features/novel-translate/`.
 - Đọc `docs/standards/rules/fe-code-structure-rules.md`. Chỉ dùng `app-*`, token màu, i18n (vi và en), mobile-first. Không import `primeng/*`.
