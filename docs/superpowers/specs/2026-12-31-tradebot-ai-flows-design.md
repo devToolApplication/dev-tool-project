@@ -1,7 +1,7 @@
 # Thiết kế: đưa các việc AI của trade-bot sang flow trên ai-agent-mcrs
 
 - Ngày: 2026-12-31
-- Trạng thái: **chờ duyệt**
+- Trạng thái: **đã duyệt 2026-12-31**
 - Repo bị sửa: `ai-agent-mcrs`, `trade-bot-mcrs`, `dev-tool-web` (nhỏ)
 - Thay một phần [ADR-001](tradebot/decisions/ADR-001-ai-agent-integration.md): agent không còn tự gọi API trade-bot cho các việc bấm nút.
 
@@ -112,7 +112,7 @@ Mọi khối AI có nhánh "chờ model" như flow dịch: hết tài khoản th
 
 Walk-forward mất trung bình khoảng 2 phút, lâu nhất đã đo 8 phút, không trả được trong một lời gọi. Engine chưa có bước "chờ dịch vụ". Cách làm, không sửa engine:
 
-1. `prepare` lần đầu tạo run backtest, trả HTTP 503 `TRADE_BOT_FLOW_STEP_PENDING`.
+1. `prepare` lần đầu tạo run backtest và chờ tối đa 20 giây (mục 4.7). Chưa xong thì trả HTTP 503 `TRADE_BOT_FLOW_STEP_PENDING`.
 2. Engine tự gọi lại mỗi phút (`R30/PT1M`, có sẵn).
 3. Run xong thì trả `SKIP` kèm outcome.
 4. Quá 25 phút: trade-bot huỷ run và trả `fail`, để engine không bao giờ cạn 30 lần thử.
@@ -139,12 +139,27 @@ Walk-forward mất trung bình khoảng 2 phút, lâu nhất đã đo 8 phút, k
 
 **Theo dõi setup đã duyệt.** job-service gọi `POST /v1/internal/ai-watch/tick` mỗi ngày. Trade-bot mở flow cho setup `APPROVED` thoả cả: ít nhất 10 tín hiệu đã đóng, `deltaExpectancyR` ≤ -0,2, chưa bị phân tích trong 7 ngày. Kết quả là một luồng thảo luận trong hộp thảo luận sẵn có. Cờ `TRADE_BOT_AI_SETUP_WATCH_ENABLED`, mặc định tắt.
 
+### 4.7 Backtest đồng bộ và bất đồng bộ
+
+`POST /v1/experiments/{experimentId}/runs` và công cụ MCP `tradebot_create_run` nhận thêm `execution`:
+
+| `execution` | Trả về |
+|---|---|
+| `ASYNC` (mặc định, như hiện nay) | 202, `runId`; xem kết quả bằng `GET /v1/runs/{id}` |
+| `SYNC` | chờ run xong (`DONE`, `FAILED`, `CANCELLED`): 200, `runId`, `status`, `run` (giống `GET /v1/runs/{id}`) |
+| `SYNC` nhưng quá `TRADE_BOT_BACKTEST_SYNC_MAX_WAIT` (mặc định 10 phút) | 202, `runId`, `status`, không có `run`; run vẫn chạy tiếp |
+
+- Chạy theo lô (`/runs/batch`) chỉ có `ASYNC`; gửi `SYNC` bị từ chối.
+- Ingress của trade-bot đang cắt lời gọi sau 60 giây, nên nâng `proxy-read-timeout` lên 630 giây (áp dụng cho mọi đường của trade-bot).
+- Khối `backtest` của flow dùng chung cách chờ này nhưng chỉ chờ 20 giây mỗi lần (mục 4.4), để không giữ luồng của engine đang chạy dịch truyện.
+
 ## 5. Thay đổi theo service
 
 **`ai-agent-mcrs`**
 - Thêm provider `trade-bot-mcrs` (`base-url`, `agent-code: trade-bot-flow-agent`, `working-directory: trade-bot`).
 - `FlowSeeder` nhận service theo từng seed (hiện cố định là translate); thêm 7 file BPMN và seed prompt `tradebot.*`.
 - Khối không dùng AI ghi "xong" trên dòng thời gian, không ghi "bỏ qua".
+- Danh sách biến của prompt phải hỏi mọi provider. Hiện chỉ hỏi translate, nên sửa prompt `tradebot.*` trên web sẽ bị từ chối.
 
 **`trade-bot-mcrs`**
 - Module mới `modules/aiflow`: API khối, `ai_flow_steps`, client mở và huỷ lượt.
@@ -159,6 +174,7 @@ Walk-forward mất trung bình khoảng 2 phút, lâu nhất đã đo 8 phút, k
 
 Mỗi đợt deploy được riêng. Deploy `trade-bot-mcrs` trước `ai-agent-mcrs`, vì phát hành flow cần danh sách khối.
 
+0. Backtest `SYNC`/`ASYNC` (mục 4.7), chỉ sửa `trade-bot-mcrs`.
 1. **Nối thông:** API khối, mở/dừng/chờ/kết thúc lượt, `tradebot.review`.
 2. `tradebot.compare`, `tradebot.reply`.
 3. `tradebot.draft`, `tradebot.explore` (khối `check`, `backtest`). Bỏ đường giao việc cũ.
@@ -182,22 +198,24 @@ Mỗi đợt deploy được riêng. Deploy `trade-bot-mcrs` trước `ai-agent-
 - **AC-14** Sửa prompt trên web có hiệu lực ở lần gọi kế tiếp, không deploy.
 - **AC-15** Khối `check` và `backtest` hiện "xong" trên dòng thời gian.
 - **AC-16** `CHAT_SESSION` qua MCP chạy như trước.
+- **AC-17** Tạo run với `SYNC` nhận được kết quả trong câu trả lời; `ASYNC` hoặc không gửi `execution` chạy như trước; quá thời hạn chờ thì nhận `runId`, run vẫn chạy.
 
 ## 8. Những chỗ mình tự quyết (bạn xem và sửa)
 
 | Quyết định | Lý do |
 |---|---|
-| Ngân sách của explore tính theo vòng: mỗi vòng một walk-forward, tối đa 10 (trước đây tới 200 backtest) | Engine giới hạn 10 lượt; mỗi walk-forward đã dò nhiều bộ tham số |
+| Mỗi vòng explore chạy một walk-forward. Số vòng đặt trên flow (`maxRounds`, mặc định 10, sửa trên web); trade-bot không ghi cứng. Ngân sách người dùng nhập vẫn là trần: hết thì `exhausted` | Chủ dự án chốt số vòng nằm ở cấu hình flow. Engine cho tối đa 10 |
 | Chờ backtest bằng 503 và thử lại, không thêm loại bước vào engine | Không sửa engine đang chạy translate |
 | Ngưỡng theo dõi: 10 tín hiệu, -0,2R, 7 ngày | Chưa có dữ liệu thực tế để chỉnh |
 | Chấm tín hiệu không chặn thông báo | Tín hiệu H1 cần tới sớm |
 | Dùng lại vai model sẵn có (`review`, `cheap`); đổi model từng bước trên web | Chưa cần vai riêng |
 | Dùng lại role `TRADE_BOT_SERVICE` kèm kiểm `azp` | Không phải thêm role Keycloak |
 
-## 9. Rủi ro và việc phải kiểm khi viết plan
+## 9. Rủi ro, và kết quả kiểm khi viết plan
 
 - Quota AI dùng chung với dịch truyện (đang chạy 20 chương một lúc), nên flow trade-bot có thể phải chờ.
-- Kiểm engine xử lý thế nào khi cạn `R30`; thời hạn đọc của Feign khi `check` đếm tín hiệu lâu; validator có nhận hai vòng cùng quay về một bước `draft`, và nhánh quá lượt đi vào một bước thay vì nút dừng.
-- Luồng thảo luận do `setup-watch` mở không gắn job: kiểm `ThreadCommandService` có cho phép không.
-- Danh sách flow trên web có hiện flow của service khác translate.
+- Cạn `R30`: engine đóng lượt với lý do `PROVIDER_UNREACHABLE` (đọc `RunSweeper`).
+- Hai nút đếm lượt cùng quay về `draft`: validator chấp nhận, vì cạnh `retry` không tính là vòng lặp vô hạn (đọc `FlowLoopValidator`).
+- `ThreadCommandService.create` chỉ cho người mở luồng: `setup-watch` cần một đường riêng cho AI.
+- Danh sách flow trên web không lọc theo service.
 - **Codex:** theo `codex-orchestrator`, test và code do Codex CLI trên máy của bạn viết. Chưa có máy nào nối vào phiên này.
