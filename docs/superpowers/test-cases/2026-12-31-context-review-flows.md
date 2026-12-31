@@ -102,3 +102,10 @@ Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E
 | UT-32 | AC-07 | `prepare`, tạo service mới (như khởi động lại), rồi `result` COMPLETED | Đề xuất và fix vẫn được lưu, trả `more`/`done`, không `unusable` |
 
 - Chỉnh test sẵn có: fixture trong `auditStepService.test.ts` thiếu chương, bản dịch, check và `workRepo`. Được bổ sung dữ liệu giả; không đổi assertion.
+
+### Thêm sau review phase 4
+
+| ID | AC | Bước | Kết quả mong đợi |
+|---|---|---|---|
+| UT-33 | AC-01 | Một việc đang chờ bị xoá khỏi repo trước khi `claim` | Vòng khởi chạy bỏ việc đó và kết thúc, không lặp (lỗi có sẵn trong `WorkDispatcher.refresh`, lộ ra khi chạy test route Task 6) |
+| UT-34 | AC-05, AC-07 | Phục hồi việc `CHECK`/`CHECK_FIX`/`AUDIT` không còn run mở | `CHECK` theo trạng thái check (`READY`/`NEEDS_LOOK` là xong; còn `RUNNING` thì check `FAILED`, việc không đạt); `AUDIT` đã soát xong thì vẫn xếp `CHECK_FIX` đúng một lần, chưa xong thì không đạt |
