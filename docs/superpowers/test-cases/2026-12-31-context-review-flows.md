@@ -78,3 +78,7 @@ Quyền E2E: token thiếu quyền → `401`; token hợp lệ nhưng thiếu qu
 ## Khi chạy E2E
 
 Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E-03, 04, 05, 07) và việc dọn dữ liệu cần quyền DB (không có API xoá truyện): môi trường không cấp thì ghi `KHÔNG CHẠY` kèm lý do, không tạo dữ liệu không dọn được.
+
+## Chỉnh test sẵn có
+
+- Phase 1: đối tượng giả `qualityRepo` trong `stageContent.test.ts` thiếu `saveMinor` (hàm mới của Task 1). Chỉ được thêm hàm giả này; không đổi assertion nào.
