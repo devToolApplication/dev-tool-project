@@ -48,6 +48,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: experiment `e2e-tradebot-ai-flows-exp-sync` có setup hợp lệ; test security phát token thiếu quyền hoặc quyền được phép.
 - Bước và dữ liệu: POST `/v1/experiments/{experimentId}/runs` không có `execution`, rồi gửi `execution=SYNC` cho run DONE và run còn RUNNING quá limit; lặp request không token, role chỉ đọc, và token có `DRAFT_WRITE`.
 - Kết quả đo được: mặc định trả HTTP 200, có `data.runId` và không có `data.run`; SYNC DONE trả 200, `data.run.status=DONE`; timeout trả 504, `errorCode=TRADE_BOT_RUN_WAIT_TIMEOUT`; thiếu token 401, sai role 403; token có `DRAFT_WRITE` trả 200 (API của người dùng, không kiểm `azp`).
+- Lỗi ngân sách: `RunSubmitCommandService.submit` ném `BUDGET_EXCEEDED` thì controller trả 429 với `errorCode=BUDGET_EXCEEDED` (test `runBudgetFailureUses429Envelope` stub ở `submit`, vì controller không còn gọi `AiBacktestRunService`).
 
 #### UT-04 — Batch chỉ chấp nhận ASYNC
 - AC: AC-17. Repo/lớp test dự kiến: `TB` — `RunControllerTest`.
