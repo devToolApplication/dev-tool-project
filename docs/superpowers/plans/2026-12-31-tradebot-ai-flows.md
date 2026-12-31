@@ -16,7 +16,8 @@
 
 | Phase | Task | Bước hiện tại | Commit | Session Codex |
 |---|---|---|---|---|
-| 0 Backtest sync/async | 1 | chưa bắt đầu | | |
+| B3 Test case | tất cả | xong, đã review | | 01a2ccec-70ae-7b80-a66e-ab0a0236c6d6 |
+| 0 Backtest sync/async | 1 | B4 viết test đỏ | | |
 | 1 Nối thông + review | 2–6 | chưa bắt đầu | | |
 | 2 compare + reply | 7–8 | chưa bắt đầu | | |
 | 3 draft + explore | 9–12 | chưa bắt đầu | | |
