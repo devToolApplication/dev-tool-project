@@ -15,6 +15,7 @@
 | Phase | Task | Test đỏ | Code xanh | Session Codex (test / code) |
 |---|---|---|---|---|
 | 1 | 1–2 | b0c1c3f | fc7bd05 | 01a2ccf4-3b39-7662-91d7-6c0db317b1bb / 01a2cd03-e49c-7191-b731-05eeb6f2fcd6 |
+| 2 | 3–4 | d395e3f | 83da29e | 01a2cd12-a321-7d41-b4ac-b93f068514d3 / 01a2cd23-33c9-74c0-8f80-89a31ae53f5d |
 
 ## Global Constraints
 
