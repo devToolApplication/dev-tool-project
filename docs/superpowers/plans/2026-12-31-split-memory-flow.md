@@ -40,7 +40,7 @@
 - [ ] `npm test`, `npm run build` PASS; commit.
 
 ## Triển khai (cần duyệt riêng), đúng thứ tự
-1. ai-agent-mcrs (có `translation.memory`).
+1. ai-agent-mcrs (có `translation.memory`). Flow này publish lúc khởi động, cần novel-translate đang chạy để lấy danh mục khối; kiểm tra đã có phiên bản 1 rồi mới sang bước 2.
 2. novel-translate-service (vẫn chạy đúng với bản 3).
 3. Publish bản 4 của `translation.chapter`: bản 3 bỏ bước `terms`, `stylePass` nối thẳng `end`.
 Đảo bước 2 và 3 sẽ đánh dấu chương đã ghi nhớ mà không trích gì.
