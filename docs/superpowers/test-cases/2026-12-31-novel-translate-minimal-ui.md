@@ -131,3 +131,7 @@
 | AC-05 | UT-05 | E2E-05 |
 | AC-06 | UT-06 | E2E-06 |
 | AC-07 | UT-07 | E2E-07, E2E-08 |
+
+## Chỉnh test đã viết
+
+- `voice-tab.component.spec.ts`, `story-tab.component.spec.ts`: fixture thiếu khai báo component con (NG0304). Chỉ được sửa phần cấu hình TestBed (imports, declarations, providers, dữ liệu giả); không đổi hay bỏ assertion.
