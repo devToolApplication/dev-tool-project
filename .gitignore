@@ -15,7 +15,8 @@ __pycache__/
 *.log
 
 # Claude & Codex local runtime
-.claude/
+.claude/*
+!.claude/skills/
 .codex/
 .codex-live-secret-code
 .superpowers/brainstorm/
