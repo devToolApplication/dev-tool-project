@@ -93,3 +93,12 @@ Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E
 
 - Phase 2 thêm block nên được cập nhật: fixture contract block catalogue dùng chung (chỉ thêm 5 block mới, không đổi block cũ) và test "AI block variables match data built by StageContent" (block soát chương phải được kiểm với dữ liệu do `CheckStepService` dựng, riêng `audit` chờ Task 5; không được bỏ kiểm block nào khác).
 - UT-12 cần `RunLifecycleService` đặt `startAt ["fix"]` cho `CHECK_FIX` (dòng này của Task 6 làm sớm ở phase 2).
+
+### Thêm sau review phase 3
+
+| ID | AC | Bước | Kết quả mong đợi |
+|---|---|---|---|
+| UT-31 | AC-05 | `prepare` cụm 1, `result`, rồi `prepare` cụm 2 với cùng `nodeId`, `round`, `attempt` | Trả `jobId` và dữ liệu của cụm 2, không phải reply cũ |
+| UT-32 | AC-07 | `prepare`, tạo service mới (như khởi động lại), rồi `result` COMPLETED | Đề xuất và fix vẫn được lưu, trả `more`/`done`, không `unusable` |
+
+- Chỉnh test sẵn có: fixture trong `auditStepService.test.ts` thiếu chương, bản dịch, check và `workRepo`. Được bổ sung dữ liệu giả; không đổi assertion.
