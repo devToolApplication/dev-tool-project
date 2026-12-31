@@ -206,7 +206,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - AC: AC-14. Repo/lớp test dự kiến: `AG` — `BlockPromptVariablesTest`.
 - Điều kiện đầu: provider `trade-bot-mcrs` trả variables cho prompt `tradebot.review`; provider translate trả lỗi kết nối.
 - Bước và dữ liệu: gọi `variablesFor("tradebot.review")` và lấy danh mục sau khi translate provider lỗi.
-- Kết quả đo được: variables trade-bot trả đủ keys khai báo; trade-bot vẫn có trong danh mục; provider lỗi bị bỏ qua và có log `WORKFLOW_PROVIDER_SKIPPED` đúng 1 lần.
+- Kết quả đo được: variables trade-bot trả đủ keys khai báo; trade-bot vẫn có trong danh mục; provider lỗi bị bỏ qua và có log `WORKFLOW_PROVIDER_SKIPPED` đúng 1 lần. Bắt log bằng appender gắn vào logger (service dùng Log4j2, không dựa vào việc bắt stdout).
 
 #### UT-30 — Flow review hợp lệ và prompt đúng contract
 - AC: AC-03, AC-14, AC-15. Repo/lớp test dự kiến: `AG` — `TradebotFlowDefinitionTest`.
