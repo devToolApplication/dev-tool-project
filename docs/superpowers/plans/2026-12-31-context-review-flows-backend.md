@@ -10,6 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-31-context-review-flows-design.md`
 
+## Trạng thái phase
+
+| Phase | Task | Test đỏ | Code xanh | Session Codex (test / code) |
+|---|---|---|---|---|
+| 1 | 1–2 | b0c1c3f | fc7bd05 | 01a2ccf4-3b39-7662-91d7-6c0db317b1bb / 01a2cd03-e49c-7191-b731-05eeb6f2fcd6 |
+
 ## Global Constraints
 
 - Đọc trước khi code: `docs/standards/rules/be-code-structure-rules.md`, `backend-nodejs-coding-rules.md`, `AGENTS.md` của từng repo.
