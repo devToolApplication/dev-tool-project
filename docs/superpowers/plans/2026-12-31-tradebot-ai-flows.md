@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | B3 Test case | tất cả | xong, đã review | | 01a2ccec-70ae-7b80-a66e-ab0a0236c6d6 |
 | 0 Backtest sync/async | 1 | xong (test đỏ: 150e510, code: 97b87f1) | | 01a2cd16-f7f8-7b92-96cf-c00168b51546 |
-| 1 Nối thông + review | 2–6 | AG: test đỏ d6d52a6, đang code. TB: đang sửa test đỏ | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
+| 1 Nối thông + review | 2–6 | AG xong (test đỏ d6d52a6, code 4284c56, 400 test xanh). TB: đang sửa test đỏ | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
 | 2 compare + reply | 7–8 | chưa bắt đầu | | |
 | 3 draft + explore | 9–12 | chưa bắt đầu | | |
 | 4 signal-grade + setup-watch | 13–16 | chưa bắt đầu | | |
