@@ -232,13 +232,13 @@ Model: chấm. Được đưa: `chapters` (câu gốc + bản dịch), `terms`, 
 
 Đọc mọi chương trong `chapters`. Làm hai việc, tách riêng.
 
-### 1. Dữ liệu ghi nhớ (`proposals`)
+## 1. Dữ liệu ghi nhớ (`proposals`)
 
 Đề xuất thêm, sửa, xoá thuật ngữ, xưng hô, quan hệ, sự kiện, thể loại, văn phong khi các chương cho thấy
 dữ liệu đang thiếu hoặc sai. Mỗi đề xuất có `reason` và `evidence` trích từ chương. Không đề xuất lại thứ
 đã có hoặc đã nằm trong `earlierProposals`. Người duyệt quyết định, chưa áp dụng.
 
-### 2. Chỗ lệch giữa các chương (`fixes`)
+## 2. Chỗ lệch giữa các chương (`fixes`)
 
 Chỉ báo khi cùng một người, vật, nơi, chiêu thức bị gọi khác nhau giữa các câu; hoặc cách xưng giữa hai
 người đổi mà quan hệ và cảnh không đổi.
