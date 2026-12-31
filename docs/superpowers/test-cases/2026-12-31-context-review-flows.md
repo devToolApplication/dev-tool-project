@@ -121,3 +121,7 @@ Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E
 - UT-22 sai ở dòng cuối: truyện kia có check riêng cùng `batchId` nên trả đúng check đó (`foreign-check`), không phải mảng rỗng. Sửa assertion thành: chỉ có `foreign-check`, và danh sách của truyện đầu không chứa nó.
 
 - Phase 6: `PromptSeederTest` (3 test) và `FlowSeederTest` (4 test) đòi đúng 11 prompt, 2 luồng. Task 8 thêm 5 prompt, 2 luồng nên cập nhật thành 16 prompt, 4 luồng; không nới assertion khác. `WorkflowEndToEndTest.memoryFlowIsPublishedAtStartup…` fail khi chạy cả bộ từ trước, trên `master` (chạy riêng thì pass).
+
+| ID | AC | Bước | Kết quả mong đợi |
+|---|---|---|---|
+| UT-36 | AC-01 | mcrs: chép `blocks.json` hiện tại của `novel-translate-service` vào contract fixture, đọc bằng `HttpBlockProvider`, chạy `FlowValidator` cho `translation.check`, `translation.audit` và ba luồng cũ | Không có lỗi validate. `HttpBlockProviderTest` cập nhật số block theo fixture mới. Không sửa fixture để né lỗi: lỗi thì sửa luồng hoặc catalogue |
