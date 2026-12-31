@@ -82,3 +82,14 @@ Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E
 ## Chỉnh test sẵn có
 
 - Phase 1: đối tượng giả `qualityRepo` trong `stageContent.test.ts` thiếu `saveMinor` (hàm mới của Task 1). Chỉ được thêm hàm giả này; không đổi assertion nào.
+
+### Thêm sau review phase 2
+
+| ID | AC | Bước | Kết quả mong đợi |
+|---|---|---|---|
+| UT-28 | AC-02 | Bước `fix` nhận `result` sai định dạng | Trả `unusable`, không ném lỗi, không lưu đề xuất |
+| UT-29 | AC-07 | `result` FAILED (rồi TIMED_OUT, rồi sai schema) ở một bước; engine `prepare` lại với `attempt` mới | Check vẫn `RUNNING`; lần mới trả `RUN` và lưu được kết quả `COMPLETED`. Việc đánh `FAILED` thuộc lúc run kết thúc (Task 6) |
+| UT-30 | AC-03 | `verify` gọi lại cùng `jobId` sau khi bản mới đã lưu nhưng ghi check bị lỗi | Ghi nốt `changes`, `resultJobId`; không `STALE`, không tạo thêm bản dịch |
+
+- Phase 2 thêm block nên được cập nhật: fixture contract block catalogue dùng chung (chỉ thêm 5 block mới, không đổi block cũ) và test "AI block variables match data built by StageContent" (block soát chương phải được kiểm với dữ liệu do `CheckStepService` dựng, riêng `audit` chờ Task 5; không được bỏ kiểm block nào khác).
+- UT-12 cần `RunLifecycleService` đặt `startAt ["fix"]` cho `CHECK_FIX` (dòng này của Task 6 làm sớm ở phase 2).
