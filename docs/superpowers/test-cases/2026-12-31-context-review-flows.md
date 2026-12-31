@@ -66,14 +66,15 @@ Quyền E2E: token thiếu quyền → `401`; token hợp lệ nhưng thiếu qu
 | AC-09 | UT-04, UT-21, UT-22, UT-23 | E2E-09 |
 | AC-10 | UT-27 | E2E-10 |
 
-## Điểm cần chốt trước khi chạy
+## Quyết định khi review (dùng làm assertion, ưu tiên hơn bảng trên)
 
-- E2E-03/04/05/07 cần fault injection hoặc điều khiển thời điểm chạy; plan chưa nêu công cụ. E2E-07 còn phụ thuộc model/account test có thể chuyển trạng thái quota.
-- AC-09 nói đủ 5 “chỗ nên xem”, nhưng plan chỉ khai `highlights[]` tối đa 5; chưa định nghĩa phải trả đúng 5 khi ít hơn 5 chỗ.
-- Plan không ghi HTTP body/response cho lệnh bắt đầu soát và huỷ; UT/E2E-14/19/01 đang giả định kind mới là `CHECK` và route dùng batch hiện tại. Cần chốt contract trước khi đóng test.
-- Plan giữ `REVIEW` cho dữ liệu cũ nhưng đồng thời bỏ `ReviewService`/starter/callback. Cần xác nhận worker bỏ qua an toàn record REVIEW đang WAITING/RUNNING khi deploy, không chỉ API từ chối tạo mới.
-- AC-04 yêu cầu bỏ kết quả khi người dùng sửa/dịch lại. Plan chỉ mô tả so `baseJobId` với job hiện hành; chưa nói rõ khi người dùng chỉnh câu qua đường nào không tạo job mới.
-- Spec giới hạn đợt ở 1–50 chương và plan bỏ qua chương approved; chưa chốt duplicate chapterIds là reject hay dedupe (UT-14 đề xuất không tạo CHECK trùng).
-- Plan không chốt cách xử lý chapterId không tồn tại/không có translation, revert với `segmentIds: []` hoặc id lạ, và hai request start đồng thời; UT-14/15/17/23 ghi hành vi cần quyết định trước khi biến thành assertion cố định.
-- Task 6 ghi AUDIT được mở khi CHECK đều `DONE`/`NEEDS_LOOK`, trong khi AC-05 yêu cầu vẫn mở nếu có CHECK hỏng. UT-18 theo AC và coi mọi trạng thái terminal kể cả FAILED là đủ điều kiện.
-- E2E-10 chỉ xác nhận đường review cũ bị gỡ; SDK vẫn có thể được giữ cho các feature khác (voice/name scan), nên không được coi mọi phụ thuộc SDK trong service là lỗi.
+1. `chapterIds` trùng thì gộp làm một. Chương không tồn tại hoặc chưa có bản dịch: không tạo CHECK, tính vào `skipped`.
+2. Bắt đầu soát dùng route batch hiện có với `kind: "CHECK"` (`chapterIds` 1–50); huỷ dùng route huỷ batch hiện có. Hình dạng trả về giữ như batch hiện nay (`batchId`, `queued`, `skipped`).
+3. Hoàn lại: không gửi `segmentIds` là hoàn cả chương; gửi mảng rỗng trả `400`; id lạ bị bỏ qua; không còn câu nào để hoàn thì không tạo draft mới. Quyền như bắt đầu soát.
+4. `highlights` là tối đa 5, ít hơn thì trả ít hơn.
+5. CHECK `FAILED` cũng là đã kết thúc (theo AC-05): AUDIT vẫn chạy và ghi chương chưa rà.
+6. Bản ghi việc `REVIEW` cũ còn `WAITING`/`RUNNING` khi deploy được đánh dấu huỷ, không xoá và không làm dispatcher lỗi.
+
+## Khi chạy E2E
+
+Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E-03, 04, 05, 07) và việc dọn dữ liệu cần quyền DB (không có API xoá truyện): môi trường không cấp thì ghi `KHÔNG CHẠY` kèm lý do, không tạo dữ liệu không dọn được.
