@@ -111,3 +111,11 @@ Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E
 | UT-34 | AC-05, AC-07 | Phục hồi việc `CHECK`/`CHECK_FIX`/`AUDIT` không còn run mở | `CHECK` theo trạng thái check (`READY`/`NEEDS_LOOK` là xong; còn `RUNNING` thì check `FAILED`, việc không đạt); `AUDIT` đã soát xong thì vẫn xếp `CHECK_FIX` đúng một lần, chưa xong thì không đạt |
 
 - Chỉnh test phase 4: đề xuất dựng trong test phải đi qua `usable()` như đường audit (có `before`); UT-17 phải đợi hàng đợi khởi chạy xong (poll có giới hạn thời gian) rồi mới assert đúng một việc `RUNNING`, và dọn hàng đợi giữa các test không được xoá dưới chân lượt đang chạy. Không đổi giá trị mong đợi.
+
+### Thêm sau review phase 5
+
+| ID | AC | Bước | Kết quả mong đợi |
+|---|---|---|---|
+| UT-35 | AC-09 | Hoàn câu `s1`, rồi hoàn tiếp câu `s2` trên cùng check | Cả hai lần `200`; bản mới nhất có `s1` và `s2` cũ. Check nhớ bản vừa tạo (`resultJobId` mới). Người dùng tự sửa sau đó thì vẫn `409` |
+
+- UT-22 sai ở dòng cuối: truyện kia có check riêng cùng `batchId` nên trả đúng check đó (`foreign-check`), không phải mảng rỗng. Sửa assertion thành: chỉ có `foreign-check`, và danh sách của truyện đầu không chứa nó.
