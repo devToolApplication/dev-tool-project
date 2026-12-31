@@ -119,3 +119,5 @@ Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E
 | UT-35 | AC-09 | Hoàn câu `s1`, rồi hoàn tiếp câu `s2` trên cùng check | Cả hai lần `200`; bản mới nhất có `s1` và `s2` cũ. Check nhớ bản vừa tạo (`resultJobId` mới). Người dùng tự sửa sau đó thì vẫn `409` |
 
 - UT-22 sai ở dòng cuối: truyện kia có check riêng cùng `batchId` nên trả đúng check đó (`foreign-check`), không phải mảng rỗng. Sửa assertion thành: chỉ có `foreign-check`, và danh sách của truyện đầu không chứa nó.
+
+- Phase 6: `PromptSeederTest` (3 test) và `FlowSeederTest` (4 test) đòi đúng 11 prompt, 2 luồng. Task 8 thêm 5 prompt, 2 luồng nên cập nhật thành 16 prompt, 4 luồng; không nới assertion khác. `WorkflowEndToEndTest.memoryFlowIsPublishedAtStartup…` fail khi chạy cả bộ từ trước, trên `master` (chạy riêng thì pass).
