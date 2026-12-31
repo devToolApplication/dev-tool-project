@@ -13,28 +13,29 @@ Claude viết tài liệu, giao việc, review và nghiệm thu. Codex viết te
 
 ## 1. Cấu hình gọi Codex
 
-Gọi qua tool `mcp__codex__codex`:
-
-```json
-{
-  "model": "gpt-6-luna",
-  "config": { "model_reasoning_effort": "xhigh" },
-  "sandbox": "workspace-write",
-  "approval-policy": "never",
-  "cwd": "<đường dẫn tuyệt đối tới repo/service>",
-  "prompt": "<prompt theo mẫu mục 5>"
-}
-```
-
-- Mỗi phase mở một thread mới. Sửa lỗi trong cùng phase thì dùng `mcp__codex__codex-reply` với `threadId`.
-- Không có tool MCP hoặc bị timeout thì chạy CLI ở chế độ nền:
+Dùng **Codex CLI cài trên máy người dùng**. Kiểm tra một lần trước khi bắt đầu:
 
 ```bash
-codex exec -m gpt-6-luna -c model_reasoning_effort="xhigh" -s workspace-write -C "$REPO" - < prompt.md
+codex --version
+codex login status
 ```
 
+Ghi prompt (mẫu mục 5) ra file tạm ngoài repo, rồi chạy ở chế độ nền:
+
+```bash
+codex exec -m gpt-6-luna -c model_reasoning_effort="xhigh" -s workspace-write -C "$REPO" -o "$REPORT" - < "$PROMPT"
+```
+
+- Lấy `session id` ở đầu output, ghi vào bảng trạng thái. Mỗi phase mở một session mới.
+- Sửa lỗi trong cùng phase thì tiếp tục session đó. `resume` không nhận `-s` và `-C`, nên đứng trong repo và truyền sandbox qua `-c`:
+
+```bash
+cd "$REPO" && codex exec resume "$SESSION_ID" -m gpt-6-luna -c model_reasoning_effort="xhigh" -c sandbox_mode="workspace-write" -o "$REPORT" - < "$PROMPT"
+```
+
+- Claude đang chạy trên cloud thì gắn máy người dùng trước (`list_computer_folders`, `request_computer_folder`) rồi chạy lệnh trên máy đó. Không gắn được thì DỪNG và báo.
 - Việc cần mạng (cài package, E2E môi trường thật) mà sandbox chặn: Claude tự chạy lệnh, đưa output cho Codex. Chỉ dùng `danger-full-access` khi người dùng cho phép.
-- Model hoặc effort không dùng được: DỪNG và hỏi. Không tự đổi sang model khác.
+- Model hoặc effort không dùng được: DỪNG và hỏi (thường do CLI cũ, cần cập nhật). Không tự đổi sang model khác.
 
 ## 2. File và trạng thái
 
@@ -48,7 +49,7 @@ codex exec -m gpt-6-luna -c model_reasoning_effort="xhigh" -s workspace-write -C
 | Script E2E | `e2e/<slug>/` trong repo của service |
 | Bằng chứng | `docs/superpowers/evidence/<slug>/<lần-chạy>/` |
 
-Đầu file plan có bảng trạng thái (phase, bước, commit, threadId). Cập nhật sau mỗi bước. Mở lại phiên thì đọc bảng này trước.
+Đầu file plan có bảng trạng thái (phase, bước, commit, session id). Cập nhật sau mỗi bước. Mở lại phiên thì đọc bảng này trước.
 
 ## 3. Flow
 
