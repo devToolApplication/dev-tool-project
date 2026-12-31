@@ -1,6 +1,6 @@
 # Soát chương trước khi người xem
 
-Ngày: 2026-12-31. Trạng thái: chờ duyệt.
+Ngày: 2026-12-31. Trạng thái: đã duyệt.
 
 ## Mục đích
 
@@ -24,6 +24,21 @@ chờ quota rồi chạy tiếp; lỗi giữ nguyên văn; xem được AI trả
 
 Ngoài phạm vi: luồng dịch giữ nguyên; quét tên riêng giữ nguyên; không chuyển dữ liệu truyện sang
 `ai-agent-mcrs`; không tự chạy soát sau khi dịch.
+
+## Tiêu chí nghiệm thu
+
+| Mã | Tiêu chí |
+|---|---|
+| AC-01 | Bấm "Soát" với 1–50 chương có bản dịch: mỗi chương chưa duyệt có một lượt `translation.check`; chương đã duyệt không rà, không sửa. Đợt cần hơn 9 cụm bị từ chối ngay lúc bấm. |
+| AC-02 | Luồng A đi `read → judge → report` khi không có gì đáng sửa, và `read → judge → fix → verify → report` khi có; không có lỗi nhẹ và không có `findings` thì `judge` không gọi AI. |
+| AC-03 | Câu chỉ đổi khi `verify` trả `keep = NEW`; bản chưa qua `verify` không được đọc, xuất bản hay làm bản nền, kể cả khi luồng hỏng giữa chừng. Trạng thái đạt/chưa đạt giữ như bản nền. |
+| AC-04 | Người dùng sửa hoặc dịch lại chương trong lúc soát thì kết quả soát của chương đó bị bỏ. |
+| AC-05 | Luồng B tự chạy khi lượt A cuối cùng kết thúc (chờ theo lượt đang chờ quota; vẫn chạy khi có lượt hỏng và ghi chương chưa rà; không chạy khi đợt bị huỷ). Đề xuất dữ liệu được lưu sau mỗi cụm. |
+| AC-06 | Câu lệch giữa chương được sửa bằng luồng A bắt đầu từ `fix`, và cũng qua `verify`, `report`. |
+| AC-07 | Bước AI gặp `ACCOUNT_UNAVAILABLE` thì chờ model rồi chạy lại đúng bước đó; lỗi AI được thử lại, lưu và hiện nguyên văn như luồng dịch. |
+| AC-08 | Lỗi `MINOR` của cả ba bước chấm (`QA`, `MEANING`, `STYLE`) được giữ; chấm sau không làm mất chấm trước. |
+| AC-09 | Xem được trạng thái từng chương, 5 chỗ nên xem, trước/sau và lý do từng câu; hoàn lại được từng câu hoặc cả chương; quyền chạy, huỷ, hoàn lại dùng quyền của nút Soát hiện tại (401/403/2xx). |
+| AC-10 | Lời gọi SDK trực tiếp, việc `REVIEW` cũ và endpoint `/v1/public/context-reviews/...` không còn; luồng dịch và quét tên riêng không đổi hành vi. |
 
 ## Cách đã cân nhắc
 

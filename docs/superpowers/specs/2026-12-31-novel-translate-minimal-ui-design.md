@@ -30,6 +30,18 @@ Link cũ `?tab=address|rules` mở Văn phong, `?tab=genres|audio` mở Đăng t
 1. "Giọng văn chung" vẽ một ô chữ, nhưng dữ liệu là nhiều mục có tên. Giữ danh sách mục trong thẻ đó.
 2. "Đã duyệt / Đã đăng / Chờ đăng" cần số liệu backend chưa trả. Đợt này chỉ hiện "Đã đăng" và số còn lại sau mỗi lần đăng.
 
+## Tiêu chí nghiệm thu
+
+| Mã | Tiêu chí |
+|---|---|
+| AC-01 | Chi tiết truyện có đúng 5 tab: Chương, Đề xuất, Thuật ngữ, Văn phong, Đăng truyện. Không có quyền đọc ngữ cảnh thì chỉ thấy Chương. |
+| AC-02 | Link cũ `?tab=address|rules` mở Văn phong, `?tab=genres|audio` mở Đăng truyện; không lách được quyền. |
+| AC-03 | Tab Văn phong gồm giọng văn chung, quy tắc bắt buộc và thẻ Nhân vật (Xưng hô, Quan hệ); đủ thao tác cũ. |
+| AC-04 | Tab Đăng truyện gồm thông tin truyện kèm thể loại, trang đọc và audio; danh mục thể loại mở trong hộp thoại. |
+| AC-05 | Bộ lọc loại ở Đề xuất chỉ còn Tất cả, Thuật ngữ, Xưng hô, Quan hệ, Văn phong; loại khác vẫn hiện trong Tất cả. |
+| AC-06 | Menu trái không còn "Tìm nguồn truyện"; vẫn mở được bằng nút ở danh sách truyện, đường dẫn giữ nguyên. |
+| AC-07 | Một thẻ tải lỗi không che thẻ khác; không có quyền ghi thì không có nút thêm, sửa, xoá, lưu; màn 375px không cuộn ngang. |
+
 ## Cách đã cân nhắc
 | Cách | Được | Mất | Chọn |
 |---|---|---|---|
