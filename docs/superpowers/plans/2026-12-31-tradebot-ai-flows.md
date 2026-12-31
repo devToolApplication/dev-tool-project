@@ -92,7 +92,7 @@ mcpCreateRun_sync_returnsRun           : kết quả tool có run
 ```
 
 - [ ] **Step 2:** chạy ba lớp test, thấy fail vì chưa có hành vi.
-- [ ] **Step 3: Code.** `execution` là component cuối của `RunCreateRequest`, `null` → `ASYNC`, giữ constructor cũ. Controller chỉ gọi `submit` (bỏ dependency `AiBacktestRunService` khỏi controller). Cả `create` và `createBatch` bỏ `@ResponseStatus(ACCEPTED)`. `trade-bot.backtest.sync-max-wait: ${TRADE_BOT_BACKTEST_SYNC_MAX_WAIT:65m}`. Ingress `proxy-read-timeout: "3930"`. Các test đang chờ 202 khi tạo run (`RunControllerTest`, `BacktestE2ETest`, `ControllerSecurityTest`) sửa sang 200 ở bước test đỏ; 202 của AI job và marketdata giữ nguyên. Mô tả MCP tool nói rõ hai chế độ.
+- [ ] **Step 3: Code.** `execution` là component cuối của `RunCreateRequest`, `null` → `ASYNC`, giữ constructor cũ. Controller chỉ gọi `submit` (bỏ dependency `AiBacktestRunService` khỏi controller). Cả `create` và `createBatch` bỏ `@ResponseStatus(ACCEPTED)`. `trade-bot.backtest.sync-max-wait: ${TRADE_BOT_BACKTEST_SYNC_MAX_WAIT:65m}`. Ingress `proxy-read-timeout: "3930"`. Các test đang chờ 202 khi tạo run (`RunControllerTest`, `BacktestE2ETest`) sửa sang 200 ở bước test đỏ; 202 của AI job và marketdata giữ nguyên. Mô tả MCP tool nói rõ hai chế độ.
 - [ ] **Step 4:** ba lớp test và `mvn test` pass.
 - [ ] **Step 5: Commit** `feat: backtest run supports sync and async execution`
 
