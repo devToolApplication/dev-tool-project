@@ -92,7 +92,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - AC: AC-02, AC-09. Repo/lớp test dự kiến: `TB` — `FlowStepCommandServiceTest`, `BacktestFlowBlockTest`.
 - Điều kiện đầu: backtest run `e2e-tradebot-ai-flows-backtest-pending-01` đã tạo nhưng còn RUNNING.
 - Bước và dữ liệu: prepare lần đầu trả Pending; khởi động lại service/test context; prepare lại bằng resourceRef đã lưu.
-- Kết quả đo được: response pending giữ nguyên resourceRef/runId; claim được nhả; lần sau đọc lại đúng run đó, không tạo run thứ hai.
+- Kết quả đo được: lời gọi trả 503 `TRADE_BOT_FLOW_STEP_PENDING` (spec 4.4, không trả reply `RUN`); step lưu `resourceRef`/runId; claim được nhả; lần sau khối nhận đúng `resourceRef` đó trong `BlockContext`, không tạo run thứ hai.
 
 #### UT-11 — Subject không còn active thì STOP
 - AC: AC-02, AC-03, AC-06. Repo/lớp test dự kiến: `TB` — `FlowStepCommandServiceTest`, `ReviewFlowBlockTest`, `CompareFlowBlockTest`.
@@ -128,7 +128,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - AC: AC-02, AC-10, AC-11. Repo/lớp test dự kiến: `TB` — `FlowStepCommandServiceTest`, `AiJobFlowCommandServiceTest`.
 - Điều kiện đầu: run đang active; handler nhận end/waiting từ callback.
 - Bước và dữ liệu: gửi end DONE hai lần; gửi waiting với `until=t0+90m`, rồi `until=null` ở run riêng.
-- Kết quả đo được: end chỉ gọi handler một lần; deadline waiting lần đầu là `until+60m`; `until=null` đặt deadline `t0+60m`; status job vẫn RUNNING.
+- Kết quả đo được: end chỉ gọi handler một lần; deadline waiting lần đầu là `until+60m`; `until=null` đặt deadline `t0+60m`; status job vẫn RUNNING. Thời hạn 60 phút chỉ được cộng một lần, ở `AiJobFlowCommandService`; `FlowRunEventCommandService` chuyển `until` (kể cả `null`) cho handler không đổi.
 
 #### UT-17 — Callback controller bảo vệ đủ bốn endpoint
 - AC: AC-01, AC-02, AC-10. Repo/lớp test dự kiến: `TB` — `WorkflowRunCallbackControllerTest`.
@@ -140,7 +140,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - AC: AC-03, AC-16. Repo/lớp test dự kiến: `TB` — `AiJobRunnerTest`, `AiJobFlowPolicyTest`.
 - Điều kiện đầu: một job `REVIEW_RUN` và một job `CHAT_SESSION` ở QUEUED.
 - Bước và dữ liệu: dispatch từng job.
-- Kết quả đo được: REVIEW mở `tradebot.review`, `runId=jobId`, `businessKey=targetKey`, status RUNNING và deadline `t0+60m`; CHAT_SESSION vẫn theo đường agent/MCP cũ, không mở workflow run.
+- Kết quả đo được: REVIEW mở `tradebot.review`, `runId=jobId`, `businessKey=targetKey`, status RUNNING và deadline `t0+60m`; CHAT_SESSION vẫn theo đường agent/MCP cũ, không mở workflow run. Khi tạo job `REVIEW_RUN` (`AiJobCommandServiceTest`): không đọc playbook, `PlaybookRef("tradebot.review", 0)`, `AiJobLimits(0, 0, 60)`.
 
 #### UT-19 — Adapter mở/huỷ flow dịch lỗi đúng
 - AC: AC-03, AC-10. Repo/lớp test dự kiến: `TB` — `AiAgentWorkflowAdapterTest`.
@@ -179,13 +179,13 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Kết quả đo được: response có đúng 8 key `runSummary, metrics, verdict, lossGroups, losingTrades, setupNotes, note, previousErrors`; losingTrades tối đa 30 và sắp lỗ giảm dần; missing/not-DONE trả STOP có reason.
 
 #### UT-25 — Review hợp lệ lưu và liên kết job
-- AC: AC-03. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `ReviewFlowIT`.
+- AC: AC-03. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `ReviewFlowIntegrationTest`.
 - Điều kiện đầu: run DONE có evidence thật; Actor dự kiến `new Actor("ai-flow", true, jobId)`.
 - Bước và dữ liệu: apply output có summary, 4 section, `verdictOpinion=AGREE`, headline `e2e-tradebot-ai-flows-review-headline`.
 - Kết quả đo được: Mongo có đúng 1 review; `jobResult.reviewId` khác rỗng; result link loại REVIEW trỏ đúng id; tác giả là actor AI.
 
 #### UT-26 — Evidence không tồn tại bị từ chối, không ghi review
-- AC: AC-04. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `ReviewFlowIT`.
+- AC: AC-04. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `ReviewFlowIntegrationTest`.
 - Điều kiện đầu: chuẩn bị run hợp lệ nhưng evidence id không tồn tại; flow cấu hình 1 retry (tối đa 2 attempt tổng).
 - Bước và dữ liệu: apply cùng output có evidence `e2e-tradebot-ai-flows-evidence-missing` cho hai attempt.
 - Kết quả đo được: mỗi attempt outcome `unusable`; lỗi xuất hiện trong previousErrors lần 2; hết retry job FAILED; review count tăng 0.

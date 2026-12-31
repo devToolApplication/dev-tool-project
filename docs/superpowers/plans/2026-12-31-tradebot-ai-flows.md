@@ -243,7 +243,7 @@ waiting_untilGiven_deadline = until+60m ; waiting_untilNull_deadline = now+60m
 
 **Files:**
 - Create: `A/application/block/ReviewFlowBlock.java`
-- Test: `ReviewFlowBlockTest`, `ReviewFlowIT` (đặt cùng chỗ test e2e sẵn có: prepare → result → end với Mongo thật)
+- Test: `ReviewFlowBlockTest`, `ReviewFlowIntegrationTest` (đặt cùng chỗ test e2e sẵn có: prepare → result → end với Mongo thật)
 
 **Interfaces:**
 - Consumes: `FlowBlock`; `ReviewCommandService.create(runId, ReviewCreateCommand(summary, ReviewSections), Actor)`; service đang phục vụ `GET /v1/runs/{id}/loss-analysis`; `RunQueryService`, `TradeQueryService`, `SetupNoteQueryService`.
