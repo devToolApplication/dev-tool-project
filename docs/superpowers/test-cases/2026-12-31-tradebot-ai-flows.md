@@ -93,6 +93,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: backtest run `e2e-tradebot-ai-flows-backtest-pending-01` đã tạo nhưng còn RUNNING.
 - Bước và dữ liệu: prepare lần đầu trả Pending; khởi động lại service/test context; prepare lại bằng resourceRef đã lưu.
 - Kết quả đo được: lời gọi trả 503 `TRADE_BOT_FLOW_STEP_PENDING` (spec 4.4, không trả reply `RUN`); step lưu `resourceRef`/runId; claim được nhả; lần sau khối nhận đúng `resourceRef` đó trong `BlockContext`, không tạo run thứ hai.
+- Bổ sung: sau khi giữ được claim phải đọc lại step; nếu lời gọi khác đã trả lời xong (đã có action với prepare, đã có outcome với result) thì trả đúng câu trả lời đã lưu, không chạy `block.prepare`/`block.apply` lần nữa. Với Mongo thật, gọi prepare lần hai phải trả `data` và `outputSchema` bằng đúng lần đầu (data chỉ gồm kiểu JSON: object, array, string, number, boolean; ngày giờ là chuỗi ISO-8601).
 
 #### UT-11 — Subject không còn active thì STOP
 - AC: AC-02, AC-03, AC-06. Repo/lớp test dự kiến: `TB` — `FlowStepCommandServiceTest`, `ReviewFlowBlockTest`, `CompareFlowBlockTest`.
@@ -117,6 +118,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: output sai outputSchema; trường hợp khác output đúng schema nhưng apply ném validation exception.
 - Bước và dữ liệu: gửi output `{summary: 5}` khi summary cần string; rồi gửi output có evidence id `e2e-tradebot-ai-flows-evidence-missing`.
 - Kết quả đo được: từng trường hợp trả outcome `unusable`, không HTTP 500, lưu một error message an toàn trong step; prepare attempt sau nhận lỗi trong `previousErrors`; số review ghi mới bằng 0.
+- Bổ sung: ca sai outputSchema dùng `AiOutputReader` thật với port `ParamSchemaValidator`, không mock phần kiểm schema.
 
 #### UT-15 — Đọc JSON string, từ chối JSON có fence
 - AC: AC-02. Repo/lớp test dự kiến: `TB` — `AiOutputReaderTest`.
@@ -171,12 +173,14 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: clock `t0`; workflow job có EXPLORE_IDEA và REVIEW_RUN.
 - Bước và dữ liệu: kiểm policy timeout; gọi extend deadline với `until=t0+2h` và `null`.
 - Kết quả đo được: EXPLORE_IDEA có timeout 360 phút, REVIEW_RUN 60 phút; deadline lần lượt `t0+3h` và `t0+60m`.
+- Bổ sung: mỗi lần đọc job trả một entity mới để kiểm riêng từng deadline.
 
 #### UT-24 — Review prepare giới hạn dữ liệu và target mất hiệu lực
 - AC: AC-03, AC-04. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`.
 - Điều kiện đầu: run DONE có 35 losing trades; có summary, metrics, verdict, loss groups, setup notes và note.
 - Bước và dữ liệu: prepare run; sau đó thử missing run và run status RUNNING.
 - Kết quả đo được: response có đúng 8 key `runSummary, metrics, verdict, lossGroups, losingTrades, setupNotes, note, previousErrors`; losingTrades tối đa 30 và sắp lỗ giảm dần; missing/not-DONE trả STOP có reason.
+- Bổ sung: mỗi phần tử `losingTrades` có `instrumentId` (đúng chuỗi mà bằng chứng `TRADE` dùng), `tradeNo`, `side`, `r`, `exitReason`, `entryTime`, `exitTime`, `mfeR`, `maeR`, `barsHeld`; `note` bằng ghi chú của job, job không có ghi chú thì là chuỗi rỗng.
 
 #### UT-25 — Review hợp lệ lưu và liên kết job
 - AC: AC-03. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `ReviewFlowIntegrationTest`.
