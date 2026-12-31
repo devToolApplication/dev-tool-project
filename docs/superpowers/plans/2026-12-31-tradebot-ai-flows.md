@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | B3 Test case | tất cả | xong, đã review | | 01a2ccec-70ae-7b80-a66e-ab0a0236c6d6 |
 | 0 Backtest sync/async | 1 | xong (test đỏ: 150e510, code: 97b87f1) | | 01a2cd16-f7f8-7b92-96cf-c00168b51546 |
-| 1 Nối thông + review | 2–6 | B4 viết test đỏ | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
+| 1 Nối thông + review | 2–6 | AG: test đỏ d6d52a6, đang code. TB: đang sửa test đỏ | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
 | 2 compare + reply | 7–8 | chưa bắt đầu | | |
 | 3 draft + explore | 9–12 | chưa bắt đầu | | |
 | 4 signal-grade + setup-watch | 13–16 | chưa bắt đầu | | |
@@ -274,6 +274,7 @@ apply_unknownEvidence_unusable_noReviewSaved, lỗi có trong previousErrors c�
 - Consumes: danh mục khối của Task 2.
 - Produces: provider `trade-bot-mcrs` = `{base-url: ${TRADE_BOT_MCRS_BASE_URL}, agent-code: ${TRADE_BOT_FLOW_AGENT_CODE:trade-bot-flow-agent}, working-directory: trade-bot}`; `FlowSeed` thêm `String service`; `List<BlockSpec> FlowQueryService.allBlocks()` (mọi provider đã cấu hình; provider lỗi thì bỏ qua và log `WORKFLOW_PROVIDER_SKIPPED`).
 - BPMN theo mẫu `flows/translation.memory.bpmn`: start → task `dt:block="tradebot-review" dt:modelRole="review" dt:retry="1"` → end; có boundary `accountUnavailable` → wait `modelAvailable` (`dt:maxWaitMinutes="11520"`); có `BPMNDiagram`. Seed `startGives` và `endNeeds` rỗng, `publishWhenUnpublished = true`.
+- `PromptSeeder` phải chạy trước `FlowSeeder` (thứ tự runner). Hiện không có thứ tự, nên publish lúc khởi động có thể lỗi `PROMPT_MISSING`; `WorkflowEndToEndTest.memoryFlowIsPublishedAtStartup…` chập chờn sẵn trên `master` (đo 3/6 lần đỏ) vì vậy.
 - Prompt: chỉ tiếng Việt, giữ các ý của `playbooks/REVIEW_RUN.md` (nhận định phải kèm bằng chứng, đọc ghi chú setup, không đề xuất duyệt hay tắt setup), bỏ phần nói về tool.
 
 - [ ] **Step 1: Test đỏ**
