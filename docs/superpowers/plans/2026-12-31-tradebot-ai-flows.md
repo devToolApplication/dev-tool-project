@@ -32,7 +32,8 @@
 - `runId = jobId`, `businessKey = targetKey`; lượt không có job: `grade-<signalId>`, `watch-<setupCode>-<yyyymmdd>`.
 - Thời hạn job: `EXPLORE_IDEA` 360 phút, loại khác 60 phút.
 - Backtest trong flow: mỗi lần `prepare` chờ 20 giây; quá 25 phút thì huỷ run, trả `fail`; mã tạm `TRADE_BOT_FLOW_STEP_PENDING` (503).
-- `SYNC` chờ tối đa `TRADE_BOT_BACKTEST_SYNC_MAX_WAIT` (mặc định 10m).
+- `SYNC` chỉ trả 200 khi run đã xong; chặn trên `TRADE_BOT_BACKTEST_SYNC_MAX_WAIT` (mặc định 65m), quá thì 504 `TRADE_BOT_RUN_WAIT_TIMEOUT`, không huỷ run.
+- `ASYNC` (mặc định) trả 200 ngay; tạo run đơn và theo lô đổi từ 202 sang 200.
 - Số vòng đặt trên flow (`dt:maxRounds`: draft/check 3, backtest 10). trade-bot không ghi cứng số vòng.
 - Cờ `TRADE_BOT_AI_SIGNAL_GRADE_ENABLED`, `TRADE_BOT_AI_SETUP_WATCH_ENABLED` mặc định `false`.
 - Chuẩn code: `docs/standards/rules/be-code-structure-rules.md`, `be-keycloak-authorization-rules.md`, `be-flowable-rules.md`, `fe-code-structure-rules.md`. File UTF-8 không BOM, comment tiếng Việt, log `EVENT key=value`.
@@ -63,13 +64,13 @@
 
 **Files:**
 - Create: `modules/backtest/domain/type/RunExecution.java`, `modules/backtest/application/RunWaitQueryService.java`, `modules/backtest/application/RunSubmitCommandService.java`
-- Modify: `modules/backtest/api/request/RunCreateRequest.java`, `api/request/RunBatchCreateRequest.java`, `api/response/RunCreatedResponse.java`, `api/RunController.java`, `infrastructure/config/BacktestProperties.java`, `modules/mcp/api/run/CreateRunTool.java`, `src/main/resources/application.yml`, `cicd/k8s/deployment.yaml`
+- Modify: `modules/backtest/api/request/RunCreateRequest.java`, `api/request/RunBatchCreateRequest.java`, `api/response/RunCreatedResponse.java`, `api/RunController.java`, `infrastructure/config/BacktestProperties.java`, `common/error/TradeBotErrorCode.java` (`RUN_WAIT_TIMEOUT` 504), `modules/mcp/api/run/CreateRunTool.java`, `src/main/resources/application.yml`, `cicd/k8s/deployment.yaml`
 - Test: `RunWaitQueryServiceTest`, `RunSubmitCommandServiceTest`, `RunControllerTest` (file test controller đang có)
 
 **Interfaces (Produces):**
 - `enum RunExecution { ASYNC, SYNC }`
 - `BacktestJob RunWaitQueryService.awaitFinished(String runId, Duration maxWait)`: hỏi lại DB mỗi 1 giây (chạy được nhiều replica); trả bản mới nhất, xong hay chưa. Đồng hồ và việc ngủ được tiêm vào để test không chờ thật.
-- `record SubmittedRun(String runId, RunStatus status, BacktestJob finished)`; `finished == null` khi `ASYNC` hoặc chờ quá hạn.
+- `record SubmittedRun(String runId, RunStatus status, BacktestJob finished)`; `finished == null` chỉ khi `ASYNC`. `SYNC` mà hết `syncMaxWait` run chưa xong thì `submit` ném `ExternalServiceException(RUN_WAIT_TIMEOUT)`, message có `runId`.
 - `SubmittedRun RunSubmitCommandService.submit(String experimentId, RunCreateCommand command, Actor actor, RunExecution execution)`. **Không** `@Transactional`: run phải được commit (qua `AiBacktestRunService.create`) trước khi chờ.
 - `record RunCreatedResponse(String runId, RunStatus status, RunResponse run)`
 
@@ -80,16 +81,18 @@ awaitFinished_returnsWhenDone          : lần đọc 3 là DONE → trả DONE,
 awaitFinished_returnsFailedImmediately : FAILED ở lần đọc 1 → trả ngay, không ngủ
 awaitFinished_returnsUnfinishedAtLimit : luôn RUNNING, maxWait 3s → trả RUNNING sau 3 lần ngủ
 submit_async_doesNotWait               : finished == null, không gọi RunWaitQueryService
-submit_sync_waitsSyncMaxWait           : gọi awaitFinished(runId, PT10M)
-post_withoutExecution_returns202       : body có runId, không có run
+submit_sync_waitsSyncMaxWait           : gọi awaitFinished(runId, PT65M)
+submit_sync_unfinishedAtLimit_throws   : RUN_WAIT_TIMEOUT, message có runId, không gọi cancel
+post_withoutExecution_returns200       : body có runId, không có run
 post_syncDone_returns200_withRun       : data.run.status == "DONE"
-post_syncTimeout_returns202_withoutRun : data.status == "RUNNING", data.run == null
+post_syncTimeout_returns504            : mã TRADE_BOT_RUN_WAIT_TIMEOUT
+postBatch_async_returns200
 postBatch_sync_returns400              : mã PARAM_INVALID, không tạo run nào
 mcpCreateRun_sync_returnsRun           : kết quả tool có run
 ```
 
 - [ ] **Step 2:** chạy ba lớp test, thấy fail vì chưa có hành vi.
-- [ ] **Step 3: Code.** `execution` là component cuối của `RunCreateRequest`, `null` → `ASYNC`, giữ constructor cũ. Controller chỉ gọi `submit` (bỏ dependency `AiBacktestRunService` khỏi controller). `trade-bot.backtest.sync-max-wait: ${TRADE_BOT_BACKTEST_SYNC_MAX_WAIT:10m}`. Ingress `proxy-read-timeout: "630"`. Mô tả MCP tool nói rõ hai chế độ.
+- [ ] **Step 3: Code.** `execution` là component cuối của `RunCreateRequest`, `null` → `ASYNC`, giữ constructor cũ. Controller chỉ gọi `submit` (bỏ dependency `AiBacktestRunService` khỏi controller). Cả `create` và `createBatch` bỏ `@ResponseStatus(ACCEPTED)`. `trade-bot.backtest.sync-max-wait: ${TRADE_BOT_BACKTEST_SYNC_MAX_WAIT:65m}`. Ingress `proxy-read-timeout: "3930"`. Các test đang chờ 202 khi tạo run (`RunControllerTest`, `BacktestE2ETest`, `ControllerSecurityTest`) sửa sang 200 ở bước test đỏ; 202 của AI job và marketdata giữ nguyên. Mô tả MCP tool nói rõ hai chế độ.
 - [ ] **Step 4:** ba lớp test và `mvn test` pass.
 - [ ] **Step 5: Commit** `feat: backtest run supports sync and async execution`
 

@@ -145,12 +145,14 @@ Walk-forward mất trung bình khoảng 2 phút, lâu nhất đã đo 8 phút, k
 
 | `execution` | Trả về |
 |---|---|
-| `ASYNC` (mặc định, như hiện nay) | 202, `runId`; xem kết quả bằng `GET /v1/runs/{id}` |
-| `SYNC` | chờ run xong (`DONE`, `FAILED`, `CANCELLED`): 200, `runId`, `status`, `run` (giống `GET /v1/runs/{id}`) |
-| `SYNC` nhưng quá `TRADE_BOT_BACKTEST_SYNC_MAX_WAIT` (mặc định 10 phút) | 202, `runId`, `status`, không có `run`; run vẫn chạy tiếp |
+| `ASYNC` (mặc định) | trả 200 ngay với `runId`, run xử lý tiếp; xem kết quả bằng `GET /v1/runs/{id}` |
+| `SYNC` | chờ tới khi run xong (`DONE`, `FAILED`, `CANCELLED`) rồi mới trả: 200, `runId`, `status`, `run` (giống `GET /v1/runs/{id}`) |
+
+- `SYNC` không bao giờ trả 200 khi chưa có kết quả. Chặn trên là `TRADE_BOT_BACKTEST_SYNC_MAX_WAIT` (mặc định 65 phút, dài hơn thời hạn một run là 60 phút); quá mức đó thì trả lỗi 504 `TRADE_BOT_RUN_WAIT_TIMEOUT` kèm `runId`, run không bị huỷ.
+- Mã trả về của tạo run (đơn và theo lô) đổi từ 202 sang 200.
 
 - Chạy theo lô (`/runs/batch`) chỉ có `ASYNC`; gửi `SYNC` bị từ chối.
-- Ingress của trade-bot đang cắt lời gọi sau 60 giây, nên nâng `proxy-read-timeout` lên 630 giây (áp dụng cho mọi đường của trade-bot).
+- Ingress của trade-bot đang cắt lời gọi sau 60 giây, nên nâng `proxy-read-timeout` lên 3930 giây (áp dụng cho mọi đường của trade-bot). Phía gọi cũng phải đặt thời hạn chờ đủ dài.
 - Khối `backtest` của flow dùng chung cách chờ này nhưng chỉ chờ 20 giây mỗi lần (mục 4.4), để không giữ luồng của engine đang chạy dịch truyện.
 
 ## 5. Thay đổi theo service
@@ -198,7 +200,7 @@ Mỗi đợt deploy được riêng. Deploy `trade-bot-mcrs` trước `ai-agent-
 - **AC-14** Sửa prompt trên web có hiệu lực ở lần gọi kế tiếp, không deploy.
 - **AC-15** Khối `check` và `backtest` hiện "xong" trên dòng thời gian.
 - **AC-16** `CHAT_SESSION` qua MCP chạy như trước.
-- **AC-17** Tạo run với `SYNC` nhận được kết quả trong câu trả lời; `ASYNC` hoặc không gửi `execution` chạy như trước; quá thời hạn chờ thì nhận `runId`, run vẫn chạy.
+- **AC-17** `SYNC` chỉ trả 200 khi run đã xong, kèm kết quả; `ASYNC` hoặc không gửi `execution` trả 200 ngay với `runId` và run xử lý tiếp.
 
 ## 8. Những chỗ mình tự quyết (bạn xem và sửa)
 
