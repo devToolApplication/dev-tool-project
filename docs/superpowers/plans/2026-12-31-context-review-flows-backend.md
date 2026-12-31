@@ -19,6 +19,7 @@
 | 3 | 5 | c809aff | f0db61c | 01a2cd7d-7edc-7142-824b-c6fd74269e7a / 01a2cd85-3c12-7e70-afff-73cd10a86efd |
 | 4 | 6 | 5527e74 | c189e9b | 01a2cdb3-2f81-70e3-aa6d-d42c93bf8c49 / 01a2cdcd-45cc-74b0-8b78-608d301e72e7 |
 | 5 | 7 | 803a901 | e47c51d | 01a2ce56-edd3-7452-b58d-e7fe8753f5fd (code) |
+| 6 | 8 (ai-agent-mcrs) | 36c7e1f | 13b1f7a, 7abd7f3 | 01a2ce46-098c-73a1-9d77-8c92a7b79c9b / 01a2ce62-55ca-7a62-a5b9-994b01c71ed3 |
 
 ## Global Constraints
 
