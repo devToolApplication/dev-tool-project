@@ -6,13 +6,15 @@ Ngày: 2027-01-01. Trạng thái: chờ duyệt. Mockup đã duyệt: `docs/supe
 
 Xem lượng token AI đã dùng theo ngày, theo model, và bước nào của flow đang tốn nhất, để biết cần tối ưu ở đâu.
 
+Flow nào chạy trên `ai-agent-mcrs` thì tự có mặt, kể cả flow thêm sau này. Việc không chạy theo sơ đồ (job AI của trade hiện nay) chỉ nằm trong số tổng.
+
 **Không làm:** quy ra tiền; đặt hạn mức hay cảnh báo; xem theo từng truyện, chương hoặc từng task; thống kê token đăng nhập (đã có trang "Kết nối").
 
 ## 2. Hiện trạng
 
 - Token nằm ở `ai-agent-mcrs.ai_task_runs` (`result.execution.usage`), do `ai-agent-sdk-service` ghi. Chỉ có từ 25/12. Không tự xoá.
 - Flow và bước chỉ suy ra được từ `agent_tasks.idempotencyKey` của `ai-agent-mcrs` (`wf:{runId}:{nodeId}:{round}:{attempt}`). `agent_tasks` tự xoá sau khoảng 30 ngày.
-- `agent_tasks.usage` đang trống ở mọi bản ghi, không dùng được.
+- Ngày 01/01, `ai-agent-mcrs` và web đã merge phần hiện token theo từng bước của **một lượt chạy** (`feature/20261231_hien_token`). Màn này là tổng hợp nhiều lượt, không thay phần đó. Dữ liệu cũ trong `agent_tasks.usage` vẫn trống và bản ghi vẫn tự xoá, nên không lấy làm nguồn.
 
 ## 3. Các cách đã cân nhắc
 
@@ -69,12 +71,14 @@ Route `/ai-agent/token-usage`, menu AI Agent, quyền `AI_SDK_ACCOUNT_MANAGE`. T
 1. Thanh lọc: 7 ngày, 30 ngày, tuỳ chọn; provider; model; làm mới.
 2. Tổng token kèm thanh chia cache / vào mới / ra; không tính cache; hôm nay (ẩn nếu khoảng không chứa hôm nay); số task.
 3. Biểu đồ cột chồng theo ngày, nút Tất cả / Bỏ cache; cạnh đó là danh sách theo model.
-4. Bước tốn nhất: xếp giảm dần, lọc theo flow, hiện 6 dòng rồi "Xem đủ"; nhãn "x% là chạy lại" khi trên 30%; một câu tóm tắt cho bước đứng đầu.
+4. **Token theo sơ đồ flow**: chọn flow (lấy danh sách flow đã publish, không viết cứng), hiện đúng sơ đồ BPMN đang publish; mỗi ô AI task gắn số token và % trong flow, ô tốn nhất tô khác màu, ô chưa chạy ghi "chưa có". Dưới sơ đồ là bảng cùng số liệu, sắp giảm dần (lần gọi, chạy lại, trung bình một lần, token, tỷ trọng), để đọc được khi không nhìn sơ đồ.
+   - Node chạy trong khoảng xem nhưng không còn trong sơ đồ (bản cũ) gom vào một dòng mở ra được, không tính vào % của sơ đồ.
+   - Sơ đồ và danh sách flow lấy từ API quản trị workflow sẵn có của `ai-agent-mcrs`; chỉ đọc, dùng lại thư viện BPMN web đang có.
 5. Bảng từng ngày, mới nhất trước; Tải CSV tạo ngay trên trình duyệt từ `days[]`.
 
 Điện thoại: một cột, bảng ngày chỉ còn Ngày và Tổng. Sáng và tối theo theme hiện có.
 
-Dùng shared component và i18n theo rule FE. Web chưa có biểu đồ cột và thanh xếp hạng: thêm vào `shared/ui/patterns` bằng HTML và CSS, không thêm thư viện. Nút và phần dữ liệu biểu đồ đọc được bằng bàn phím và trình đọc màn hình.
+Dùng shared component và i18n theo rule FE. Web chưa có biểu đồ cột và gắn số lên sơ đồ chỉ đọc: thêm vào `shared/ui/patterns` bằng HTML và CSS, không thêm thư viện. Nút và phần dữ liệu biểu đồ đọc được bằng bàn phím và trình đọc màn hình.
 
 **Trạng thái:** đang tải (khung chờ); lỗi (thông báo và nút thử lại); không có số liệu (nói rõ số liệu có từ `dataFrom`); không có bước nào (chỉ phần 4 hiện trống).
 
@@ -82,11 +86,11 @@ Dùng shared component và i18n theo rule FE. Web chưa có biểu đồ cột v
 
 - sdk: gộp theo ngày đúng múi giờ (run lúc 23:30 và 00:30 giờ Việt Nam); chuẩn hoá ba provider; lọc; khoảng sai; 401/403/200; `usageContext` được lưu và không làm đổi prompt; script nạp bù chạy hai lần cho cùng kết quả.
 - mcrs: `usageContext` đúng cho lần đầu, vòng lặp và resume.
-- web: service, trang (bốn trạng thái, đổi bộ lọc, CSV), hai component biểu đồ.
+- web: service, trang (bốn trạng thái, đổi bộ lọc, đổi flow, node của bản cũ, CSV), biểu đồ cột, sơ đồ gắn số.
 
 ## 6. Nghiệm thu
 
-Tổng theo ngày trên màn khớp truy vấn trực tiếp vào Mongo; một chương dịch mới hiện đúng bước; prompt của task không đổi so với trước.
+Tổng theo ngày trên màn khớp truy vấn trực tiếp vào Mongo; một chương dịch mới hiện đúng ô trên sơ đồ; prompt của task không đổi so với trước.
 
 ## 7. Để người làm quyết
 
