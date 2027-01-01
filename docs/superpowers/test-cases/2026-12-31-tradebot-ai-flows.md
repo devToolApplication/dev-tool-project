@@ -314,12 +314,14 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: experiment budget còn ít nhất 1; `backtest-wait=20s`; run mới còn RUNNING.
 - Bước và dữ liệu: prepare tạo WALK_FORWARD run từ hypothesis/searchSpace, sau 20 giây chưa xong; gọi lại sau restart.
 - Kết quả đo được: lần đầu gọi wait đúng tối đa 20 giây và trả Pending(resourceRef=runId); lần sau dùng lại cùng runId; số experiment = 1, số run = 1.
+- Dữ liệu test giống thật: job đã có link `SETUP` do bước draft ghi; khối nhận `Clock` (test dùng đồng hồ cố định, không phụ thuộc ngày chạy).
 
 #### UT-39 — Backtest mọi outcome, ngân sách và timeout 25 phút
 - AC: AC-08, AC-09, AC-10. Repo/lớp test dự kiến: `TB` — `BacktestFlowBlockTest`.
 - Điều kiện đầu: các run giả lập DONE/pass, DONE/fail, FAILED, CANCELLED, budget hết, và RUNNING quá 25 phút.
 - Bước và dữ liệu: prepare từng run; thử thêm job đã STOPPED.
 - Kết quả đo được: pass→PASS; fail/FAILED/CANCELLED→FAIL có reason/errorCode; hết budget→EXHAUSTED; quá 25 phút gọi cancel đúng 1 lần rồi FAIL; job STOPPED trả STOP và tạo 0 run.
+- Bổ sung: tạo run lỗi tạm (lỗi hạ tầng hoặc `AppException` 5xx) thì lỗi được ném ra để flow thử lại, không tính là một vòng `fail`; job không có link `SETUP` → FAIL có reason, không tạo experiment hay run.
 
 #### UT-40 — Explore report tính passCount và bestRunId
 - AC: AC-08. Repo/lớp test dự kiến: `TB` — `ExploreReportFlowBlockTest`.
@@ -332,6 +334,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: Mongo thật test, experiment budget 2, run đầu fail và run thứ hai pass.
 - Bước và dữ liệu: draft→check→backtest(fail)→draft→check→backtest(pass)→report→end DONE.
 - Kết quả đo được: job SUCCEEDED; `passCount=1`; `bestRunId` trỏ run pass; có một experiment và hai backtest runs.
+- Mock đường ghi link đúng như production: tạo experiment/run thì job có link `EXPERIMENT`/`RUN`.
 
 #### UT-42 — BPMN draft/explore đi đúng nhánh và hiện bước non-AI xong
 - AC: AC-07, AC-08, AC-15. Repo/lớp test dự kiến: `AG` — `TradebotExploreEngineTest`, `TradebotFlowDefinitionTest`.
@@ -344,6 +347,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: tập job queued gồm REVIEW_RUN, COMPARE_RUNS, REPLY_THREADS, DRAFT_RULE, EXPLORE_IDEA và CHAT_SESSION.
 - Bước và dữ liệu: kiểm policy, chạy `AiPlaybookSeeder`, gọi tool `tradebot_start_ai_session` với budget 1.
 - Kết quả đo được: mọi queued job type đều có workflowKey; seeder chỉ còn playbook CHAT_SESSION; MCP mở đúng 1 CHAT_SESSION RUNNING và không tạo workflow run.
+- Sau phase 3 không còn job mới đi agent task. Test e2e cho job cũ (`AiJobE2ETest`, `McpEndToEndTest`) nạp thẳng dữ liệu như đang có lúc deploy (playbook cũ version ≥ 1, job RUNNING có `agentTaskId`) rồi giữ nguyên các kiểm tra guard, log, callback, huỷ task.
 
 ### Phase 4 — Signal grade và setup watch
 
