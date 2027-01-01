@@ -23,6 +23,12 @@
 | 3 draft + explore | 9–12 | chưa bắt đầu | | |
 | 4 signal-grade + setup-watch | 13–16 | chưa bắt đầu | | |
 
+**Phát hiện khi chạy stack local (`tools/local-e2e`), 2027-01-01:**
+- `ReviewFlowBlock` khai outcome `done` → `AG` từ chối publish `tradebot.review` (`BRANCH_REQUIRED`). Khối đi thẳng phải để `outcomes` rỗng. Sửa trong phase 2.
+- Image `ai-agent-sdk-service` chỉ tạo workspace `novel-translate`; `AG` giao việc với thư mục `trade-bot` → 400. Khi khai agent `trade-bot-flow-agent` (mục deploy 1) phải thêm thư mục này vào `Dockerfile` và volume.
+- `AG` chỉ publish flow seed lúc khởi động và cần đọc được danh sách khối của `TB`: deploy `TB` trước, `AG` sau (hoặc khởi động lại `AG`).
+- Role và audience cần cho luồng này đã có sẵn trong realm thật (mục deploy 2).
+
 ## Global Constraints
 
 - AI không duyệt, tắt hay sửa setup đã duyệt. AI chỉ tạo bản nháp.
