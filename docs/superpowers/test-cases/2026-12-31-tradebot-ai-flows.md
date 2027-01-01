@@ -432,6 +432,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: DTO signal có `grade={level:"STRONG",comment:"e2e-tradebot-ai-flows-grade"}`; ca phụ không có grade.
 - Bước và dữ liệu: map DTO; render open signals và signal history với cả hai fixtures.
 - Kết quả đo được: model grade giữ nguyên level/comment; cả hai panel hiển thị nhãn STRONG và comment; signal không grade không có nhãn/comment grade; key i18n vi/en khớp.
+- Bổ sung: hiện nhãn đã dịch, không hiện mã enum: vi `Mạnh` / `Trung bình` / `Yếu`, en `Strong` / `Normal` / `Weak` cho STRONG / NORMAL / WEAK.
 
 ## E2E-xx — Môi trường thật
 
