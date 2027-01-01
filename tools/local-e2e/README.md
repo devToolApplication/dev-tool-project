@@ -13,6 +13,7 @@ Cần: Docker có Compose, `bash`, `openssl`, `curl`, Java của service. Trên 
 ./run-service.sh ai-agent-mcrs <jar ai-agent>    # ai-agent đọc danh sách khối của trade-bot khi publish flow
 (cd <repo ai-agent-sdk-service> && npm ci && npm run build)   # cần NODE_AUTH_TOKEN đọc được GitHub Packages
 ./run-sdk.sh <repo ai-agent-sdk-service>         # phần chạy AI thật, cần biến NINE_ROUTER_API_KEY
+./run-web.sh <repo dev-tool-web>                  # web ở http://localhost:4200, cần npm ci trước
 docker compose down -v                           # dọn sạch, mất dữ liệu
 ```
 
