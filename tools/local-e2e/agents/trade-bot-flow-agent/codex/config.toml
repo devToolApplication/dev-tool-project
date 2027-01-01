@@ -1,0 +1,9 @@
+model_provider = "OpenAI"
+model = "gpt-6-luna"
+model_reasoning_effort = "xhigh"
+cli_auth_credentials_store = "file"
+
+[model_providers.OpenAI]
+requires_openai_auth = true
+name = "OpenAI"
+base_url = "https://9router.169.58.153.62.nip.io/v1"

@@ -1,0 +1,8 @@
+{
+  "code": "trade-bot-flow-agent",
+  "name": "Trade Bot Flow Agent",
+  "default_provider": "codex",
+  "providers": ["codex"],
+  "skills": [],
+  "mcp": []
+}
