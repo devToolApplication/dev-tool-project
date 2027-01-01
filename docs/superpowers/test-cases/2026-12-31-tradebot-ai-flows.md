@@ -267,7 +267,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - AC: AC-03, AC-04, AC-06. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `ReplyFlowBlockTest`.
 - Điều kiện đầu: đầu ra AI đúng schema ở UT-54: `params` có đủ mọi khoá, khoá không dùng là `null`; `count: null`; một câu trả lời có `assessment: null`.
 - Bước và dữ liệu: `apply` review có bằng chứng `TRADE` (`instrumentId`, `tradeNo`) và `TRADES_FILTER` (`window`); `apply` reply có và không có `assessment`.
-- Kết quả đo được: dữ liệu lưu xuống chỉ còn các khoá `params` khác `null`; review được lưu, không báo khoá lạ; reply không có `assessment` được đăng với `assessment = null`.
+- Kết quả đo được: dữ liệu lưu xuống chỉ còn các khoá `params` khác `null`; review được lưu, không báo khoá lạ; reply không có `assessment` được đăng với `assessment = null`. Mọi đầu ra giả đi qua `FlowStepCommandService.applyResult` (kể cả integration test) phải đúng schema strict: đủ mọi key, trường không dùng là `null`.
 
 ### Phase 3 — Draft, check, backtest, explore
 
