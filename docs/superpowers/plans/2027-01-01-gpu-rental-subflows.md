@@ -14,9 +14,11 @@
 
 | Task | Test đỏ | Code xanh |
 |---|---|---|
-| 1. Bước huỷ máy | | |
-| 2. Ba luồng BPMN | | |
-| 3. Job chết trong luồng con | | |
+| 1. Bước huỷ máy | 4c5d9d6 | 10d28a2 |
+| 2. Ba luồng BPMN | 5cb54d2 | 5d53ca5 |
+| 3. Job chết trong luồng con | 94d1d7d | fb2e7c5 |
+
+Code ở nhánh `feature/20270101_gpu_rental_subflows` của `ai-agent-mcrs` (chưa push, chưa merge). E2E và deploy chưa làm.
 
 ## Global Constraints
 
