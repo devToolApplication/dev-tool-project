@@ -418,6 +418,8 @@ explore: draft → check → branch{pass → backtest; fail → rounds(3){retry 
          report → end
 ```
 
+`rounds(N)` = tối đa N lượt **làm lại** (`CheckRoundsDelegate`), nên draft tối đa 4 lần soạn, explore tối đa 11 backtest; ngân sách job vẫn là trần.
+
 Task AI: `dt:retry="1"`, có nhánh chờ model. `draft` vai `review`, `explore-report` vai `cheap`. Một prompt `tradebot.draft` dùng cho cả hai flow.
 
 - [ ] **Step 1: Test đỏ**

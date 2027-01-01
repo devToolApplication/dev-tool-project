@@ -336,8 +336,8 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 #### UT-42 — BPMN draft/explore đi đúng nhánh và hiện bước non-AI xong
 - AC: AC-07, AC-08, AC-15. Repo/lớp test dự kiến: `AG` — `TradebotExploreEngineTest`, `TradebotFlowDefinitionTest`.
 - Điều kiện đầu: engine in-memory, provider giả trả outcome có kiểm soát.
-- Bước và dữ liệu: test draft check fail hết 3 round; explore fail rồi pass; explore luôn fail 10 backtest rồi report; provider backtest trả 503 2 lần rồi SKIP.
-- Kết quả đo được: BPMN 0 problem; draft dừng sau đúng 3 round; explore đi lại draft khi fail, report sau đúng 10 backtest; 503 được retry, SKIP tiếp tục; check/backtest timeline FINISHED, end status DONE ở các nhánh report.
+- Bước và dữ liệu: test draft check fail hết `maxRounds=3` lượt làm lại; explore fail rồi pass; explore luôn fail hết `maxRounds=10` lượt làm lại rồi report; provider backtest trả 503 2 lần rồi SKIP.
+- Kết quả đo được: BPMN 0 problem; draft dừng sau đúng 4 lần check (1 lượt đầu + 3 lượt làm lại); explore đi lại draft khi fail, report sau đúng 11 backtest (1 + 10); 503 được retry, SKIP tiếp tục; check/backtest timeline FINISHED, end status DONE ở các nhánh report.
 
 #### UT-43 — Bỏ playbook dispatch nhưng giữ CHAT_SESSION qua MCP
 - AC: AC-16. Repo/lớp test dự kiến: `TB` — `AiJobFlowPolicyTest` (case `policy_everyQueuedType_hasWorkflowKey`), `AiPlaybookSeederTest` (case `seeder_seedsOnlyChatSession`), test MCP phiên chat hiện có.
@@ -485,13 +485,13 @@ Các biến `E2E_*` mới chỉ là tên cấu hình cần cấp; chỉ `E2E_APP
 - AC: AC-07. Repo kiểm: `TB`, `AG`, `ai-agent-sdk-service`; file dự kiến `TB/e2e/tradebot-ai-flows/`.
 - Điều kiện đầu: catalog rule thật có ít nhất một kind hợp lệ; setup APPROVED độc lập `e2e-tradebot-ai-flows-approved-guard`.
 - Bước và dữ liệu: tạo DRAFT_RULE với descriptions `e2e-tradebot-ai-flows-draft-valid` và `e2e-tradebot-ai-flows-draft-invalid`; chạy nhánh output hợp lệ và nhánh validation fail lặp tới giới hạn.
-- Kết quả đo được: output hợp lệ tạo setup status DRAFT; mọi setup tạo từ job vẫn DRAFT; nhánh lỗi chạy không quá 3 lượt check/retry rồi job FAILED; setup APPROVED ban đầu giữ status và compiled rule reference nguyên vẹn.
+- Kết quả đo được: output hợp lệ tạo setup status DRAFT; mọi setup tạo từ job vẫn DRAFT; nhánh lỗi chạy đúng 1 lượt đầu + 3 lượt làm lại (4 lần check) rồi job FAILED; setup APPROVED ban đầu giữ status và compiled rule reference nguyên vẹn.
 
 #### E2E-10 — Explore summary cho pass, budget exhausted và rounds exhausted
 - AC: AC-08, AC-15. Repo kiểm: `TB`, `AG`, `ai-agent-sdk-service`; file dự kiến `TB/e2e/tradebot-ai-flows/`.
-- Điều kiện đầu: dữ liệu nến thật và setup hợp lệ; mỗi job có experiment budget độc lập; `dt:maxRounds` theo flow (3 draft/check, 10 backtest).
-- Bước và dữ liệu: chạy ba EXPLORE_IDEA `e2e-tradebot-ai-flows-explore-pass`, `e2e-tradebot-ai-flows-explore-budget`, `e2e-tradebot-ai-flows-explore-rounds`: pass ở vòng 2; budget=1 nhưng backtest chưa pass; budget đủ nhưng backtest fail tới 10 vòng.
-- Kết quả đo được: cả ba kết thúc qua report; pass case `passCount=1` và bestRunId trỏ run pass; budget case status/output exhausted với summary; rounds case dừng sau 10 backtest, report có `bestRunId=null` nếu không pass; timeline check/backtest có FINISHED hiển thị “xong”.
+- Điều kiện đầu: dữ liệu nến thật và setup hợp lệ; mỗi job có experiment budget độc lập; `dt:maxRounds` theo flow (3 draft/check, 10 backtest) là số lượt làm lại, không tính lượt đầu.
+- Bước và dữ liệu: chạy ba EXPLORE_IDEA `e2e-tradebot-ai-flows-explore-pass`, `e2e-tradebot-ai-flows-explore-budget`, `e2e-tradebot-ai-flows-explore-rounds`: pass ở vòng 2; budget=1 nhưng backtest chưa pass; budget đủ nhưng backtest fail hết 10 lượt làm lại.
+- Kết quả đo được: cả ba kết thúc qua report; pass case `passCount=1` và bestRunId trỏ run pass; budget case status/output exhausted với summary; rounds case dừng sau 11 backtest (1 + 10 lượt làm lại), report có `bestRunId=null` nếu không pass; timeline check/backtest có FINISHED hiển thị “xong”.
 
 #### E2E-11 — Backtest qua nhiều prepare và timeout 25 phút
 - AC: AC-09. Repo kiểm: `TB`, `AG`; file dự kiến `TB/e2e/tradebot-ai-flows/`.
