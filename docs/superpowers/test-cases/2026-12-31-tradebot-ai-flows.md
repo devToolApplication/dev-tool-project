@@ -131,6 +131,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: run đang active; handler nhận end/waiting từ callback.
 - Bước và dữ liệu: gửi end DONE hai lần; gửi waiting với `until=t0+90m`, rồi `until=null` ở run riêng.
 - Kết quả đo được: end chỉ gọi handler một lần; deadline waiting lần đầu là `until+60m`; `until=null` đặt deadline `t0+60m`; status job vẫn RUNNING. Thời hạn 60 phút chỉ được cộng một lần, ở `AiJobFlowCommandService`; `FlowRunEventCommandService` chuyển `until` (kể cả `null`) cho handler không đổi.
+- Bổ sung: mỗi lượt có một bản ghi `ai_flow_runs` do `TB` tự lưu (test không được chèn sẵn). Với Mongo thật, lượt của job chưa từng được chèn tay: `prepare` → `result` → `end DONE` đưa job sang `SUCCEEDED`; `end` lần hai không gọi handler nữa; `end` đến mà chưa từng có `prepare` vẫn đóng job.
 
 #### UT-17 — Callback controller bảo vệ đủ bốn endpoint
 - AC: AC-01, AC-02, AC-10. Repo/lớp test dự kiến: `TB` — `WorkflowRunCallbackControllerTest`.
@@ -155,6 +156,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: job REVIEW_RUN đã claim; cổng flow lần lượt ném lỗi unavailable và rejected.
 - Bước và dữ liệu: dispatch qua từng lỗi.
 - Kết quả đo được: job chuyển FAILED đúng một lần với `AGENT_UNAVAILABLE` hoặc `AGENT_REJECTED`; không tạo agent task, không để QUEUED bị claim lặp.
+- Bổ sung: kiểm bằng `AiJobRunner` nối với `AiJobFlowCommandService` thật (chỉ mock `FlowRunPort` và repository): 4xx thì job `FAILED` với `AGENT_REJECTED`, 5xx thì `AGENT_UNAVAILABLE`.
 
 #### UT-21 — Stop huỷ flow và backtest đang chờ
 - AC: AC-10. Repo/lớp test dự kiến: `TB` — `AiJobStopCommandServiceTest`, `AiJobFlowCommandServiceTest`.
@@ -174,6 +176,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: kiểm policy timeout; gọi extend deadline với `until=t0+2h` và `null`.
 - Kết quả đo được: EXPLORE_IDEA có timeout 360 phút, REVIEW_RUN 60 phút; deadline lần lượt `t0+3h` và `t0+60m`.
 - Bổ sung: mỗi lần đọc job trả một entity mới để kiểm riêng từng deadline.
+- Bổ sung: lùi hạn là một lệnh cập nhật có điều kiện `status = RUNNING` (không lưu đè cả document), job đã dừng không bị đưa về `RUNNING`.
 
 #### UT-24 — Review prepare giới hạn dữ liệu và target mất hiệu lực
 - AC: AC-03, AC-04. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`.
