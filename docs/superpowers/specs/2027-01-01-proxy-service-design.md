@@ -36,6 +36,7 @@ Thế nào là xong, làm từ chính desktop đó:
 - Desktop chỉ dùng được HTTPS cổng 443 tới domain.
 - Chạy trên cụm k8s hiện có, sau ingress-nginx.
 - Theo `backend-nodejs-coding-rules.md`, `be-keycloak-authorization-rules.md`, `deployment-k8s-rules.md`. Chỗ lệch ghi ở mục 9.
+- Desktop vào được domain `nip.io` và dùng được WebSocket (người dùng xác nhận 2027-01-01).
 - Server phải tự vào được các trang bị chặn (chưa kiểm tra).
 
 ## 4. Các cách đã cân nhắc
@@ -73,7 +74,7 @@ Desktop (chỉ trình duyệt / curl có sẵn)
 
 Trang lạ duyệt qua proxy chạy JavaScript trên `browse.<domain>`. Tách domain để nó không đọc được phiên, key và token nằm ở `proxy.<domain>`. Cũng vì vậy giao diện không đặt trong `dev-tool-web`.
 
-Domain lấy từ cấu hình. Mặc định dùng domain `nip.io` của cụm; nếu desktop chặn `nip.io` thì đổi sang domain khác, và nên để `browse` ở một domain gốc khác hẳn.
+Domain lấy từ cấu hình. Mặc định dùng domain `nip.io` của cụm (desktop vào được). Nếu có thêm domain riêng thì nên để `browse` ở một domain gốc khác hẳn.
 
 ### 5.2. Người dùng thấy gì
 
@@ -142,7 +143,7 @@ ANY https://proxy.<domain>/v1/fwd/https/api.example.com/v1/x?q=1
 
 ## 6. Thứ tự làm
 
-1. **Kiểm tra trước khi viết tiếp:** deploy một trang thử; từ desktop mở được cả hai domain và WebSocket đi qua được; từ server vào được trang bị chặn. Hỏng bước nào thì dừng và xem lại thiết kế.
+1. **Kiểm tra trước khi viết tiếp:** từ server vào được trang bị chặn. Không được thì dừng và xem lại thiết kế.
 2. Đăng nhập, quyền, chặn đích nội bộ, log.
 3. Tải file và `/v1/fwd`.
 4. Duyệt web.
