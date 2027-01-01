@@ -41,7 +41,7 @@ sub process BPMN riêng, luồng nào cần thì gọi. Luồng audio chuyển s
 
 - Xin máy. Hết máy thì 10 phút xin lại, quá 24 giờ thì trả `GIVE_UP`.
 - Có máy thì 30 giây kiểm tra một lần tới khi cài xong (giới hạn cài như hiện tại).
-- Cài lỗi: gọi luồng huỷ máy (máy hỏng). Còn được đổi (dưới 2 máy) thì xin máy khác, hết thì trả `LOST`.
+- Cài lỗi: gọi luồng huỷ máy (máy hỏng), bỏ mã máy khỏi job. Còn được đổi (dưới 2 máy) thì xin máy khác, hết thì trả `LOST`.
 - Kết quả trả về luồng cha trong `rentalState`: `READY`, `GIVE_UP` hoặc `LOST`.
 
 ### Luồng huỷ máy: `aiAgent.gpu.release.sub` (`processes/gpu-release.bpmn20.xml`)
@@ -62,8 +62,9 @@ sub process BPMN riêng, luồng nào cần thì gọi. Luồng audio chuyển s
 Khác với hiện tại:
 
 - "Xin máy", "chờ", "kiểm tra máy" thay bằng một ô gọi luồng thuê máy.
-- Mất máy khi gửi, hỏi tiến độ hoặc lưu: bước mới **trả chương đang chạy về hàng đợi** (cách tính số lần thử
-  giữ như hiện tại), rồi gọi luồng huỷ máy, rồi xin máy khác nếu còn được đổi.
+- Mất máy khi gửi, hỏi tiến độ hoặc lưu: gọi luồng huỷ máy, rồi bước mới **bỏ máy và trả chương đang chạy về
+  hàng đợi** (cách tính số lần thử giữ như hiện tại), rồi xin máy khác nếu còn được đổi. Huỷ phải đi trước vì
+  bước bỏ máy xoá mã máy khỏi job.
 - Xong việc: "Kết thúc lô" rồi gọi luồng huỷ máy.
 - Các bước gửi, hỏi tiến độ, lưu chỉ **báo** mất máy, không tự huỷ máy nữa.
 
