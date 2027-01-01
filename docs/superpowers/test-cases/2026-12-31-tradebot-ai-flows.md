@@ -228,18 +228,21 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: run A/B tồn tại với summary, metrics, verdict.
 - Bước và dữ liệu: lần lượt apply winner A, B, NONE; sau đó `winner=OTHER`; thử prepare với run B không tồn tại.
 - Kết quả đo được: A/B/NONE được lưu đúng; OTHER trả `unusable`, không ghi comparison; missing run trả STOP có reason.
+- Bổ sung: `runA`/`runB` lấy đúng hai run của job, có `paramDiff` và `note` của job. Đi qua luồng thật `prepare → result → end` với Mongo: job `SUCCEEDED`, `result` có `winner`, `summary`, `keyDifferences`.
 
 #### UT-32 — Reply giới hạn 20 thread và xử lý danh sách rỗng
 - AC: AC-06. Repo/lớp test dự kiến: `TB` — `ReplyFlowBlockTest`.
 - Điều kiện đầu: có 21 thread AWAITING_AI và 1 thread AI_REPLIED.
 - Bước và dữ liệu: prepare với `allAwaiting=true`; ca khác không có thread đang chờ.
 - Kết quả đo được: data có tối đa 20 thread AWAITING_AI, không chứa AI_REPLIED; danh sách rỗng trả `Done(DONE,{replied:[],skipped:[]})`.
+- Bổ sung: mỗi thread trong data có `threadId`, tiêu đề hoặc mốc neo và toàn bộ tin nhắn (người viết, nội dung), đủ để AI trả lời; `note` là ghi chú của job.
 
 #### UT-33 — Reply từng thread, bỏ qua từng lỗi riêng
 - AC: AC-06. Repo/lớp test dự kiến: `TB` — `ReplyFlowBlockTest`.
 - Điều kiện đầu: prepared có thread t1/t2; t2 đóng giữa prepare/apply; t3 không nằm trong prepared; t4 không có reply; run phụ có replies=[] và skipped=[].
 - Bước và dữ liệu: apply replies cho t1/t2/t3/t4 và output rỗng.
 - Kết quả đo được: t1 được post đúng 1 lần; t2/t3/t4 nằm trong skipped với reason không rỗng; thread hợp lệ vẫn được trả lời; output hoàn toàn rỗng trả `unusable`.
+- Bổ sung: trước khi post phải đọc lại thread, chỉ post khi còn `AWAITING_AI` (chạy lại `apply` sau lỗi giữa chừng không post trùng). Đi qua `ThreadCommandService` thật với Mongo: thread chuyển `AI_REPLIED`, job `SUCCEEDED`.
 
 #### UT-34 — Seed compare/reply và prompt
 - AC: AC-05, AC-06, AC-14. Repo/lớp test dự kiến: `AG` — `TradebotFlowDefinitionTest`, `FlowSeederTest`.
