@@ -458,6 +458,12 @@ E2E chạy Chromium thật và service từ nhánh feature, không mock API/SDK,
 - Bước và dữ liệu: gọi `prepare` rồi đưa `data` qua `FlowStepJsonCodec` thật (không mock); chạy cả hai khối qua `FlowStepCommandService.prepare` nếu được.
 - Kết quả đo được: không ném lỗi "JSON-compatible"; giải mã lại giữ nguyên `signal.id`, mã setup, `barTime` dạng chuỗi ISO, nến và danh sách `recentSignals`.
 
+#### UT-65 — `AG` lưu được dữ liệu khối có khoá chứa dấu chấm
+- AC: AC-12. Repo/lớp test dự kiến: `AG` — test mapping Mongo của `AgentTaskEntity` bằng converter đúng cấu hình ứng dụng.
+- Điều kiện đầu: `inputData`/`requestContext` có khoá `trend.maSlow` ở nhiều tầng (map lồng, map trong list), giống `signal.facts` của trade-bot.
+- Bước và dữ liệu: ghi entity qua converter rồi đọc lại; chạy cả đường lưu thật nếu có Mongo.
+- Kết quả đo được: không ném `MappingException`; đọc lại giữ nguyên tên khoá có dấu chấm và giá trị; dữ liệu cũ không có dấu chấm đọc như trước; prompt ghép từ dữ liệu vẫn thấy khoá gốc.
+
 ### Điều kiện môi trường
 
 | Thành phần | URL/biến môi trường cần có | Điều kiện cụ thể |
