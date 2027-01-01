@@ -302,6 +302,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: ai_flow_steps có round trước `failReason=ZERO_SIGNALS`.
 - Bước và dữ liệu: prepare `DRAFT_RULE`; apply job EXPLORE_IDEA output có `setup=null`.
 - Kết quả đo được: previousRounds chứa `ZERO_SIGNALS`; EXPLORE_IDEA thiếu setup trả `unusable`, không ghi rule hoặc setup.
+- Bổ sung: vòng mà tạo backtest run bị từ chối (ví dụ search space sai) hoặc hết ngân sách cũng nằm trong `previousRounds` kèm lý do, dù chưa có run.
 - Bổ sung: vòng bị `check` đánh `fail` cũng nằm trong `previousRounds` kèm `failReason` (không chỉ vòng đã backtest), kiểm qua đường thật `ai_flow_steps`.
 
 #### UT-37 — Check validate rule/setup và biên 0 tín hiệu
