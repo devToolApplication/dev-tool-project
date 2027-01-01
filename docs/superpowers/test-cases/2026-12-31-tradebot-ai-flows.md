@@ -418,6 +418,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: setup APPROVED có approval run; thread create input có nội dung `e2e-tradebot-ai-flows-watch`.
 - Bước và dữ liệu: gọi `openByAi` bằng actor người, rồi actor AI; thread AI gửi message theo state machine từ AWAITING_AI.
 - Kết quả đo được: actor người ném 403; actor AI tạo 1 thread neo `AnchorType.RUN` đúng approval runId và status là trạng thái do `ThreadStateMachine.onAiMessage(AWAITING_AI)` trả về (`statusWaitingForUser`).
+- Bổ sung (chữ ký): `openByAi(command, actor, flowRunId)`; id luồng suy ra từ `flowRunId` (cùng `flowRunId` → trả luồng đã có, kể cả khi hai lượt apply chạy đồng thời; `flowRunId` khác → luồng mới dù cùng run phê duyệt). Test cũ chỉ đổi lời gọi cho khớp chữ ký.
 
 #### UT-50 — Setup-watch chỉ tạo một thread và giữ APPROVED
 - AC: AC-13. Repo/lớp test dự kiến: `TB` — `SetupWatchFlowBlockTest`.

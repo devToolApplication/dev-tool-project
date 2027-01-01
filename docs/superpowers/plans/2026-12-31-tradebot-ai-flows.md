@@ -487,7 +487,7 @@ block_apply_setsGrade ; block_apply_unknownLevel_unusable ; block_prepare_signal
 **Interfaces:**
 - `boolean SetupWatchPolicy.shouldAnalyze(int closedSignals, Double deltaExpectancyR, Instant lastWatchedAt, Instant now)`: `>= 10`, `<= -0.2`, chưa phân tích trong 7 ngày; `delta == null` → false.
 - `POST /v1/internal/ai-watch/tick` (`Permissions.SERVICE`) → `{opened: [setupCode], skipped: int}`; cờ tắt → `opened: []`. Số liệu từ `LiveVsBacktestQueryService.compare(code)`.
-- `DiscussionThread ThreadCommandService.openByAi(ThreadCreateCommand command, Actor actor)`: chỉ actor AI; luồng ở trạng thái "chờ người" (trạng thái `ThreadStateMachine.onAiMessage` trả ra từ `AWAITING_AI`); neo `AnchorType.RUN` vào `setup.approval().runId()`.
+- `DiscussionThread ThreadCommandService.openByAi(ThreadCreateCommand command, Actor actor, String flowRunId)` (chống trùng theo `flowRunId`): chỉ actor AI; luồng ở trạng thái "chờ người" (trạng thái `ThreadStateMachine.onAiMessage` trả ra từ `AWAITING_AI`); neo `AnchorType.RUN` vào `setup.approval().runId()`.
 - Khối data: `setupCode, comparison, recentSignals` (20 đã đóng gần nhất), `previousErrors`; output `{summary, suggestion}`.
 
 - [ ] **Step 1: Test đỏ**
