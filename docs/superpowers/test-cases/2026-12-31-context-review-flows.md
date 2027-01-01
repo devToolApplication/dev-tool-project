@@ -125,3 +125,4 @@ Không mock. Case cần fault injection, failpoint hoặc model thử quota (E2E
 | ID | AC | Bước | Kết quả mong đợi |
 |---|---|---|---|
 | UT-36 | AC-01 | mcrs: chép `blocks.json` hiện tại của `novel-translate-service` vào contract fixture, đọc bằng `HttpBlockProvider`, chạy `FlowValidator` cho `translation.check`, `translation.audit` và ba luồng cũ | Không có lỗi validate. `HttpBlockProviderTest` cập nhật số block theo fixture mới. Không sửa fixture để né lỗi: lỗi thì sửa luồng hoặc catalogue |
+| UT-37 | AC-05, AC-09 · sửa lỗi sau E2E | Đợt CHECK có một chương đang chờ trong hàng đợi và một chương đang chạy | Huỷ đợt (và huỷ riêng từng chương); đọc lại chapter-checks; sau đó soát lại chính hai chương đó | Mọi check chưa xong của phần bị huỷ thành `CANCELLED`, không còn `RUNNING`; check đã `READY`/`NEEDS_LOOK` giữ nguyên; bản dịch không đổi; soát lại tạo được lượt mới |
