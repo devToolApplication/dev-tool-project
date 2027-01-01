@@ -1,6 +1,6 @@
 # Màn "Token đã dùng"
 
-Ngày: 2027-01-01. Trạng thái: chờ duyệt. Mockup đã duyệt: `docs/superpowers/mockups/token-usage.html` (kèm ảnh sáng, tối, điện thoại).
+Ngày: 2027-01-01. Trạng thái: đã duyệt, có plan ở `docs/superpowers/plans/2027-01-01-token-usage-screen.md`. Mockup đã duyệt: `docs/superpowers/mockups/token-usage.html` (kèm ảnh sáng, tối, điện thoại).
 
 ## 1. Mục đích
 
@@ -43,7 +43,7 @@ Flow nào chạy trên `ai-agent-mcrs` thì tự có mặt, kể cả flow thêm
 
 **Nạp bù một lần:** script trong repo sdk ghép `agent_tasks.sdkTaskId = ai_task_runs.taskId` rồi điền `usageContext` cho run cũ, chạy lại được, có chế độ chỉ đếm. Phải chạy **trước 27/01**, là lúc bản ghi đầu tiên bị xoá. Chạy trên DB thật phải hỏi người dùng trước.
 
-### 4.2 API (sdk, module `ai-task`)
+### 4.2 API (sdk, module `token-usage`)
 
 `GET /v1/admin/token-usage?from=2026-12-25&to=2027-01-01&provider=&model=`
 
@@ -73,7 +73,7 @@ Route `/ai-agent/token-usage`, menu AI Agent, quyền `AI_SDK_ACCOUNT_MANAGE`. T
 3. Biểu đồ cột chồng theo ngày, nút Tất cả / Bỏ cache; cạnh đó là danh sách theo model.
 4. **Token theo sơ đồ flow**: chọn flow (lấy danh sách flow đã publish, không viết cứng), hiện đúng sơ đồ BPMN đang publish; mỗi ô AI task gắn số token và % trong flow, ô tốn nhất tô khác màu, ô chưa chạy ghi "chưa có". Dưới sơ đồ là bảng cùng số liệu, sắp giảm dần (lần gọi, chạy lại, trung bình một lần, token, tỷ trọng), để đọc được khi không nhìn sơ đồ.
    - Node chạy trong khoảng xem nhưng không còn trong sơ đồ (bản cũ) gom vào một dòng mở ra được, không tính vào % của sơ đồ.
-   - Sơ đồ và danh sách flow lấy từ API quản trị workflow sẵn có của `ai-agent-mcrs`; chỉ đọc, dùng lại thư viện BPMN web đang có.
+   - Danh sách flow lấy từ API quản trị workflow sẵn có của `ai-agent-mcrs`; sơ đồ cần thêm `GET /v1/admin/workflows/{key}/published-diagram` vì API chi tiết hiện trả bản nháp khi có. Chỉ đọc, dùng lại thư viện BPMN web đang có.
    - API sơ đồ cần quyền `AI_AGENT_VIEWER`, khác quyền của API token (`AI_SDK_ADMIN`). Thiếu quyền sơ đồ thì phần này chỉ hiện bảng theo `stepName` kèm một dòng giải thích; các phần khác vẫn dùng được.
 5. Bảng từng ngày, mới nhất trước; Tải CSV tạo ngay trên trình duyệt từ `days[]`.
 
