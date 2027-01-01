@@ -439,6 +439,12 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 
 E2E chạy Chromium thật và service từ nhánh feature, không mock API/SDK, không bypass Keycloak. Các ca callback có thể gửi payload kiểm thử trực tiếp tới service thật để ép nhánh lỗi; không thay service bằng fake. Test không gọi mạng công khai ngoài các service hạ tầng được khai báo.
 
+#### UT-63 — API tín hiệu trả `grade` đúng hợp đồng web đọc
+- AC: AC-12. Repo/lớp test dự kiến: `TB` — test serialize JSON của API tín hiệu; lưu/đọc `SignalEntity`.
+- Điều kiện đầu: một signal đã chấm và một signal chưa chấm.
+- Bước và dữ liệu: đọc danh sách và chi tiết, xem JSON thô; lưu rồi đọc lại entity.
+- Kết quả đo được: `grade` = `{"level":"STRONG|NORMAL|WEAK","comment":string,"gradedAt":chuỗi ISO}`; chưa chấm thì `grade` là `null`; document cũ không có trường grade vẫn đọc được; lưu lại signal (đổi trạng thái) không làm mất grade đã chấm.
+
 ### Điều kiện môi trường
 
 | Thành phần | URL/biến môi trường cần có | Điều kiện cụ thể |
