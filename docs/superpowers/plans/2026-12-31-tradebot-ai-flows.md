@@ -20,7 +20,7 @@
 | 0 Backtest sync/async | 1 | xong (test đỏ: 150e510, code: 97b87f1) | | 01a2cd16-f7f8-7b92-96cf-c00168b51546 |
 | 1 Nối thông + review | 2–6 | Code xong. AG: đỏ d6d52a6, code 4284c56. TB: đỏ bb380f7, 31c8aac, 0b24fa3; code 5593ac6, df95b49. Chạy thật trên stack local: job review SUCCEEDED ngay lượt đầu (TB fb56ac8). Chờ script E2E (B6) | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
 | 2 compare + reply | 7–8 | Code xong. AG: đỏ 7a8d6b6, code b000128 (403 test xanh). TB: đỏ 655074b, f8c8731, 3d857fb; code c71c142, 769e0bd, fb56ac8 (1345 test, 0 đỏ, 1 skip). Chạy thật: compare và reply SUCCEEDED. Chờ script E2E (B6) | | TB 01a2ced3-ac08-7e70-b66d-18e40186e9ef ; AG 01a2ced3-ac0c-7a51-9519-c896a271aff5 |
-| 3 draft + explore | 9–12 | chưa bắt đầu | | |
+| 3 draft + explore | 9–12 | B5 đang code (TB trước, AG sau). Test đỏ: TB 19d6a37 (1361 test, 33 đỏ, 1 skip), AG 9fc67ac (410 test, 12 đỏ) | | TB 01a2cfff-7c42-7781-8be8-051ac90960b0 ; AG 01a2cfff-7c42-7051-b570-1d6d7ce188fd |
 | 4 signal-grade + setup-watch | 13–16 | chưa bắt đầu | | |
 
 **Phát hiện khi chạy stack local (`tools/local-e2e`), 2027-01-01:**
