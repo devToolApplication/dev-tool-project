@@ -18,7 +18,7 @@
 | 2. Ba luồng BPMN | 5cb54d2 | 5d53ca5 |
 | 3. Job chết trong luồng con | 94d1d7d | fb2e7c5 |
 
-Code ở nhánh `feature/20270101_gpu_rental_subflows` của `ai-agent-mcrs` (đã push, chưa merge). E2E dưới máy PASS 3 kịch bản (evidence/gpu-rental-subflows/20270101-local); merge và deploy chưa làm.
+Code ở nhánh `feature/20270101_gpu_rental_subflows` của `ai-agent-mcrs` (đã push, chưa merge). E2E dưới máy PASS 3 kịch bản (evidence/gpu-rental-subflows/20270101-local); đã merge và deploy (xem cuối file).
 
 ## Global Constraints
 
@@ -136,3 +136,11 @@ Gốc `src/main/java/com/lamld/aiAgent/modules/gpujob/`.
 - Log lỗi kèm exception, không log secret; không thêm API, controller, cấu hình.
 - Có unit test cho mọi service mới hoặc đã sửa.
 - Lệch có chủ đích: không thêm `boundaryEvent` và không đổi tên bước cũ (ngoài phạm vi theo spec).
+
+## Deploy 2027-01-01
+
+- `ai-agent-mcrs` master `021caea`, Jenkins build 214, image `021caea-214` (bản trước: `0732141-213`).
+- Trước deploy: `gpu_job` không có document nào.
+- Sau deploy: rollout xong, pod 1/1, không restart, ba file BPMN được auto deploy, `/v1/internal/audio/dispatch` trả 200, không có log ERROR trong đoạn đã xem.
+- Chưa chạy lô audio thật với `tool-mcrs` và máy GPU thật.
+- Rollback: `rollout undo`, chỉ khi không còn `gpu_job` nào `RUNNING`.
