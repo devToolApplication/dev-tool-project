@@ -269,6 +269,24 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: `apply` review có bằng chứng `TRADE` (`instrumentId`, `tradeNo`) và `TRADES_FILTER` (`window`); `apply` reply có và không có `assessment`.
 - Kết quả đo được: dữ liệu lưu xuống chỉ còn các khoá `params` khác `null`; review được lưu, không báo khoá lạ; reply không có `assessment` được đăng với `assessment = null`. Mọi đầu ra giả đi qua `FlowStepCommandService.applyResult` (kể cả integration test) phải đúng schema strict: đủ mọi key, trường không dùng là `null`.
 
+#### UT-56 — Dữ liệu gửi AI ghi mã sàn đúng dạng `SOURCE:SYMBOL`
+- AC: AC-04, AC-05. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `CompareFlowBlockTest`.
+- Điều kiện đầu: run có `universe = [BINANCE_UM:BTCUSDT]`.
+- Bước và dữ liệu: `prepare` review và compare.
+- Kết quả đo được: `runSummary.universe` (review) và `runA/runB.summary.universe` (compare) là `["BINANCE_UM:BTCUSDT"]`. Hiện trạng: là `InstrumentId[source=..., symbol=...]`, AI chép lại làm `instrumentId` nên bằng chứng bị từ chối.
+
+#### UT-57 — Lượt thử lại nhận lỗi đủ chi tiết
+- AC: AC-04. Repo/lớp test dự kiến: `TB` — `FlowStepCommandServiceTest`.
+- Điều kiện đầu: khối ném `ValidationException` có hai `FieldError` (`sections.weaknesses[0].evidence`, `sections.strengths[0].evidence[0].params.instrumentId`).
+- Bước và dữ liệu: `applyResult`, rồi `prepare` attempt 2.
+- Kết quả đo được: lỗi lưu ở step và `previousErrors` của attempt 2 chứa cả đường dẫn field lẫn thông điệp của từng lỗi (tối đa 10 lỗi). Lỗi không có field giữ nguyên thông điệp. Hiện trạng: chỉ còn "Review content failed validation".
+
+#### UT-58 — AI biết mỗi loại bằng chứng cần tham số gì
+- AC: AC-04, AC-06. Repo/lớp test dự kiến: `TB` — `FlowBlockOutputSchemaTest`, `ReviewFlowBlockTest`.
+- Điều kiện đầu: như UT-54; run review có 3 cửa sổ walk-forward.
+- Bước và dữ liệu: đọc schema bằng chứng của review và reply; `prepare` review.
+- Kết quả đo được: schema bằng chứng có `description` nêu đủ sáu loại và khoá `params` của từng loại (`TRADES_FILTER`: instrument/exitReason/window/year/minR/maxR; `LOSS_GROUP`: dimension, bucket, trong đó `bucket` là `value` của `lossGroups`; `TRADE`: instrumentId, tradeNo; `WINDOW`: windowIndex từ 0; `INSTRUMENT`: instrumentId dạng `SOURCE:SYMBOL`; `CHART_RANGE`: instrumentId, tf, from, to), và nói khoá không dùng để `null`, chỉ trích dẫn thứ có trong dữ liệu. `runSummary.windowCount` = 3.
+
 ### Phase 3 — Draft, check, backtest, explore
 
 #### UT-35 — Draft chỉ tạo setup DRAFT, lỗi rule không ghi gì
@@ -524,9 +542,9 @@ Các biến `E2E_*` mới chỉ là tên cấu hình cần cấp; chỉ `E2E_APP
 | AC-01 | UT-06, UT-07, UT-17 | E2E-02, E2E-03 | Đủ |
 | AC-02 | UT-08–UT-17, UT-53 | E2E-03 | Đủ |
 | AC-03 | UT-18–UT-20, UT-22, UT-24–UT-25, UT-27, UT-30, UT-51, UT-54, UT-55 | E2E-04 | Đủ |
-| AC-04 | UT-12, UT-14, UT-24, UT-26, UT-55 | E2E-05 | Đủ |
-| AC-05 | UT-31, UT-34, UT-51, UT-54 | E2E-07 | Đủ |
-| AC-06 | UT-11, UT-32–UT-34, UT-51, UT-54, UT-55 | E2E-08 | Đủ |
+| AC-04 | UT-12, UT-14, UT-24, UT-26, UT-55, UT-56, UT-57, UT-58 | E2E-05 | Đủ |
+| AC-05 | UT-31, UT-34, UT-51, UT-54, UT-56 | E2E-07 | Đủ |
+| AC-06 | UT-11, UT-32–UT-34, UT-51, UT-54, UT-55, UT-58 | E2E-08 | Đủ |
 | AC-07 | UT-14, UT-35–UT-37, UT-42, UT-51 | E2E-09 | Đủ |
 | AC-08 | UT-36, UT-38–UT-42, UT-51 | E2E-10 | Đủ |
 | AC-09 | UT-09–UT-10, UT-38–UT-39 | E2E-11 | Đủ |
