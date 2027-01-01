@@ -359,6 +359,12 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: draft (AI) → check PASS → end DONE.
 - Kết quả đo được: job SUCCEEDED; `result` có `ruleRefs`, `setupRefs`, `summary` của bước soạn, không phải `{reason}` của `check`.
 
+#### UT-60 — Kết quả AI có trường null vẫn hoàn tất
+- AC: AC-07. Repo/lớp test dự kiến: `AG` — test cạnh `AgentTaskReconciler`, domain `AgentTask`.
+- Điều kiện đầu: task đang RUNNING, SDK trả COMPLETED với output hợp schema, trong đó trường nullable là `null` (ở gốc và lồng trong object/list), ví dụ `{"rules":[],"hypothesis":null,"summary":"x"}`.
+- Bước và dữ liệu: reconcile; lưu entity; đọc lại; gửi callback; flow nhận kết quả.
+- Kết quả đo được: task COMPLETED, không có exception; giá trị `null` giữ nguyên hoặc bỏ key nhất quán; bước apply-result được gọi đúng một lần.
+
 ### Phase 4 — Signal grade và setup watch
 
 #### UT-44 — Phát event sau thông báo, lỗi mở flow không đổi kết quả scan
