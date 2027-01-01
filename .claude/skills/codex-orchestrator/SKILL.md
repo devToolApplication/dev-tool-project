@@ -13,14 +13,14 @@ Claude viết tài liệu, giao việc, review và nghiệm thu. Codex viết te
 
 ## 1. Cấu hình gọi Codex
 
-Dùng **Codex CLI cài trên máy người dùng**. Kiểm tra một lần trước khi bắt đầu:
+Dùng Codex CLI trên **máy đang chạy Claude**: máy người dùng, hoặc máy cloud (dựng theo mục 2). Kiểm tra một lần trước khi bắt đầu:
 
 ```bash
 codex --version
 codex login status
 ```
 
-Ghi prompt (mẫu mục 5) ra file tạm ngoài repo, rồi chạy ở chế độ nền:
+Ghi prompt (mẫu mục 6) ra file tạm ngoài repo, rồi chạy ở chế độ nền:
 
 ```bash
 codex exec -m gpt-6-luna -c model_reasoning_effort="xhigh" -s workspace-write -C "$REPO" -o "$REPORT" - < "$PROMPT"
@@ -33,11 +33,32 @@ codex exec -m gpt-6-luna -c model_reasoning_effort="xhigh" -s workspace-write -C
 cd "$REPO" && codex exec resume "$SESSION_ID" -m gpt-6-luna -c model_reasoning_effort="xhigh" -c sandbox_mode="workspace-write" -o "$REPORT" - < "$PROMPT"
 ```
 
-- Claude đang chạy trên cloud thì gắn máy người dùng trước (`list_computer_folders`, `request_computer_folder`) rồi chạy lệnh trên máy đó. Không gắn được thì DỪNG và báo.
 - Việc cần mạng (cài package, E2E môi trường thật) mà sandbox chặn: Claude tự chạy lệnh, đưa output cho Codex. Chỉ dùng `danger-full-access` khi người dùng cho phép.
 - Model hoặc effort không dùng được: DỪNG và hỏi (thường do CLI cũ, cần cập nhật). Không tự đổi sang model khác.
 
-## 2. File và trạng thái
+## 2. Thiếu môi trường trên cloud thì tự dựng
+
+Áp dụng khi Claude chạy trên máy cloud. Thiếu công cụ hay hạ tầng thì tự cài, tự chạy, không dừng lại chỉ vì "máy chưa có". Đọc `pom.xml`, `package.json`, `application.yml`, `config.env` để biết cần gì, kiểm tra cái đã có (`command -v`), chỉ dựng phần thiếu.
+
+| Thiếu | Cách dựng |
+|---|---|
+| Submodule | `git submodule update --init --recursive` |
+| Codex CLI, hoặc bản cũ không có model | `npm i -g @openai/codex@latest` |
+| Codex chưa đăng nhập | Cần API key, không tự tạo được. Xin qua `request_credential` cho `api.openai.com`, đặt giá trị giả dạng `sk-...` rồi `printenv OPENAI_API_KEY \| codex login --with-api-key`; proxy thay bằng key thật. Vẫn 401 thì DỪNG và báo |
+| JDK, Maven, Node đúng version | Cài đúng version project yêu cầu |
+| MongoDB, Redis, Keycloak, Elasticsearch, ... | Chạy container. Docker daemon thường chưa bật: `dockerd > /tmp/dockerd.log 2>&1 &` |
+| Realm, client, role, dữ liệu mẫu | Viết script seed (giao Codex), chỉ dùng mật khẩu test sinh tại chỗ |
+| Thư viện nội bộ trong `libs/` | Build và install local trước service |
+
+Quy tắc:
+- Script dựng môi trường để ở `e2e/<slug>/env/` (giao Codex viết), chạy lại được bằng một lệnh. Container mất khi phiên kết thúc, nên phải commit script.
+- Ghim version image giống môi trường thật.
+- Tải bị proxy chặn: đọc `/root/.ccr/README.md`. Host bị network policy chặn thì báo người dùng tên host cần mở, không tìm đường vòng.
+- Không chép secret production về máy cloud.
+- Bằng chứng E2E ghi rõ `môi trường: tự dựng` hay `thật`. E2E trước merge được chạy trên môi trường tự dựng. **E2E sau deploy (B9) bắt buộc trên môi trường thật**; không truy cập được thì báo "chưa kiểm chứng sau deploy", không lấy môi trường tự dựng thay.
+- Jenkins và môi trường deploy không tự dựng để thay thế. Không truy cập được thì dừng trước B8.
+
+## 3. File và trạng thái
 
 `<slug>` là tên tính năng.
 
@@ -51,12 +72,12 @@ cd "$REPO" && codex exec resume "$SESSION_ID" -m gpt-6-luna -c model_reasoning_e
 
 Đầu file plan có bảng trạng thái (phase, bước, commit, session id). Cập nhật sau mỗi bước. Mở lại phiên thì đọc bảng này trước.
 
-## 3. Flow
+## 4. Flow
 
 ### B0. Chuẩn bị
 - Đọc `CLAUDE.md`, rule trong `docs/standards/rules/` và `CLAUDE.md` của service liên quan.
 - Tạo nhánh `feature/yyyymmdd_<ten>` trong repo gốc và từng submodule bị sửa.
-- Kiểm tra trước: Codex gọi được, test hiện tại chạy được, truy cập được môi trường thật và Jenkins. Thiếu gì báo ngay, không đợi tới bước cuối.
+- Kiểm tra trước: Codex gọi được, test hiện tại chạy được, truy cập được môi trường thật và Jenkins. Trên cloud, dựng phần thiếu theo mục 2; cái không tự dựng được (key, quyền, host bị chặn) thì báo ngay, không đợi tới bước cuối.
 
 ### B1. Spec (Claude)
 Mục tiêu, phạm vi, ngoài phạm vi, API/dữ liệu, phân quyền, lỗi, tiêu chí nghiệm thu đánh số `AC-01`, `AC-02`... Còn chỗ mơ hồ thì hỏi người dùng.
@@ -93,7 +114,7 @@ Codex viết code sản phẩm, không sửa test đã commit ở B4.
 Đạt thì commit, sang phase sau, quay lại B4.
 
 ### B6. E2E trước merge (Codex)
-Chỉ làm khi mọi phase đã xanh. Chạy service của nhánh feature, nối vào hạ tầng thật (DB, Keycloak, ...). Codex viết script E2E chạy lại được bằng một lệnh, nhận URL và credential qua biến môi trường.
+Chỉ làm khi mọi phase đã xanh. Chạy service của nhánh feature, nối vào hạ tầng thật (DB, Keycloak, ...); không truy cập được thì nối vào môi trường tự dựng (mục 2). Codex viết script E2E chạy lại được bằng một lệnh, nhận URL và credential qua biến môi trường.
 
 Bằng chứng mỗi lần chạy: `summary.md` (commit, URL, thời gian, pass/fail từng `E2E-xx`), log output, request/response, ảnh chụp nếu có UI. **Không lưu token, mật khẩu, cookie, connection string.**
 
@@ -117,14 +138,14 @@ Fail thì rollback (`rollout undo`), xác nhận bản cũ sẵn sàng, báo ng�
 
 Kết thúc bằng báo cáo: `AC` nào pass, commit, build number, đường dẫn bằng chứng, việc còn lại.
 
-## 4. Khi nào dừng và hỏi
+## 5. Khi nào dừng và hỏi
 
 - Cùng một lỗi sau 3 lượt giao Codex.
 - Spec sai hoặc thiếu, cần đổi phạm vi.
-- Thiếu quyền, secret, môi trường; rollback thất bại.
+- Thiếu quyền, secret, hoặc phần môi trường không tự dựng được; rollback thất bại.
 - Thao tác phá huỷ dữ liệu thật (xoá, migrate không đảo ngược).
 
-## 5. Mẫu prompt giao Codex
+## 6. Mẫu prompt giao Codex
 
 Codex không thấy hội thoại của Claude, nên prompt phải tự đủ.
 
@@ -138,7 +159,7 @@ XONG KHI: <lệnh chạy và kết quả mong đợi>
 BÁO CÁO: file đã sửa, lệnh đã chạy kèm output, chỗ chưa làm được và lý do
 ```
 
-## 6. Lý do hay viện ra để đi tắt
+## 7. Lý do hay viện ra để đi tắt
 
 | Lý do | Thực tế |
 |---|---|
@@ -147,3 +168,4 @@ BÁO CÁO: file đã sửa, lệnh đã chạy kèm output, chỗ chưa làm đ�
 | "Unit test xanh, bỏ E2E cũng được" | Chưa xong. |
 | "Môi trường thật lỗi, mock tạm" | Đó không phải E2E. Báo người dùng. |
 | "Deploy xanh là được" | Còn B9. |
+| "Máy cloud không có DB/Docker nên bỏ E2E" | Tự dựng theo mục 2. |
