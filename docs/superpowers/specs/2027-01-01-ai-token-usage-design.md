@@ -15,7 +15,7 @@ Quy ra tiền; thống kê theo ngày/truyện; bù số cho lượt đã chạy
 
 ## API (chỉ thêm trường)
 - `WorkflowTaskResponse.usage`: `{inputTokens, outputTokens, cachedInputTokens} | null`.
-- Mỗi bước trong timeline thêm `aiCalls: [{taskId, attempt, model, status, usage}]`: mỗi `taskId` xuất hiện trong notes của bước đúng một lần, theo thứ tự notes. Bước không gọi AI: mảng rỗng. Task đã hết hạn lưu (retention): vẫn liệt kê `taskId`, `status` và `usage` là null.
+- Mỗi bước trong timeline thêm `aiCalls: [{taskId, attempt, model, status, usage}]`: mỗi `taskId` xuất hiện trong notes của bước đúng một lần, theo thứ tự notes. Bước không gọi AI: mảng rỗng. Task đã hết hạn lưu (retention): vẫn liệt kê `taskId`; `status` lấy từ outcome trong notes, `usage` là null.
 - Quyền: giữ nguyên quyền của hai endpoint hiện có.
 
 ## Giao diện (`dev-tool-web`, dùng shared component, có i18n)
