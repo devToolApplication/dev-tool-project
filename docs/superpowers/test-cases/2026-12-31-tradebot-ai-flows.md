@@ -399,6 +399,8 @@ Các biến `E2E_*` mới chỉ là tên cấu hình cần cấp; chỉ `E2E_APP
 - Điều kiện đầu: provider `trade-bot-mcrs` được cấu hình trong AG; block seed 9 keys.
 - Bước và dữ liệu: GET `/v1/internal/workflow-blocks` bằng không token, viewer, service token sai azp, và AI-agent service token đúng azp.
 - Kết quả đo được: 401, 403, 403, 200; response 200 có đúng 9 keys, mỗi descriptor có 17 keys JSON, service/kind/live đúng contract; sai azp có `FLOW_CALLER_FORBIDDEN`.
+- Bổ sung: hợp đồng outcome giữa `TB` và `AG` — khối đi thẳng tới `end` (`tradebot-review`, `-compare`, `-reply`) phải trả `outcomes: []`; `AG` bắt buộc có khối rẽ nhánh sau mọi khối có khai outcome (unit test ở `TB`: descriptor của 3 khối này có `outcomes` rỗng).
+- Bổ sung: sau khi `AG` khởi động, cả flow `tradebot.review`, `tradebot.compare`, `tradebot.reply` phải ở trạng thái đã publish (có `publishedVersion`) và có process definition trong Flowable; `POST /v1/admin/workflows/{key}/publish` không trả `WORKFLOW_INVALID`.
 
 #### E2E-03 — Callback auth matrix và idempotency trên DB thật
 - AC: AC-02. Repo kiểm: `TB`, `AG`; file dự kiến `TB/e2e/tradebot-ai-flows/`.

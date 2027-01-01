@@ -1,0 +1,473 @@
+{
+  "realm": "develop_tool_realm",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "TRADE_BOT_VIEWER"
+      },
+      {
+        "name": "TRADE_BOT_OPERATOR",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "TRADE_BOT_VIEWER"
+          ]
+        }
+      },
+      {
+        "name": "TRADE_BOT_ADMIN",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "TRADE_BOT_OPERATOR"
+          ]
+        }
+      },
+      {
+        "name": "TRADE_BOT_AI"
+      },
+      {
+        "name": "TRADE_BOT_SERVICE"
+      },
+      {
+        "name": "AI_AGENT_VIEWER"
+      },
+      {
+        "name": "AI_AGENT_OPERATOR",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "AI_AGENT_VIEWER"
+          ]
+        }
+      },
+      {
+        "name": "AI_AGENT_ADMIN",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "AI_AGENT_OPERATOR"
+          ]
+        }
+      },
+      {
+        "name": "AI_AGENT_SERVICE"
+      },
+      {
+        "name": "AI_AGENT_WAKE"
+      },
+      {
+        "name": "AI_SDK_SERVICE"
+      },
+      {
+        "name": "AI_SDK_ADMIN"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "trade-bot-mcrs",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${TRADE_BOT_MCRS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "trade-bot-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trade-bot-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-agent-mcrs",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${AI_AGENT_MCRS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "ai-agent-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "trade-bot-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trade-bot-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-sdk-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-sdk-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ai-agent-sdk-service",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${AI_AGENT_SDK_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "ai-agent-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "job-service",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${JOB_SERVICE_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "trade-bot-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trade-bot-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-sdk-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-sdk-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "trade-bot-ai",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${TRADE_BOT_AI_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "trade-bot-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trade-bot-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "develop_tool_web",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "trade-bot-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trade-bot-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-sdk-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-sdk-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "e2e-cli",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "trade-bot-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trade-bot-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-mcrs-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-mcrs",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "ai-agent-sdk-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ai-agent-sdk-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-trade-bot-mcrs",
+      "enabled": true,
+      "serviceAccountClientId": "trade-bot-mcrs",
+      "realmRoles": [
+        "AI_AGENT_SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-ai-agent-mcrs",
+      "enabled": true,
+      "serviceAccountClientId": "ai-agent-mcrs",
+      "realmRoles": [
+        "TRADE_BOT_SERVICE",
+        "AI_AGENT_SERVICE",
+        "AI_SDK_SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-ai-agent-sdk-service",
+      "enabled": true,
+      "serviceAccountClientId": "ai-agent-sdk-service",
+      "realmRoles": [
+        "AI_AGENT_SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-job-service",
+      "enabled": true,
+      "serviceAccountClientId": "job-service",
+      "realmRoles": [
+        "TRADE_BOT_SERVICE",
+        "AI_SDK_SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-trade-bot-ai",
+      "enabled": true,
+      "serviceAccountClientId": "trade-bot-ai",
+      "realmRoles": [
+        "TRADE_BOT_AI"
+      ]
+    },
+    {
+      "username": "e2e-admin",
+      "enabled": true,
+      "email": "e2e-admin@local.test",
+      "emailVerified": true,
+      "firstName": "E2E",
+      "lastName": "e2e-admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${E2E_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "TRADE_BOT_ADMIN",
+        "AI_AGENT_ADMIN",
+        "AI_SDK_ADMIN"
+      ]
+    },
+    {
+      "username": "e2e-operator",
+      "enabled": true,
+      "email": "e2e-operator@local.test",
+      "emailVerified": true,
+      "firstName": "E2E",
+      "lastName": "e2e-operator",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${E2E_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "TRADE_BOT_OPERATOR"
+      ]
+    },
+    {
+      "username": "e2e-viewer",
+      "enabled": true,
+      "email": "e2e-viewer@local.test",
+      "emailVerified": true,
+      "firstName": "E2E",
+      "lastName": "e2e-viewer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${E2E_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "TRADE_BOT_VIEWER"
+      ]
+    },
+    {
+      "username": "e2e-norole",
+      "enabled": true,
+      "email": "e2e-norole@local.test",
+      "emailVerified": true,
+      "firstName": "E2E",
+      "lastName": "e2e-norole",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${E2E_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": []
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "trade-bot-mcrs",
+      "roles": [
+        "AI_AGENT_SERVICE"
+      ]
+    },
+    {
+      "client": "ai-agent-mcrs",
+      "roles": [
+        "TRADE_BOT_SERVICE",
+        "AI_AGENT_SERVICE",
+        "AI_SDK_SERVICE"
+      ]
+    },
+    {
+      "client": "ai-agent-sdk-service",
+      "roles": [
+        "AI_AGENT_SERVICE"
+      ]
+    },
+    {
+      "client": "job-service",
+      "roles": [
+        "TRADE_BOT_SERVICE",
+        "AI_SDK_SERVICE"
+      ]
+    },
+    {
+      "client": "trade-bot-ai",
+      "roles": [
+        "TRADE_BOT_AI"
+      ]
+    }
+  ]
+}

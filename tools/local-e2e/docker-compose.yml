@@ -1,0 +1,53 @@
+# Hạ tầng local cho E2E luồng AI tradebot. Chỉ nghe trên 127.0.0.1, dữ liệu mất khi `docker compose down -v`.
+# Chạy bằng ./up.sh (sinh .env), không chạy compose trực tiếp lần đầu.
+name: devtool-local-e2e
+services:
+  mongo:
+    image: mongo:7.0.14
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: flowable
+      POSTGRES_PASSWORD: ${FLOWABLE_DB_PASSWORD:?chạy ./up.sh}
+      POSTGRES_DB: ai_agent_flowable
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowable -d ai_agent_flowable"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm", "--http-port=8180"]
+    environment:
+      KC_HOSTNAME: http://localhost:8180
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?chạy ./up.sh}
+      TRADE_BOT_MCRS_CLIENT_SECRET: ${TRADE_BOT_MCRS_CLIENT_SECRET:?}
+      AI_AGENT_MCRS_CLIENT_SECRET: ${AI_AGENT_MCRS_CLIENT_SECRET:?}
+      AI_AGENT_SDK_CLIENT_SECRET: ${AI_AGENT_SDK_CLIENT_SECRET:?}
+      JOB_SERVICE_CLIENT_SECRET: ${JOB_SERVICE_CLIENT_SECRET:?}
+      TRADE_BOT_AI_CLIENT_SECRET: ${TRADE_BOT_AI_CLIENT_SECRET:?}
+      E2E_USER_PASSWORD: ${E2E_USER_PASSWORD:?}
+    ports: ["127.0.0.1:8180:8180"]
+    volumes: ["./keycloak:/opt/keycloak/data/import:ro"]
+
+volumes:
+  mongo-data:
+  postgres-data:
