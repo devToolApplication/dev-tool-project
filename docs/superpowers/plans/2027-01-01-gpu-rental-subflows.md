@@ -150,4 +150,4 @@ Gốc `src/main/java/com/lamld/aiAgent/modules/gpujob/`.
 - ai-agent-mcrs: master `fe5fc28`, Jenkins build 215, image `fe5fc28-215` (trước đó `021caea-214`). Các bước BPMN của luồng GPU đổi từ `R3/PT30S` sang `R10/PT1M`.
 - Lý do: lần chạy audio thật có hai lỗi `UnknownHostException: tool-mcrs`; hết 3 lượt thử thì job bị đánh hỏng và máy thuê không được huỷ.
 - Cụm (sửa trực tiếp, không nằm trong repo): deployment `kube-system/coredns` bắt mỗi node một bản, chỉ trên `vmi3498556` và `dinhlamle-738444`; CPU request từ 100m xuống 50m. `kubeadm upgrade` có thể ghi đè, khi đó phải đặt lại.
-- Còn lại: luồng chưa huỷ máy khi job bị đánh hỏng do hết lượt thử.
+- Còn lại: luồng BPMN chưa tự huỷ máy khi job bị đánh hỏng do hết lượt thử. Bộ dọn máy của `tool-mcrs` (`RentalReaper`, chạy mỗi phút) vẫn huỷ máy đó: rảnh 10 phút, hoặc quá 240 phút (profile `vieneu-v3`).
