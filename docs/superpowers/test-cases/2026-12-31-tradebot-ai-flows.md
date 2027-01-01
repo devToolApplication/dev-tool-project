@@ -302,6 +302,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: ai_flow_steps có round trước `failReason=ZERO_SIGNALS`.
 - Bước và dữ liệu: prepare `DRAFT_RULE`; apply job EXPLORE_IDEA output có `setup=null`.
 - Kết quả đo được: previousRounds chứa `ZERO_SIGNALS`; EXPLORE_IDEA thiếu setup trả `unusable`, không ghi rule hoặc setup.
+- Bổ sung: vòng bị `check` đánh `fail` cũng nằm trong `previousRounds` kèm `failReason` (không chỉ vòng đã backtest), kiểm qua đường thật `ai_flow_steps`.
 
 #### UT-37 — Check validate rule/setup và biên 0 tín hiệu
 - AC: AC-07. Repo/lớp test dự kiến: `TB` — `CheckFlowBlockTest`.
@@ -334,6 +335,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: Mongo thật test, experiment budget 2, run đầu fail và run thứ hai pass.
 - Bước và dữ liệu: draft→check→backtest(fail)→draft→check→backtest(pass)→report→end DONE.
 - Kết quả đo được: job SUCCEEDED; `passCount=1`; `bestRunId` trỏ run pass; có một experiment và hai backtest runs.
+- Các bước phải có `createdAt` khác nhau (đồng hồ tiến), giống production.
 - Mock đường ghi link đúng như production: tạo experiment/run thì job có link `EXPERIMENT`/`RUN`.
 
 #### UT-42 — BPMN draft/explore đi đúng nhánh và hiện bước non-AI xong
@@ -349,6 +351,12 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: kiểm policy, chạy `AiPlaybookSeeder`, gọi tool `tradebot_start_ai_session` với budget 1.
 - Kết quả đo được: mọi queued job type đều có workflowKey; seeder chỉ còn playbook CHAT_SESSION; MCP mở đúng 1 CHAT_SESSION RUNNING và không tạo workflow run.
 - Sau phase 3 không còn job mới đi agent task. Test e2e cho job cũ (`AiJobE2ETest`, `McpEndToEndTest`) nạp thẳng dữ liệu như đang có lúc deploy (playbook cũ version ≥ 1, job RUNNING có `agentTaskId`) rồi giữ nguyên các kiểm tra guard, log, callback, huỷ task.
+
+#### UT-59 — Kết quả job DRAFT_RULE là kết quả bước soạn
+- AC: AC-07. Repo/lớp test dự kiến: `TB` — test tích hợp Mongo cạnh `ExploreFlowIntegrationTest`.
+- Điều kiện đầu: job DRAFT_RULE đang RUNNING.
+- Bước và dữ liệu: draft (AI) → check PASS → end DONE.
+- Kết quả đo được: job SUCCEEDED; `result` có `ruleRefs`, `setupRefs`, `summary` của bước soạn, không phải `{reason}` của `check`.
 
 ### Phase 4 — Signal grade và setup watch
 
