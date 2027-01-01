@@ -398,6 +398,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Kết quả đo được: grade hợp lệ lưu level/comment/gradedAt; UNKNOWN trả `unusable` và không đổi grade; signal missing trả STOP có reason.
 - Bổ sung: output schema khai `comment` là `string` (không nhận `null`), vì web và prompt đều coi là chuỗi; `apply` vẫn nhận phải `comment` null/thiếu thì lưu chuỗi rỗng, không để `grade.comment` là `null`.
 - Bổ sung: "không đổi grade" kiểm bằng `updateGrade` được gọi đúng 1 lần (lượt hợp lệ) sau cả hai lượt apply, không phải `never()`.
+- Bổ sung (nến): `candles` là 50 nến đúng **khung trigger của tín hiệu** (tín hiệu H1 → nến H1), kết thúc ở chính nến tín hiệu (`barTime` là giờ mở), lấy qua `CandleQueryService.loadSeries`. Không dùng nến M15 cho tín hiệu khung khác. Test được đổi phần stub nến cho khớp.
 
 #### UT-47 — SetupWatchPolicy biên số tín hiệu, delta và 7 ngày
 - AC: AC-13. Repo/lớp test dự kiến: `TB` — `SetupWatchPolicyTest`.
@@ -410,6 +411,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: 1 setup APPROVED đủ ngưỡng; test token thiếu, role sai, caller có `TRADE_BOT_SERVICE`.
 - Bước và dữ liệu: gọi `POST /v1/internal/ai-watch/tick` hai lần cùng ngày; lặp với feature flag false.
 - Kết quả đo được: thiếu token 401; role sai 403; caller có `TRADE_BOT_SERVICE` 200; lần đầu mở một setup, lần hai mở 0; cờ off trả `opened=[]`, không tạo run/thread.
+- Bổ sung (cô lập lỗi): một setup lỗi (`compare` ném lỗi, hoặc `FlowRunPort.start` ném lỗi) không làm hỏng các setup khác trong cùng tick; start lỗi thì không tính là đã phân tích, tick sau được thử lại.
 
 #### UT-49 — Mở thread chỉ bằng actor AI và thread chờ người
 - AC: AC-13. Repo/lớp test dự kiến: `TB` — `ThreadCommandServiceTest`.
@@ -422,6 +424,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: setup APPROVED, comparison deltaExpectancyR=-0.25, 20 closed signals; lần đầu chưa có watch trong 7 ngày.
 - Bước và dữ liệu: apply summary/suggestion, gọi lại cùng run.
 - Kết quả đo được: có đúng 1 discussion thread, thread neo approval run; setup status vẫn APPROVED; lần lặp không tạo thread thứ hai.
+- Bổ sung (khoá chống trùng): chống trùng theo **lượt flow** (`runId`), không theo run backtest. Run phê duyệt đã có sẵn luồng của người thì setup-watch vẫn mở luồng riêng; lượt watch khác (tuần sau, `runId` khác) mở luồng mới; apply lại cùng lượt không tạo thêm.
 
 #### UT-51 — Seed đủ bảy flow tradebot
 - AC: AC-03, AC-05, AC-06, AC-07, AC-08, AC-12, AC-13, AC-14, AC-15. Repo/lớp test dự kiến: `AG` — `TradebotFlowDefinitionTest`, `FlowSeederTest`.
