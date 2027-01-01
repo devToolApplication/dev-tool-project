@@ -1,5 +1,17 @@
 # Màn "Token đã dùng" Implementation Plan
 
+## Trạng thái (theo codex-orchestrator)
+
+| Phase | Task | AC | Bước | Commit test đỏ | Commit xanh | Codex session |
+|---|---|---|---|---|---|---|
+| Test case (chung) | – | AC-01..09 | chưa làm | – | – | |
+| P1 sdk | 1–3 | 01–06 | chưa làm | | | |
+| P2 mcrs | 4–5 | 01, 07 | chưa làm | | | |
+| P3 web | 6–9 | 08, 09 | chưa làm | | | |
+| E2E, nghiệm thu, deploy | 10 | 01..09 | chưa làm | | | |
+
+Trong mỗi phase: Codex viết test đỏ (commit `test:`), Claude chạy và kiểm; Codex code cho xanh, Claude chạy lại, so diff test, review. Script E2E ở `e2e/token-usage/`, bằng chứng ở `docs/superpowers/evidence/token-usage/`. Bước `Commit` trong các task do Claude làm sau khi qua cổng.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Xem token AI theo ngày, theo model và trên từng ô AI task của sơ đồ BPMN.

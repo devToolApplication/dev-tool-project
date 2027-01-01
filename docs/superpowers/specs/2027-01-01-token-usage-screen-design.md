@@ -91,7 +91,17 @@ Dùng shared component và i18n theo rule FE. Web chưa có biểu đồ cột v
 
 ## 6. Nghiệm thu
 
-Tổng theo ngày trên màn khớp truy vấn trực tiếp vào Mongo; một chương dịch mới hiện đúng ô trên sơ đồ; prompt của task không đổi so với trước.
+| Mã | Tiêu chí |
+|---|---|
+| AC-01 | Task mới của flow có `ai_task_runs.usageContext` đúng flow, run, bước, vòng; prompt của task không đổi. |
+| AC-02 | Số theo ngày (giờ Việt Nam, đủ mọi ngày trong khoảng) khớp truy vấn trực tiếp Mongo, cache được chuẩn hoá theo provider. |
+| AC-03 | Số theo model đúng; lọc provider, model áp cho ngày, model, bước mà không làm mất lựa chọn trong bộ lọc. |
+| AC-04 | Số theo flow và bước đúng, đếm đúng số lần chạy lại. |
+| AC-05 | API token: 401, 403, 200; khoảng sai hoặc quá 90 ngày trả 400. |
+| AC-06 | Nạp bù mặc định chỉ đếm; chạy `--apply` hai lần cho cùng kết quả. |
+| AC-07 | Sơ đồ trả về là bản đang publish, kể cả khi có bản nháp. |
+| AC-08 | Màn có đủ bốn trạng thái, số tổng, biểu đồ, model, bảng ngày, CSV; dùng được trên điện thoại, sáng và tối. |
+| AC-09 | Token hiện đúng ô AI task; bước của bản sơ đồ cũ tách riêng; thiếu quyền hoặc lỗi sơ đồ vẫn xem được bảng. |
 
 ## 7. Để người làm quyết
 
