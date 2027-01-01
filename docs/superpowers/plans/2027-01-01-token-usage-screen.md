@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|---|
 | Test case (chung) | – | AC-01..09 | xong, đã review | – | – | 01a2d0de-d693-7fc2-b9af-2ebd1c405f6f |
 | P1 sdk | 1–3 | 01–06 | xong, đã review | 130825c, 3deb370 | b87ec10 | 01a2d0f0-b977-7f53-9d6b-3867f194da27 |
-| P2 mcrs | 4–5 | 01, 07 | test đỏ đạt (8 fail đúng lý do) | 061659e | | 01a2d120-226e-7bb0-880f-62761d91d5cb |
+| P2 mcrs | 4–5 | 01, 07 | xong, đã review | 061659e | e4778f2 | 01a2d120-226e-7bb0-880f-62761d91d5cb |
 | P3 web | 6–9 | 08, 09 | chưa làm | | | |
 | E2E, nghiệm thu, deploy | 10 | 01..09 | chưa làm | | | |
 
