@@ -371,6 +371,12 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: prepare bước draft cho DRAFT_RULE kind SETUP (không có universe) và cho EXPLORE_IDEA có universe.
 - Kết quả đo được: `data.instruments` chỉ gồm mã active + READY dạng `SOURCE:SYMBOL`, sắp xếp ổn định; block khai báo biến `instruments`; prompt `tradebot.draft` có `{{instruments}}` và yêu cầu: setup phải lấy universe trong danh sách này, nếu yêu cầu không nêu mã thì tự chọn, nếu có universe của ý tưởng thì dùng đúng universe đó.
 
+#### UT-62 — `outcome` trên dây là chữ thường, khớp khoá outcome của block
+- AC: AC-07. Repo/lớp test dự kiến: `TB` — test controller nội bộ `workflow-runs` (serialize JSON thật).
+- Điều kiện đầu: bước prepare trả SKIP/STOP có outcome; apply-result trả outcome.
+- Bước và dữ liệu: gọi endpoint prepare và result, đọc JSON thô.
+- Kết quả đo được: `outcome` là `pass`, `fail`, `exhausted`, `done`, `blocked`, `unusable` (chữ thường), hoặc `null` khi action RUN; trùng đúng `outcomes[].key` mà block khai báo. `action` giữ nguyên chữ hoa.
+
 ### Phase 4 — Signal grade và setup watch
 
 #### UT-44 — Phát event sau thông báo, lỗi mở flow không đổi kết quả scan
