@@ -4,9 +4,9 @@ Spec: `../specs/2027-01-01-ai-token-usage-design.md`. Nhánh: `feature/20261231_
 
 | Phase | Nội dung | Test đỏ | Xanh |
 |---|---|---|---|
-| 1 | mcrs: lưu và trả usage | | |
-| 2 | web: hiển thị | | |
-| 3 | E2E local (fake SDK trả usage) | | |
+| 1 | mcrs: lưu và trả usage | 2850ed5 | 13d415f |
+| 2 | web: hiển thị | e4b4ffd4 | df798ae0 |
+| 3 | E2E local (fake SDK trả usage) | — | 4d205f4, pass 2027-01-01 |
 
 ## Task 1 — `integrations/agentsdk`, `modules/agenttask` (AC-01, AC-02)
 `modules/agenttask/domain/TokenUsage` (record, Long không null); `SdkRunView.usage`; `AgentTask.recordUsage`; entity + mapper. Kiểm: `mvn -q -o clean test`.
