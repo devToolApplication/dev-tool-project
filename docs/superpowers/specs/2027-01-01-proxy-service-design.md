@@ -1,7 +1,7 @@
 # Thiết kế: proxy-service (web proxy chạy hoàn toàn trên trình duyệt)
 
 - Ngày: 2027-01-01
-- Trạng thái: **chờ duyệt**
+- Trạng thái: **đã duyệt** (2027-01-01); sau đó sửa mục 5.5 và ghi license ở mục 8
 - Repo chạm tới: `services/proxy-service` (submodule mới), `infra/server-install` (manifest k8s), repo gốc (`.gitmodules`, `.gitignore`).
 
 ## 1. Ý định
@@ -65,7 +65,7 @@ Nếu Scramjet lỗi quá nhiều trên các trang cần dùng, phương án tha
 | Đăng nhập Keycloak + key cá nhân | Người dùng bỏ: proxy không cần tài khoản hay lưu dữ liệu |
 | Chỉ cho IP của người dùng | Người dùng bỏ: không muốn giới hạn IP |
 | Mở hoàn toàn | Không làm: người lạ sẽ dùng server để tấn công, lừa người khác |
-| **Link bí mật** (**đề xuất, chờ duyệt**) | Không phải đăng nhập; ai có link thì dùng được |
+| **Link bí mật** (**đã chọn**) | Không phải đăng nhập; ai có link thì dùng được |
 
 ## 5. Thiết kế
 
@@ -113,7 +113,8 @@ ANY https://proxy.<domain>/<bí-mật>/fwd/https/api.example.com/v1/x?q=1
 - Phân giải DNS rồi chặn loopback, private, link-local, CGNAT, dải pod/service của cụm và IP của các node.
 - Nối đúng IP đã kiểm tra; kiểm tra lại ở mỗi lần redirect.
 - Muốn tới một máy nội bộ thì khai báo trong `ALLOWED_INTERNAL_TARGETS` (`host:port`). Mặc định rỗng.
-- NetworkPolicy chặn egress tới dải nội bộ làm lớp thứ hai.
+- Duyệt web không bao giờ tới đích nội bộ, kể cả có trong allowlist, và không mở được URL gõ thẳng bằng IP.
+- Không có lớp NetworkPolicy: cụm chạy Flannel, không thi hành NetworkPolicy, nên đây là lớp chặn duy nhất.
 
 ### 5.6. Không lưu gì
 
@@ -144,7 +145,7 @@ ANY https://proxy.<domain>/<bí-mật>/fwd/https/api.example.com/v1/x?q=1
 
 ## 8. Để người làm quyết
 
-Phiên bản Scramjet và thư viện Wisp (ghim bản ổn định, kiểm tra license), bố cục trang, giới hạn kết nối, kích thước pod.
+Bố cục trang, giới hạn kết nối, kích thước pod. Phiên bản thư viện đã ghim trong plan; license: Scramjet và libcurl-transport là AGPL-3.0, wisp-js là LGPL-3.0.
 
 ## 9. Chỗ lệch chuẩn của dự án
 
