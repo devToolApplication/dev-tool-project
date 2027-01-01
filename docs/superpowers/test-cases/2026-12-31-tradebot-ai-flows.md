@@ -426,6 +426,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: provider block catalogue có 9 block; model roles review và cheap tồn tại.
 - Bước và dữ liệu: seed 7 workflow keys theo spec.
 - Kết quả đo được: `seeder_hasSevenTradebotFlows` pass; có đúng bảy key `tradebot.review/compare/reply/draft/explore/signal-grade/setup-watch`; mỗi flow có BPMN, prompt key tương ứng, service `trade-bot-mcrs` và validator 0 problem.
+- Bổ sung: seed prompt tăng từ 16 lên 18 key; các test cũ đếm số flow/prompt được cập nhật đúng con số mới.
 
 #### UT-52 — Mapper và hai panel render grade đúng hoặc không render
 - AC: AC-12. Repo/lớp test dự kiến: `WEB` — `be-contract.spec.ts` (mapper), `open-signals.component.spec.ts`, `signal-history.component.spec.ts` và `trade-bot.i18n.spec.ts` (i18n).
