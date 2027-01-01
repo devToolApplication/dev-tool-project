@@ -5,7 +5,7 @@
 | Phase | Task | AC | Bước | Commit test đỏ | Commit xanh | Codex session |
 |---|---|---|---|---|---|---|
 | Test case (chung) | – | AC-01..09 | xong, đã review | – | – | 01a2d0de-d693-7fc2-b9af-2ebd1c405f6f |
-| P1 sdk | 1–3 | 01–06 | test đỏ đạt (15 fail đúng lý do) | 130825c | | 01a2d0f0-b977-7f53-9d6b-3867f194da27 |
+| P1 sdk | 1–3 | 01–06 | xong, đã review | 130825c, 3deb370 | b87ec10 | 01a2d0f0-b977-7f53-9d6b-3867f194da27 |
 | P2 mcrs | 4–5 | 01, 07 | chưa làm | | | |
 | P3 web | 6–9 | 08, 09 | chưa làm | | | |
 | E2E, nghiệm thu, deploy | 10 | 01..09 | chưa làm | | | |

@@ -56,3 +56,5 @@ Ngày: 2027-01-01. Phạm vi: P1 SDK, P2 MCRS, P3 web và E2E. Chỉ mô tả te
 - E2E trước merge (B6/B7): chạy service của nhánh feature trên máy test, Mongo cô lập, Keycloak thật.
 - E2E sau deploy (B9): **chỉ chạy phần đọc** (401/403/200, dạng response, sơ đồ publish, mở màn). Không seed, không xoá, không chạy backfill `--apply` trên DB thật.
 - Router token usage mount tại `/v1/admin/token-usage` trong `app.ts`, mặc định `AI_SDK_ADMIN`.
+- UT-12: fixture `workflow_versions` dùng đúng trường thật `key` (không phải `flowKey`). Fixture có 1 run đủ điều kiện nạp: `matched=3` (3 khoá dạng `wf:` có run), `skipped=2` (khoá sai dạng, thiếu flow run), `updated=1`; run đã có context không tính vào `updated`.
+- UT-01: test OpenAPI sẵn có phải thêm `usageContext` vào danh sách thuộc tính của `ExecuteAiTaskRequest`.
