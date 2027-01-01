@@ -21,7 +21,7 @@
 | 1 Nối thông + review | 2–6 | Code xong. AG: đỏ d6d52a6, code 4284c56. TB: đỏ bb380f7, 31c8aac, 0b24fa3; code 5593ac6, df95b49. Chạy thật trên stack local: job review SUCCEEDED ngay lượt đầu (TB fb56ac8). Chờ script E2E (B6) | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
 | 2 compare + reply | 7–8 | Code xong. AG: đỏ 7a8d6b6, code b000128 (403 test xanh). TB: đỏ 655074b, f8c8731, 3d857fb; code c71c142, 769e0bd, fb56ac8 (1345 test, 0 đỏ, 1 skip). Chạy thật: compare và reply SUCCEEDED. Chờ script E2E (B6) | | TB 01a2ced3-ac08-7e70-b66d-18e40186e9ef ; AG 01a2ced3-ac0c-7a51-9519-c896a271aff5 |
 | 3 draft + explore | 9–12 | Code xong. TB: đỏ 19d6a37, 985eb25, 32f2205, 261a434, 1fa7df5; code 9f3ca6a, d24fc44, 7b4344c, bff703d (1376 test, 0 đỏ, 1 skip). AG: đỏ 9fc67ac, 346ab6c, 5b99938; code b8f2f83, 9e5324c, 9cb42ee (413 test xanh). Chạy thật: job DRAFT_RULE và EXPLORE_IDEA SUCCEEDED (nến giả). Chờ script E2E (B6) | | TB 01a2cfff-7c42-7781-8be8-051ac90960b0 ; AG 01a2cfff-7c42-7051-b570-1d6d7ce188fd |
-| 4 signal-grade + setup-watch | 13–16 | Đang sửa 3 lỗi tìm khi review. TB: đỏ c9630e6, code 4d8ebc2 (1402 test, 0 đỏ, 1 skip). AG: đỏ e0c9b3d, code f59b5f7 (xanh). Web: đỏ f1115ad, code e7fa092 (2377 test xanh). Chưa chạy thật, chờ script E2E (B6) | | TB 01a2d1f1-965d-7882-ad38-2ebe0b73c5d4 ; AG 01a2d1f1-965f-77e1-97f5-eb34300a06aa ; web 01a2d1f9-7137-7013-b64b-3363d3c010c4 |
+| 4 signal-grade + setup-watch | 13–16 | Code xong. TB: đỏ c9630e6, 82d1ffc, 6bc4c17; code 4d8ebc2, 35d1bb3, 5251264, 4faa4ac (1411 test, 0 đỏ, 1 skip). AG: đỏ e0c9b3d, 0e5b8a7; code f59b5f7, dcdd4dd (421 test xanh). Web: đỏ f1115ad, code e7fa092 (2377 test xanh). Chạy thật: tín hiệu được chấm grade; tick mở đúng một luồng, tick lại mở 0. Chờ script E2E (B6) | | TB 01a2d1f1-965d-7882-ad38-2ebe0b73c5d4 ; AG 01a2d1f1-965f-77e1-97f5-eb34300a06aa ; web 01a2d1f9-7137-7013-b64b-3363d3c010c4 |
 
 **Phát hiện khi chạy stack local (`tools/local-e2e`), 2027-01-01:**
 - `ReviewFlowBlock` khai outcome `done` → `AG` từ chối publish `tradebot.review` (`BRANCH_REQUIRED`). Khối đi thẳng phải để `outcomes` rỗng. Sửa trong phase 2.
@@ -30,6 +30,7 @@
 - Role và audience cần cho luồng này đã có sẵn trong realm thật (mục deploy 2).
 - Lỗi chỉ lộ khi chạy thật phase 3 (test hai bên đều xanh vì mỗi bên tự mock bên kia): output AI có trường `null` làm task treo (UT-60), bước soạn không được cấp danh sách mã (UT-61), `outcome` chữ hoa khiến `AG` coi là `unusable` (UT-62). E2E (B6) phải đi qua cả hai service thật.
 - `AG` không publish lại flow khi danh sách biến của khối ở `TB` đổi; prompt chỉ được seed khi chưa có. Sau lần deploy đầu, đổi biến hoặc prompt phải publish/cập nhật tay.
+- Lỗi chỉ lộ khi chạy thật phase 4: `data` của khối chứa object domain nên `TB` trả 500 (UT-64); `AG` không lưu được khoá có dấu chấm như `trend.maSlow` (UT-65, cần Mongo ≥ 5.0 ở môi trường thật).
 
 **Quy tắc cho mọi khối mới (rút ra từ chạy thật):**
 - Khối đi thẳng tới end không khai `outcomes`; khối có `outcomes` phải có nút rẽ nhánh phía sau.
