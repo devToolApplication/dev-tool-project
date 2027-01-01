@@ -22,3 +22,9 @@ Spec: `../specs/2027-01-01-ai-token-usage-design.md`. Nhánh: `feature/20261231_
 
 ## Đối chiếu checklist review
 Package theo nghiệp vụ, `domain` không import Spring/Mongo; chỉ `integrations/` đụng SDK; mapping viết tay; DTO là record; test cho domain/service/component; i18n; responsive; không `primeng/*` trong feature.
+
+## Deploy 2027-01-01
+- `ai-agent-mcrs` master `0732141`, Jenkins #213, image `0732141-213` (bản trước `f72e9cb-212`).
+- `dev-tool-web` master `a88ed39b`, Jenkins #158, image `a88ed39-158` (bản trước build #157).
+- `novel-translate-service` master `d8a03a5`: chỉ đổi E2E, không deploy.
+- Chưa kiểm được với model thật: sau deploy chưa có lượt gọi AI nào.
