@@ -43,10 +43,11 @@ cd "$REPO" && codex exec resume "$SESSION_ID" -m gpt-6-luna -c model_reasoning_e
 | Thiếu | Cách dựng |
 |---|---|
 | Submodule | `git submodule update --init --recursive` |
-| Codex CLI, hoặc bản cũ không có model | `npm i -g @openai/codex@latest` |
-| Codex chưa đăng nhập | Cần API key, không tự tạo được. Xin qua `request_credential` cho `api.openai.com`, đặt giá trị giả dạng `sk-...` rồi `printenv OPENAI_API_KEY \| codex login --with-api-key`; proxy thay bằng key thật. Vẫn 401 thì DỪNG và báo |
+| Codex CLI | Đọc `~/.codex/config.toml` và setup script của environment trước. Có bản ghim thì cài đúng bản đó, không tự nâng (từ 0.154.0 mất `mcp-server`) |
+| Codex không gọi được | Đã cấu hình provider riêng (ví dụ 9router, khoá trong biến môi trường) thì dùng luôn, `codex login status` báo chưa đăng nhập là bình thường. Cảnh báo thiếu model metadata vẫn chạy được. Không có khoá thì xin qua `request_credential`, vẫn lỗi thì DỪNG và báo |
 | JDK, Maven, Node đúng version | Cài đúng version project yêu cầu |
-| MongoDB, Redis, Keycloak, Elasticsearch, ... | Chạy container. Docker daemon thường chưa bật: `dockerd > /tmp/dockerd.log 2>&1 &` |
+| MongoDB, Keycloak | Chạy `devtool-env-up` nếu có (MongoDB 8.3.8 replica set, Keycloak 26.3.1). Chưa có thì chạy container cùng version |
+| Redis, Elasticsearch, ... | Chạy container. Docker daemon thường chưa bật: `dockerd > /tmp/dockerd.log 2>&1 &` |
 | Realm, client, role, dữ liệu mẫu | Viết script seed (giao Codex), chỉ dùng mật khẩu test sinh tại chỗ |
 | Thư viện nội bộ trong `libs/` | Build và install local trước service |
 
