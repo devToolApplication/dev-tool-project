@@ -18,8 +18,8 @@
 |---|---|---|---|---|
 | B3 Test case | tất cả | xong, đã review | | 01a2ccec-70ae-7b80-a66e-ab0a0236c6d6 |
 | 0 Backtest sync/async | 1 | xong (test đỏ: 150e510, code: 97b87f1) | | 01a2cd16-f7f8-7b92-96cf-c00168b51546 |
-| 1 Nối thông + review | 2–6 | Code xong. AG: đỏ d6d52a6, code 4284c56, 400 test xanh. TB: đỏ bb380f7, 31c8aac, 0b24fa3; code 5593ac6, df95b49; 1309 test xanh, 1 skip. Còn lỗi outcome của khối `review` (sửa trong phase 2). Chờ E2E | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
-| 2 compare + reply | 7–8 | AG xong (đỏ 7a8d6b6, code b000128, 403 test xanh). TB: đỏ 655074b, code c71c142 (1331 test, 0 đỏ, 1 skip). Chạy thật lộ 2 lỗi (callback `waiting: null`, schema không strict), đang viết test đỏ UT-53–55 | | TB 01a2ced3-ac08-7e70-b66d-18e40186e9ef ; AG 01a2ced3-ac0c-7a51-9519-c896a271aff5 |
+| 1 Nối thông + review | 2–6 | Code xong. AG: đỏ d6d52a6, code 4284c56. TB: đỏ bb380f7, 31c8aac, 0b24fa3; code 5593ac6, df95b49. Chạy thật trên stack local: job review SUCCEEDED ngay lượt đầu (TB fb56ac8). Chờ script E2E (B6) | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
+| 2 compare + reply | 7–8 | Code xong. AG: đỏ 7a8d6b6, code b000128 (403 test xanh). TB: đỏ 655074b, f8c8731, 3d857fb; code c71c142, 769e0bd, fb56ac8 (1345 test, 0 đỏ, 1 skip). Chạy thật: compare và reply SUCCEEDED. Chờ script E2E (B6) | | TB 01a2ced3-ac08-7e70-b66d-18e40186e9ef ; AG 01a2ced3-ac0c-7a51-9519-c896a271aff5 |
 | 3 draft + explore | 9–12 | chưa bắt đầu | | |
 | 4 signal-grade + setup-watch | 13–16 | chưa bắt đầu | | |
 
@@ -28,6 +28,13 @@
 - Image `ai-agent-sdk-service` chỉ tạo workspace `novel-translate`; `AG` giao việc với thư mục `trade-bot` → 400. Khi khai agent `trade-bot-flow-agent` (mục deploy 1) phải thêm thư mục này vào `Dockerfile` và volume.
 - `AG` chỉ publish flow seed lúc khởi động và cần đọc được danh sách khối của `TB`: deploy `TB` trước, `AG` sau (hoặc khởi động lại `AG`).
 - Role và audience cần cho luồng này đã có sẵn trong realm thật (mục deploy 2).
+
+**Quy tắc cho mọi khối mới (rút ra từ chạy thật):**
+- Khối đi thẳng tới end không khai `outcomes`; khối có `outcomes` phải có nút rẽ nhánh phía sau.
+- Schema đầu ra phải strict: mọi object có `additionalProperties: false`, `required` đủ mọi key, trường tuỳ chọn cho `null` (`FlowBlockOutputSchemaTest` phủ cả khối mới). Không có object tự do.
+- Khoá mang ngữ nghĩa mà AI không tự đoán được thì ghi vào `description` của schema hoặc vào prompt.
+- `InstrumentId` trong dữ liệu gửi AI dùng `value()`, không `toString()`.
+- `ai-agent` gửi `{"waiting": null}` khi hết chờ.
 
 ## Global Constraints
 
