@@ -244,3 +244,7 @@ Luồng `translation.audit`: `audit → branch(more → rounds(dt:maxRounds="9";
 - File mới ≤ 400 dòng, hàm ≤ 40 dòng; không thêm vào `stageContent.ts` ngoài hai chỗ đã nêu.
 - mcrs chỉ thêm resource và hai danh sách seed; không thêm class.
 - Mỗi route mới có test 401/403/2xx.
+
+## Web đi cùng đợt deploy
+
+Backend chỉ còn nhận `kind: 'CHECK'` (1–50 chương). `dev-tool-web` nhánh `feature/20261231_nut_soat_chuong` (59f56c75) sửa nút Soát; phải deploy cùng `novel-translate-service`. Màn xem lại kết quả chưa làm (chờ duyệt mockup).

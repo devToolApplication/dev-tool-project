@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | 1 | 1–5 | 0cbf6b1a | 5584771a | 01a2ccf3-8d59-7b72-8e1b-5b3891ea0291 / 01a2cd00-5b95-7741-9f01-9ba437fb0745 |
 
-Còn lại: E2E, kiểm tra 375px, merge và deploy (chờ duyệt).
+Kiểm tra 375px đạt (dữ liệu giả, `dae1a534`). Còn lại: E2E trên hạ tầng thật, merge và deploy (chờ duyệt).
 
 ## Global Constraints
 - Repo `dev-tool-web`, nhánh `feature/20261231_giao_dien_dich_truyen` từ `origin/master`. Đường dẫn dưới đây tính từ `src/app/features/novel-translate/`.
