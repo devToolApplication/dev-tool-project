@@ -399,6 +399,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bổ sung: output schema khai `comment` là `string` (không nhận `null`), vì web và prompt đều coi là chuỗi; `apply` vẫn nhận phải `comment` null/thiếu thì lưu chuỗi rỗng, không để `grade.comment` là `null`.
 - Bổ sung: "không đổi grade" kiểm bằng `updateGrade` được gọi đúng 1 lần (lượt hợp lệ) sau cả hai lượt apply, không phải `never()`.
 - Bổ sung (nến): `candles` là 50 nến đúng **khung trigger của tín hiệu** (tín hiệu H1 → nến H1), kết thúc ở chính nến tín hiệu (`barTime` là giờ mở), lấy qua `CandleQueryService.loadSeries`. Không dùng nến M15 cho tín hiệu khung khác. Test được đổi phần stub nến cho khớp.
+- Bổ sung (trường nến): mỗi phần tử `candles` chỉ gồm `openTime, open, high, low, close, volume`. Series không có `quoteVolume`, nên không được gửi trường đó với giá trị 0 giả. Test đổi cách đọc phần tử cho khớp.
 
 #### UT-47 — SetupWatchPolicy biên số tín hiệu, delta và 7 ngày
 - AC: AC-13. Repo/lớp test dự kiến: `TB` — `SetupWatchPolicyTest`.
