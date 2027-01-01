@@ -6,7 +6,7 @@ Ngày: 2027-01-01. Trạng thái: chờ duyệt. Mockup đã duyệt: `docs/supe
 
 Xem lượng token AI đã dùng theo ngày, theo model, và bước nào của flow đang tốn nhất, để biết cần tối ưu ở đâu.
 
-Flow nào chạy trên `ai-agent-mcrs` thì tự có mặt, kể cả flow thêm sau này. Việc không chạy theo sơ đồ (job AI của trade hiện nay) chỉ nằm trong số tổng.
+Flow nào chạy trên `ai-agent-mcrs` thì tự có mặt, kể cả flow thêm sau này. Việc không chạy theo sơ đồ (job AI của trade; gán giọng đọc, quét tên, gợi ý văn phong của `novel-translate-service`) chỉ nằm trong số tổng.
 
 **Không làm:** quy ra tiền; đặt hạn mức hay cảnh báo; xem theo từng truyện, chương hoặc từng task; thống kê token đăng nhập (đã có trang "Kết nối").
 
@@ -74,6 +74,7 @@ Route `/ai-agent/token-usage`, menu AI Agent, quyền `AI_SDK_ACCOUNT_MANAGE`. T
 4. **Token theo sơ đồ flow**: chọn flow (lấy danh sách flow đã publish, không viết cứng), hiện đúng sơ đồ BPMN đang publish; mỗi ô AI task gắn số token và % trong flow, ô tốn nhất tô khác màu, ô chưa chạy ghi "chưa có". Dưới sơ đồ là bảng cùng số liệu, sắp giảm dần (lần gọi, chạy lại, trung bình một lần, token, tỷ trọng), để đọc được khi không nhìn sơ đồ.
    - Node chạy trong khoảng xem nhưng không còn trong sơ đồ (bản cũ) gom vào một dòng mở ra được, không tính vào % của sơ đồ.
    - Sơ đồ và danh sách flow lấy từ API quản trị workflow sẵn có của `ai-agent-mcrs`; chỉ đọc, dùng lại thư viện BPMN web đang có.
+   - API sơ đồ cần quyền `AI_AGENT_VIEWER`, khác quyền của API token (`AI_SDK_ADMIN`). Thiếu quyền sơ đồ thì phần này chỉ hiện bảng theo `stepName` kèm một dòng giải thích; các phần khác vẫn dùng được.
 5. Bảng từng ngày, mới nhất trước; Tải CSV tạo ngay trên trình duyệt từ `days[]`.
 
 Điện thoại: một cột, bảng ngày chỉ còn Ngày và Tổng. Sáng và tối theo theme hiện có.
