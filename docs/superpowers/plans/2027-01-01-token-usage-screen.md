@@ -8,7 +8,7 @@
 | P1 sdk | 1–3 | 01–06 | xong, đã review | 130825c, 3deb370 | b87ec10 | 01a2d0f0-b977-7f53-9d6b-3867f194da27 |
 | P2 mcrs | 4–5 | 01, 07 | xong, đã review | 061659e | e4778f2 | 01a2d120-226e-7bb0-880f-62761d91d5cb |
 | P3 web | 6–9 | 08, 09 | xong, đã review (chụp màn hình dữ liệu giả; bỏ Taste theo người dùng) | bc3d192a | 9fe7980a | 01a2d133-bb9d-7e03-a34c-7a53e2377762 |
-| E2E, nghiệm thu, deploy | 10 | 01..09 | E2E trước merge: 02,03,05,06,07,08 pass; 01,04 pass một phần; 09 chưa chạy (bằng chứng run-2). Chờ người dùng duyệt merge/deploy | (E2E-08) xem web | web 7e35873e | 01a2d1e2-9a7a-7080-a476-d0e96f2ce79a |
+| E2E, nghiệm thu, deploy | 10 | 01..09 | E2E trước merge: 02,03,05,06,07,08 pass; 01,04 pass một phần; 09 chưa chạy (bằng chứng run-2). Đã merge, deploy (sdk #181, mcrs #216, web #159), E2E chỉ đọc 3/3 pass, số theo ngày khớp Mongo (bằng chứng run-3-deployed). Còn: nạp bù DB thật (hỏi trước, nên trước 27/01) | (E2E-08) xem web | web 7e35873e | 01a2d1e2-9a7a-7080-a476-d0e96f2ce79a |
 
 Codex chạy trong container cloud (người dùng đồng ý 01/01, thay cho máy người dùng).
 
