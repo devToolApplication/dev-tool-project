@@ -452,6 +452,12 @@ E2E chạy Chromium thật và service từ nhánh feature, không mock API/SDK,
 - Bước và dữ liệu: đọc danh sách và chi tiết, xem JSON thô; lưu rồi đọc lại entity.
 - Kết quả đo được: `grade` = `{"level":"STRONG|NORMAL|WEAK","comment":string,"gradedAt":chuỗi ISO}`; chưa chấm thì `grade` là `null`; document cũ không có trường grade vẫn đọc được; lưu lại signal (đổi trạng thái) không làm mất grade đã chấm.
 
+#### UT-64 — `data` của mọi khối mã hoá được bằng codec thật
+- AC: AC-12, AC-13. Repo/lớp test dự kiến: `TB` — `SignalGradeFlowBlockTest`, `SetupWatchFlowBlockTest`.
+- Điều kiện đầu: dữ liệu đủ trường như thật (tín hiệu có `facts`, `plan`, `context`, `outcome`, thời điểm; so sánh live/backtest có `backtest` và `null`).
+- Bước và dữ liệu: gọi `prepare` rồi đưa `data` qua `FlowStepJsonCodec` thật (không mock); chạy cả hai khối qua `FlowStepCommandService.prepare` nếu được.
+- Kết quả đo được: không ném lỗi "JSON-compatible"; giải mã lại giữ nguyên `signal.id`, mã setup, `barTime` dạng chuỗi ISO, nến và danh sách `recentSignals`.
+
 ### Điều kiện môi trường
 
 | Thành phần | URL/biến môi trường cần có | Điều kiện cụ thể |
