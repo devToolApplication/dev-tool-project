@@ -45,7 +45,7 @@ const fm=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' tr':v>=1e3?Math.round(v
 const V=new BpmnJS({container:'#dg'});
 async function show(k){await V.importXML(XML[k]);const c=V.get('canvas'),o=V.get('overlays'),d=DATA[k],sum=d.rows.reduce((a,r)=>a+r.t,0),max=Math.max(...d.rows.map(r=>r.t));
 c.zoom('fit-viewport','auto');c.zoom(c.zoom()*0.9,'auto');
-for(const r of d.rows){const hot=r.t&&r.t===max&&d.rows.length>1;if(r.t)c.addMarker(r.id,hot?'hot':'used');o.add(r.id,{position:{bottom:-4,left:6},scale:{min:.85},html:`<span class="tk ${r.t?(hot?'hot':''):'z'}">${r.t?fm(r.t)+' · '+Math.round(r.t*100/sum)+'%':'chưa có'}</span>`})}
+for(const r of d.rows){const hot=r.t&&r.t===max&&d.rows.length>1;if(r.t)c.addMarker(r.id,hot?'hot':'used');o.add(r.id,{position:{bottom:-4,left:6},scale:{min:.85},html:`<span class="tk ${r.t?(hot?'hot':''):'z'}">${r.t?(innerWidth<760?'':fm(r.t)+' · ')+Math.round(r.t*100/sum)+'%':(innerWidth<760?'0':'chưa có')}</span>`})}
 document.getElementById('nb').innerHTML=[...d.rows].sort((a,b)=>b.t-a.t).map(r=>`<tr><td>${r.name} <small>${r.id}</small></td><td>${r.calls||'–'}</td><td>${r.re||'–'}</td><td>${r.calls?fm(Math.round(r.t/r.calls)):'–'}</td><td><b>${r.t?fm(r.t):'–'}</b></td><td>${r.t?Math.round(r.t*100/sum)+'%':'–'}</td></tr>`).join('');
 const g=d.gone.reduce((a,x)=>a+x[2],0);document.getElementById('gone').innerHTML=d.gone.length?`<details><summary>Bước của bản sơ đồ cũ: ${fm(g)} token (${d.gone.length} bước)</summary>${d.gone.map(x=>x[0]+' ('+x[1]+'): '+fm(x[2])).join('<br>')}</details>`:''}
 document.querySelectorAll('#flows button').forEach(b=>b.onclick=()=>{on(b);show(b.dataset.k)});show('chapter');
