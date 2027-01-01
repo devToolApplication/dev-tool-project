@@ -4,11 +4,13 @@
 
 | Phase | Task | AC | Bước | Commit test đỏ | Commit xanh | Codex session |
 |---|---|---|---|---|---|---|
-| Test case (chung) | – | AC-01..09 | chưa làm | – | – | |
+| Test case (chung) | – | AC-01..09 | xong, đã review | – | – | 01a2d0de-d693-7fc2-b9af-2ebd1c405f6f |
 | P1 sdk | 1–3 | 01–06 | chưa làm | | | |
 | P2 mcrs | 4–5 | 01, 07 | chưa làm | | | |
 | P3 web | 6–9 | 08, 09 | chưa làm | | | |
 | E2E, nghiệm thu, deploy | 10 | 01..09 | chưa làm | | | |
+
+Codex chạy trong container cloud (người dùng đồng ý 01/01, thay cho máy người dùng).
 
 Trong mỗi phase: Codex viết test đỏ (commit `test:`), Claude chạy và kiểm; Codex code cho xanh, Claude chạy lại, so diff test, review. Script E2E ở `e2e/token-usage/`, bằng chứng ở `docs/superpowers/evidence/token-usage/`. Bước `Commit` trong các task do Claude làm sau khi qua cổng.
 
