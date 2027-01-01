@@ -295,6 +295,8 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: apply rule/setup hợp lệ; tiếp đó apply rule sai schema; sau đó tạo version mới của shared rule.
 - Kết quả đo được: setup mới status DRAFT; rule invalid trả unusable và số rule/setup được tạo không tăng; setup APPROVED không đổi status và compiled rule reference giữ version cũ.
 
+- Bổ sung: đầu ra AI dùng `specJson`, `setupJson`, `searchSpaceJson` (chuỗi JSON); JSON hỏng hoặc sai kiểu → `unusable`, `previousErrors` nêu tên trường; không ghi gì. Schema của `draft` và `explore-report` đạt UT-54 (thêm vào `FlowBlockOutputSchemaTest`), `description` của ba trường JSON nêu đủ khoá bắt buộc; khối không khai `outcomes` khi flow đi thẳng, khối rẽ nhánh khai đúng outcome mà BPMN dùng.
+
 #### UT-36 — Draft nhận previous round và yêu cầu setup cho explore
 - AC: AC-07, AC-08. Repo/lớp test dự kiến: `TB` — `DraftFlowBlockTest`.
 - Điều kiện đầu: ai_flow_steps có round trước `failReason=ZERO_SIGNALS`.
