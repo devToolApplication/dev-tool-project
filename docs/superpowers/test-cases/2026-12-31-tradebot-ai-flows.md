@@ -397,6 +397,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: apply `STRONG`, comment `e2e-tradebot-ai-flows-grade`; apply level `UNKNOWN`; prepare missing signal.
 - Kết quả đo được: grade hợp lệ lưu level/comment/gradedAt; UNKNOWN trả `unusable` và không đổi grade; signal missing trả STOP có reason.
 - Bổ sung: output schema khai `comment` là `string` (không nhận `null`), vì web và prompt đều coi là chuỗi; `apply` vẫn nhận phải `comment` null/thiếu thì lưu chuỗi rỗng, không để `grade.comment` là `null`.
+- Bổ sung: "không đổi grade" kiểm bằng `updateGrade` được gọi đúng 1 lần (lượt hợp lệ) sau cả hai lượt apply, không phải `never()`.
 
 #### UT-47 — SetupWatchPolicy biên số tín hiệu, delta và 7 ngày
 - AC: AC-13. Repo/lớp test dự kiến: `TB` — `SetupWatchPolicyTest`.
