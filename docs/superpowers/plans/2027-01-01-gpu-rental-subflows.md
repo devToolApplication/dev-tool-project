@@ -144,3 +144,10 @@ Gốc `src/main/java/com/lamld/aiAgent/modules/gpujob/`.
 - Sau deploy: rollout xong, pod 1/1, không restart, ba file BPMN được auto deploy, `/v1/internal/audio/dispatch` trả 200, không có log ERROR trong đoạn đã xem.
 - Chưa chạy lô audio thật với `tool-mcrs` và máy GPU thật.
 - Rollback: `rollout undo`, chỉ khi không còn `gpu_job` nào `RUNNING`.
+
+## Deploy 2027-01-01 (2): thử lại lâu hơn và DNS
+
+- ai-agent-mcrs: master `fe5fc28`, Jenkins build 215, image `fe5fc28-215` (trước đó `021caea-214`). Các bước BPMN của luồng GPU đổi từ `R3/PT30S` sang `R10/PT1M`.
+- Lý do: lần chạy audio thật có hai lỗi `UnknownHostException: tool-mcrs`; hết 3 lượt thử thì job bị đánh hỏng và máy thuê không được huỷ.
+- Cụm (sửa trực tiếp, không nằm trong repo): deployment `kube-system/coredns` bắt mỗi node một bản, chỉ trên `vmi3498556` và `dinhlamle-738444`; CPU request từ 100m xuống 50m. `kubeadm upgrade` có thể ghi đè, khi đó phải đặt lại.
+- Còn lại: luồng chưa huỷ máy khi job bị đánh hỏng do hết lượt thử.
