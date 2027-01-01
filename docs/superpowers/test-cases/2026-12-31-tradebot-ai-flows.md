@@ -250,6 +250,25 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: seed `tradebot.compare` và `tradebot.reply`, kiểm node/prompt.
 - Kết quả đo được: hai flow published version 1; compare dùng role review, reply dùng cheap; prompt keys lần lượt `tradebot.compare`, `tradebot.reply`; validator 0 problem.
 
+#### UT-53 — Callback `waiting: null` (hết chờ) không lỗi
+- AC: AC-02, AC-10, AC-11. Repo/lớp test dự kiến: `TB` — `WorkflowRunCallbackControllerTest`, `FlowRunEventCommandServiceTest`.
+- Điều kiện đầu: run đang active, job RUNNING có `deadlineAt`.
+- Bước và dữ liệu: POST `/v1/internal/workflow-runs/{runId}/waiting` body `{"waiting": null}` đúng role và `azp`; gọi thêm một lần cho run đã đóng.
+- Kết quả đo được: cả hai trả 200; không gọi handler; job giữ nguyên status và `deadlineAt`. Hiện trạng: 500 vì đọc `command.until()` trên null, `ai-agent-mcrs` gửi đúng dạng này khi hết chờ.
+
+#### UT-54 — Schema đầu ra của mọi khối AI hợp lệ ở chế độ strict
+- AC: AC-03, AC-05, AC-06. Repo/lớp test dự kiến: `TB` — `FlowBlockOutputSchemaTest`.
+- Điều kiện đầu: dữ liệu đủ để mỗi khối AI (`review`, `compare`, `reply`) trả `PreparedBlock.Ai`.
+- Bước và dữ liệu: lấy `outputSchema` của từng khối, duyệt đệ quy mọi nút object (cả `items`).
+- Kết quả đo được: nút nào có kiểu `object` (kể cả `["object","null"]`) đều có `additionalProperties: false` và `required` liệt kê đúng toàn bộ key của `properties`; không còn object tự do không khai `properties`. Trường tuỳ chọn khai kiểu cho phép `null`. Hiện trạng: model trả 400 `invalid_json_schema` nên mọi lượt AI đều lỗi.
+- Schema `params` của bằng chứng liệt kê đúng các khoá mà `EvidenceValidator` nhận: `instrument`, `exitReason`, `window`, `year`, `minR`, `maxR`, `dimension`, `bucket`, `instrumentId`, `tradeNo`, `windowIndex`, `tf`, `from`, `to`; khoá nào cũng cho phép `null`.
+
+#### UT-55 — `apply` nhận đầu ra strict có `null`
+- AC: AC-03, AC-04, AC-06. Repo/lớp test dự kiến: `TB` — `ReviewFlowBlockTest`, `ReplyFlowBlockTest`.
+- Điều kiện đầu: đầu ra AI đúng schema ở UT-54: `params` có đủ mọi khoá, khoá không dùng là `null`; `count: null`; một câu trả lời có `assessment: null`.
+- Bước và dữ liệu: `apply` review có bằng chứng `TRADE` (`instrumentId`, `tradeNo`) và `TRADES_FILTER` (`window`); `apply` reply có và không có `assessment`.
+- Kết quả đo được: dữ liệu lưu xuống chỉ còn các khoá `params` khác `null`; review được lưu, không báo khoá lạ; reply không có `assessment` được đăng với `assessment = null`.
+
 ### Phase 3 — Draft, check, backtest, explore
 
 #### UT-35 — Draft chỉ tạo setup DRAFT, lỗi rule không ghi gì
@@ -503,16 +522,16 @@ Các biến `E2E_*` mới chỉ là tên cấu hình cần cấp; chỉ `E2E_APP
 | AC | UT | E2E | Trạng thái |
 |---|---|---|---|
 | AC-01 | UT-06, UT-07, UT-17 | E2E-02, E2E-03 | Đủ |
-| AC-02 | UT-08–UT-17 | E2E-03 | Đủ |
-| AC-03 | UT-18–UT-20, UT-22, UT-24–UT-25, UT-27, UT-30, UT-51 | E2E-04 | Đủ |
-| AC-04 | UT-12, UT-14, UT-24, UT-26 | E2E-05 | Đủ |
-| AC-05 | UT-31, UT-34, UT-51 | E2E-07 | Đủ |
-| AC-06 | UT-11, UT-32–UT-34, UT-51 | E2E-08 | Đủ |
+| AC-02 | UT-08–UT-17, UT-53 | E2E-03 | Đủ |
+| AC-03 | UT-18–UT-20, UT-22, UT-24–UT-25, UT-27, UT-30, UT-51, UT-54, UT-55 | E2E-04 | Đủ |
+| AC-04 | UT-12, UT-14, UT-24, UT-26, UT-55 | E2E-05 | Đủ |
+| AC-05 | UT-31, UT-34, UT-51, UT-54 | E2E-07 | Đủ |
+| AC-06 | UT-11, UT-32–UT-34, UT-51, UT-54, UT-55 | E2E-08 | Đủ |
 | AC-07 | UT-14, UT-35–UT-37, UT-42, UT-51 | E2E-09 | Đủ |
 | AC-08 | UT-36, UT-38–UT-42, UT-51 | E2E-10 | Đủ |
 | AC-09 | UT-09–UT-10, UT-38–UT-39 | E2E-11 | Đủ |
-| AC-10 | UT-09, UT-13, UT-16–UT-17, UT-21–UT-22, UT-39, UT-51 | E2E-03, E2E-12 | Đủ |
-| AC-11 | UT-16, UT-23 | E2E-06 | Đủ |
+| AC-10 | UT-09, UT-13, UT-16–UT-17, UT-21–UT-22, UT-39, UT-51, UT-53 | E2E-03, E2E-12 | Đủ |
+| AC-11 | UT-16, UT-23, UT-53 | E2E-06 | Đủ |
 | AC-12 | UT-44–UT-46, UT-52 | E2E-14 | Đủ |
 | AC-13 | UT-47–UT-50, UT-51 | E2E-15 | Đủ |
 | AC-14 | UT-27, UT-29–UT-30, UT-34, UT-51 | E2E-16 | Đủ |
