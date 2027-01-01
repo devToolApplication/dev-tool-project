@@ -341,6 +341,7 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Điều kiện đầu: engine in-memory, provider giả trả outcome có kiểm soát.
 - Bước và dữ liệu: test draft check fail hết `maxRounds=3` lượt làm lại; explore fail rồi pass; explore luôn fail hết `maxRounds=10` lượt làm lại rồi report; provider backtest trả 503 2 lần rồi SKIP.
 - Kết quả đo được: BPMN 0 problem; draft dừng sau đúng 4 lần check (1 lượt đầu + 3 lượt làm lại); explore đi lại draft khi fail, report sau đúng 11 backtest (1 + 10); 503 được retry, SKIP tiếp tục; check/backtest timeline FINISHED, end status DONE ở các nhánh report.
+- `FlowSeederTest` cũ giả định chỉ có năm flow: fixture khai thêm `tradebot.draft`, `tradebot.explore` là đã có, giữ nguyên các kiểm tra.
 
 #### UT-43 — Bỏ playbook dispatch nhưng giữ CHAT_SESSION qua MCP
 - AC: AC-16. Repo/lớp test dự kiến: `TB` — `AiJobFlowPolicyTest` (case `policy_everyQueuedType_hasWorkflowKey`), `AiPlaybookSeederTest` (case `seeder_seedsOnlyChatSession`), test MCP phiên chat hiện có.
