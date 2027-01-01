@@ -54,7 +54,7 @@ Không biết chắc số thì **bỏ hẳn `usage`**, không gửi 0 hay số �
 | agy nối tiếp hội thoại mà không có số theo bước | Bỏ `usage` |
 | Task lỗi | Codex, Claude: không có `usage`. agy: có nếu đã có bước hoàn tất |
 | Mất phiên rồi chạy lại, hoặc đổi tài khoản trong pool | Chỉ tính lượt cuối; token của lượt bỏ dở **không** được cộng |
-| Hai task cùng nối tiếp một thread Codex song song | Không tính chồng được: Codex từ chối lượt thứ hai (`thread already has an active writer`), đã kiểm bằng binary thật |
+| Hai task cùng nối tiếp một thread Codex song song | Không tính chồng được: Codex từ chối lượt thứ hai (`thread already has an active writer`), đã kiểm bằng binary thật. Service hiện coi lỗi này là mất phiên (đọc từ code) nên chạy lượt thứ hai trên thread mới; số token của thread mới vẫn đúng |
 
 ## Ảnh hưởng
 
