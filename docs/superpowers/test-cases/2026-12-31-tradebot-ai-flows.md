@@ -365,6 +365,12 @@ Mã lỗi: hai mã do spec quy định là `TRADE_BOT_FLOW_STEP_PENDING` (hằng
 - Bước và dữ liệu: reconcile; lưu entity; đọc lại; gửi callback; flow nhận kết quả.
 - Kết quả đo được: task COMPLETED, không có exception; giá trị `null` giữ nguyên hoặc bỏ key nhất quán; bước apply-result được gọi đúng một lần.
 
+#### UT-61 — Bước soạn được cấp danh sách mã dùng được
+- AC: AC-07. Repo/lớp test dự kiến: `TB` — test `DraftFlowBlock`; `AG` — test seed prompt `tradebot.draft`.
+- Điều kiện đầu: có instrument active + sync READY, và instrument inactive hoặc chưa READY.
+- Bước và dữ liệu: prepare bước draft cho DRAFT_RULE kind SETUP (không có universe) và cho EXPLORE_IDEA có universe.
+- Kết quả đo được: `data.instruments` chỉ gồm mã active + READY dạng `SOURCE:SYMBOL`, sắp xếp ổn định; block khai báo biến `instruments`; prompt `tradebot.draft` có `{{instruments}}` và yêu cầu: setup phải lấy universe trong danh sách này, nếu yêu cầu không nêu mã thì tự chọn, nếu có universe của ý tưởng thì dùng đúng universe đó.
+
 ### Phase 4 — Signal grade và setup watch
 
 #### UT-44 — Phát event sau thông báo, lỗi mở flow không đổi kết quả scan
