@@ -20,7 +20,7 @@
 | 0 Backtest sync/async | 1 | xong (test đỏ: 150e510, code: 97b87f1) | | 01a2cd16-f7f8-7b92-96cf-c00168b51546 |
 | 1 Nối thông + review | 2–6 | Code xong. AG: đỏ d6d52a6, code 4284c56. TB: đỏ bb380f7, 31c8aac, 0b24fa3; code 5593ac6, df95b49. Chạy thật trên stack local: job review SUCCEEDED ngay lượt đầu (TB fb56ac8). Chờ script E2E (B6) | | TB 01a2cd6c-4680-7511-bb88-67d75ebbb699 ; AG 01a2cd6c-4682-7161-b7a4-5138f63d6575 |
 | 2 compare + reply | 7–8 | Code xong. AG: đỏ 7a8d6b6, code b000128 (403 test xanh). TB: đỏ 655074b, f8c8731, 3d857fb; code c71c142, 769e0bd, fb56ac8 (1345 test, 0 đỏ, 1 skip). Chạy thật: compare và reply SUCCEEDED. Chờ script E2E (B6) | | TB 01a2ced3-ac08-7e70-b66d-18e40186e9ef ; AG 01a2ced3-ac0c-7a51-9519-c896a271aff5 |
-| 3 draft + explore | 9–12 | B5 đang code (TB trước, AG sau). Test đỏ: TB 19d6a37 (1361 test, 33 đỏ, 1 skip), AG 9fc67ac (410 test, 12 đỏ) | | TB 01a2cfff-7c42-7781-8be8-051ac90960b0 ; AG 01a2cfff-7c42-7051-b570-1d6d7ce188fd |
+| 3 draft + explore | 9–12 | Code xong. TB: đỏ 19d6a37, 985eb25, 32f2205, 261a434, 1fa7df5; code 9f3ca6a, d24fc44, 7b4344c, bff703d (1376 test, 0 đỏ, 1 skip). AG: đỏ 9fc67ac, 346ab6c, 5b99938; code b8f2f83, 9e5324c, 9cb42ee (413 test xanh). Chạy thật: job DRAFT_RULE và EXPLORE_IDEA SUCCEEDED (nến giả). Chờ script E2E (B6) | | TB 01a2cfff-7c42-7781-8be8-051ac90960b0 ; AG 01a2cfff-7c42-7051-b570-1d6d7ce188fd |
 | 4 signal-grade + setup-watch | 13–16 | chưa bắt đầu | | |
 
 **Phát hiện khi chạy stack local (`tools/local-e2e`), 2027-01-01:**
@@ -28,6 +28,8 @@
 - Image `ai-agent-sdk-service` chỉ tạo workspace `novel-translate`; `AG` giao việc với thư mục `trade-bot` → 400. Khi khai agent `trade-bot-flow-agent` (mục deploy 1) phải thêm thư mục này vào `Dockerfile` và volume.
 - `AG` chỉ publish flow seed lúc khởi động và cần đọc được danh sách khối của `TB`: deploy `TB` trước, `AG` sau (hoặc khởi động lại `AG`).
 - Role và audience cần cho luồng này đã có sẵn trong realm thật (mục deploy 2).
+- Lỗi chỉ lộ khi chạy thật phase 3 (test hai bên đều xanh vì mỗi bên tự mock bên kia): output AI có trường `null` làm task treo (UT-60), bước soạn không được cấp danh sách mã (UT-61), `outcome` chữ hoa khiến `AG` coi là `unusable` (UT-62). E2E (B6) phải đi qua cả hai service thật.
+- `AG` không publish lại flow khi danh sách biến của khối ở `TB` đổi; prompt chỉ được seed khi chưa có. Sau lần deploy đầu, đổi biến hoặc prompt phải publish/cập nhật tay.
 
 **Quy tắc cho mọi khối mới (rút ra từ chạy thật):**
 - Khối đi thẳng tới end không khai `outcomes`; khối có `outcomes` phải có nút rẽ nhánh phía sau.
