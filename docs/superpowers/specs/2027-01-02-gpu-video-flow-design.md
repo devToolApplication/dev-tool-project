@@ -48,7 +48,10 @@ kiểm tra tham số
 
 ## Khớp hình với tiếng
 - `ghép audio = có`: dùng file audio của chương do flow audio tạo. Chưa có thì chương FAILED `AUDIO_MISSING` (không tự tạo audio).
-- File audio hiện **không có mốc thời gian**. Thời lượng cảnh chia theo tỉ lệ số chữ trên độ dài audio, nên hình có thể lệch tiếng vài giây. Muốn khớp sát thì thêm bước nhận mốc thời gian từ audio trên máy render (để sau).
+- Flow audio lưu thêm **mốc thời gian từng đoạn văn**. Worker đọc tạo tiếng từng đoạn rồi nối với khoảng nghỉ cố định, nên mốc là số đo thật: `tts-worker` trả `[{start, end}]` theo đoạn, `ai-agent-mcrs` lưu vào bản ghi audio.
+- Cảnh gồm trọn một hoặc nhiều đoạn văn thì khớp đúng mốc. Một đoạn dài chia làm nhiều cảnh thì trong đoạn đó chia theo số chữ, lệch không quá độ dài đoạn.
+- Phụ đề dùng cùng mốc này.
+- Audio tạo trước khi có mốc: vẫn render, chia theo tỉ lệ số chữ cả chương (có thể lệch vài giây). Muốn khớp thì tạo lại audio chương đó.
 - `ghép audio = không`: mỗi cảnh dài `sceneSeconds`.
 
 ## Tham số trên flow
@@ -69,6 +72,7 @@ Giống audio, đổi tên: `POST /v1/internal/video/records`, `GET .../{id}`, `
 ## Phải sửa ở đâu
 | Nơi | Việc |
 |---|---|
+| `tools/tts-worker` và flow audio | trả và lưu mốc thời gian từng đoạn |
 | `ai-agent-mcrs` | module video trong `gpujob`, flow `gpu-video`; `gpu_job` thêm loại việc để `gpu-rent`/`gpu-release` dùng chung |
 | `tool-mcrs` | cấu hình máy đang bắt buộc có giọng đọc: thêm loại `video` không cần giọng |
 | `tools/video-worker` (mới) | worker HTTP kiểu `tts-worker`: vẽ ảnh mẫu, render cảnh, ghép bằng ffmpeg |
@@ -99,6 +103,7 @@ Duyệt cảnh hoặc duyệt ảnh mẫu, màn sửa nhân vật, sửa tham s�
 | AC-06 | Máy được huỷ khi không còn việc; máy hỏng thì đổi máy; chương đã xong không render lại. |
 | AC-07 | API video: 401, 403, 2xx. |
 | AC-08 | Web xem được trạng thái, xem và tải video, dùng được trên điện thoại. |
+| AC-09 | Với audio có mốc, cảnh bắt đầu đúng đoạn văn của nó, lệch không quá 0,5 giây. |
 
 ## Người làm tự quyết
 Tên lớp, khuôn request/response, prompt chia cảnh, model và thư viện trong worker (chốt sau khi đo).
