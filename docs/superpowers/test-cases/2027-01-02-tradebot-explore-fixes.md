@@ -105,6 +105,12 @@ Chạy trên local stack theo `e2e/tradebot-ai-flows/`: MongoDB riêng, Trade-Bo
 - Bước: chạy job tới terminal; đọc `ai_flow_steps` theo `runId` của job, chọn lần `tradebot-draft` thứ hai và `data.previousRounds[0]`.
 - Kết quả: có ít nhất 2 draft; `previousRounds` của draft thứ hai có đúng 1 vòng backtest trước đó với `setupCode`, `setupVersion`, `backtestRunId`, `pass=false`, `failReason`, `metrics`, `failedChecks`, `setup`. Các trường setup gồm `side`, `triggerTimeframe`, `rule`, `stopLoss`, `takeProfit`, `timeExit`, `guards`, `trailingStop`, `partialTakeProfit`; metric số không hữu hạn là `null`. `metrics` có đủ `expectancyR, trades, winRatePct, profitFactor, maxDrawdownPct, cagrPct`; `failedChecks` không rỗng, mỗi phần tử có `name, threshold, actual`.
 
+### E2E-06 — API từ chối đích sai và nhận dạng timeframe cũ
+- AC: AC-03, AC-05. Phase: B6–B7.
+- Điều kiện đầu: một instrument fixture READY `I1` và một instrument fixture chưa READY `I3` (`syncState.status=NEW`).
+- Bước: gọi `POST /v1/ai-jobs` thật bằng admin với từng payload `EXPLORE_IDEA` (budget 1): universe mã ngắn của `I1`; universe mã không tồn tại; universe `[I3]`; `timeframes=["W1"]`; `timeframes=[1]`. Sau đó gửi payload dùng khoá cũ `timeframe:"H1"` với universe `[I1]`, rồi dừng job ngay.
+- Kết quả: 5 request sai trả 400 với `errorCode` của đích job và lỗi ở đúng field `target.universe` hoặc `target.timeframes`; không có job nào được tạo cho các `idea` đó (đếm trong DB bằng 0). Request khoá cũ trả 202, job trả về có `target.timeframes=["H1"]`; dừng job trả 2xx và job ở trạng thái kết thúc.
+
 ## Hồi quy: bộ `tradebot-ai-flows` bị AC-08 đổi kỳ vọng
 - `E2E-10` nhánh ngân sách 1: backtest không đạt trả thẳng `EXHAUSTED`, nên danh sách outcome của `tradebot-backtest` đúng bằng `['EXHAUSTED']` (trước đây mong cả `FAIL` và `EXHAUSTED`).
 - `E2E-11` kiểm pending, huỷ và quá hạn, không kiểm ngân sách: job seed dùng `budget: 2` để outcome vẫn là `pass`/`fail` như assertion cũ.
