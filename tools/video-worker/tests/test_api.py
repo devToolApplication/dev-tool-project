@@ -294,6 +294,36 @@ def test_sample_kind_defaults_to_person(api):
     assert (width, height) == (768, 1344)
     assert "portrait" in prompt.lower()
 
+def test_sample_job_uses_primary_asset_as_state_reference(api, tmp_path):
+    client, engine = api
+    primary_path = tmp_path / "primary.png"
+    Image.new("RGB", (64, 64), (12, 34, 56)).save(primary_path, format="PNG")
+    upload(client, "primary-file", primary_path, "image/png")
+    response = client.post(
+        "/v1/jobs",
+        headers=AUTH,
+        json={
+            "type": "SAMPLE",
+            "samples": [
+                {
+                    "id": "armor",
+                    "kind": "person",
+                    "prompt": "traveler wearing armor",
+                    "referenceAssetId": "primary-file",
+                },
+            ],
+        },
+    )
+
+    assert response.status_code == 202, response.text
+    job = wait_for_job(client, response.json()["id"])
+
+    assert job["status"] == "done", job
+    assert [content["id"] for content in job["contents"]] == ["armor"]
+    assert engine.calls[0][0].startswith("traveler wearing armor")
+    assert engine.calls[0][1] is not None
+    assert engine.calls[0][1].getpixel((0, 0)) == (12, 34, 56)
+
 def test_failed_video_job_leaves_no_compose_temporary_directory(monkeypatch, tmp_path):
     import subprocess
 
