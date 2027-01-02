@@ -59,6 +59,10 @@ Ngày: 2027-01-02. Phạm vi: test cho đợt 1 kiểu tranh theo spec và plan;
 | UT-43 | AC-01, AC-06 | T5 | Một request gồm chương của hai truyện. | Tạo record rồi dispatch hai lần (lần hai sau khi job đầu kết thúc). | `n1/c1`, `n2/c1`. | Cả hai được nhận (không 400); mỗi job chỉ chứa chương của một truyện; hai job chạy lần lượt. |
 | UT-44 | AC-10 | T8 | Thuật ngữ đã có mô tả do người nhập; ai-agent gửi giá trị mới. | `POST /v1/internal/video/terms`; anonymous, user, service. | Một thuật ngữ đã điền, một trống, một đã xoá. | `401/403/2xx`; chỉ chỗ trống được điền; giá trị người nhập và thuật ngữ đã xoá không đổi. |
 | UT-45 | AC-10 | T9 | Tab thuật ngữ với API giả. | Sửa mô tả, tải ảnh, bấm "Vẽ lại". | Một thuật ngữ có ảnh, một chưa có. | Đúng request cho từng thao tác; "Vẽ lại" gửi `sampleFileId` rỗng và hiện ghi chú sẽ vẽ ở lần tạo video kế tiếp. |
+| UT-46 | AC-05 | T4 | ffmpeg thật, khung 640x360. | Ghép cảnh có phụ đề rất dài. | Đoạn tiếng Việt 400 ký tự, không xuống dòng sẵn. | Chữ được ngắt dòng; không điểm ảnh hộp phụ đề chạm mép trái/phải khung; quá 4 dòng thì chia phụ đề theo thời gian trong cảnh, không mất chữ. |
+| UT-47 | AC-05 | T4 | Audio đọc và nhạc nền. | Ghép có và không có nhạc nền. | Hai tệp sine khác tần số. | Âm lượng giọng đọc khi có nhạc nền không giảm quá `1 dB` so với khi không có. |
+| UT-48 | AC-04 | T4 | Worker engine giả. | Job SAMPLE đủ bốn loại. | `person, creature, place, item`. | Kích thước lần lượt 768x1344, 768x1344, 1344x768, 1024x1024; chỉ person/creature có "portrait" trong lời tả; place/item có "no humans"; thiếu `kind` → `person`. |
+| UT-49 | AC-05 | T4 | Job VIDEO xong hoặc lỗi. | Kiểm tra thư mục tạm. | Một job done, một job failed. | Không còn thư mục `video-compose-*`. |
 
 ## E2E-xx
 
