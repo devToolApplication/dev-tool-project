@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | B3 test case (60 + UT-42, 43) | — | xong, đã duyệt | — | 01a2d536-e9eb-76c0-9c70-1f6f622aa5a4 |
 | P1 | 2 | ai-agent 6cb997d, tts a49cbda | xong: tts 3ff360f, ai-agent bf89185 (444 + 35 test) | 01a2d546-3a0b-7f82-9558-922c77adc15f |
-| P2 | 3, 4 | | | |
+| P2 | 3, 4 | tool-mcrs, video-worker 297a67f | xong: 241 + 19 test | 01a2d560-e4da-7603-b506-bc4a38c97b7a |
 | P3 | 5 | | | |
 | P4 | 6 | | | |
 | P5 | 7 | | | |
@@ -49,7 +49,7 @@ ai-agent → translate   POST /v1/internal/video/callback {recordId, novelId, ch
                          fileId?, translationJobId?, error?}
 tts-worker content     thêm timings: [{start, end}]  (giây, một phần tử cho mỗi item, đúng thứ tự)
 video-worker           PUT  /v1/assets/{id}            (bytes: ảnh mẫu, audio, nhạc)
-                       POST /v1/jobs {type:"SAMPLE", samples[{id, prompt}]}
+                       POST /v1/jobs {type:"SAMPLE", samples[{id, prompt, kind: person|creature|place|item}]}
                        POST /v1/jobs {type:"VIDEO", id, width, height, subtitles, audioAssetId?, bgmAssetId?,
                                       scenes[{start, end, prompt, caption, sampleAssetIds[]}]}
                        GET  /v1/jobs/{id}  ·  GET /v1/jobs/{id}/contents/{contentId}/file
