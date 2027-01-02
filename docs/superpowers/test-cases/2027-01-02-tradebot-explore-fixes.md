@@ -104,3 +104,7 @@ Chạy trên local stack theo `e2e/tradebot-ai-flows/`: MongoDB riêng, Trade-Bo
 - Dữ liệu: job có universe `[I1]`, `timeframes=[H1]`, `budget=2`; idea yêu cầu setup hợp lệ, có tiền tố `e2e-explore-`.
 - Bước: chạy job tới terminal; đọc `ai_flow_steps` theo `runId` của job, chọn lần `tradebot-draft` thứ hai và `data.previousRounds[0]`.
 - Kết quả: có ít nhất 2 draft; `previousRounds` của draft thứ hai có đúng 1 vòng backtest trước đó với `setupCode`, `setupVersion`, `backtestRunId`, `pass=false`, `failReason`, `metrics`, `failedChecks`, `setup`. Các trường setup gồm `side`, `triggerTimeframe`, `rule`, `stopLoss`, `takeProfit`, `timeExit`, `guards`, `trailingStop`, `partialTakeProfit`; metric số không hữu hạn là `null`. `metrics` có đủ `expectancyR, trades, winRatePct, profitFactor, maxDrawdownPct, cagrPct`; `failedChecks` không rỗng, mỗi phần tử có `name, threshold, actual`.
+
+## Hồi quy: bộ `tradebot-ai-flows` bị AC-08 đổi kỳ vọng
+- `E2E-10` nhánh ngân sách 1: backtest không đạt trả thẳng `EXHAUSTED`, nên danh sách outcome của `tradebot-backtest` đúng bằng `['EXHAUSTED']` (trước đây mong cả `FAIL` và `EXHAUSTED`).
+- `E2E-11` kiểm pending, huỷ và quá hạn, không kiểm ngân sách: job seed dùng `budget: 2` để outcome vẫn là `pass`/`fail` như assertion cũ.
