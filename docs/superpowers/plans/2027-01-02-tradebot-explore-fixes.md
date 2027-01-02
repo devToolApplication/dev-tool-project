@@ -8,10 +8,10 @@ Nhánh: `feature/20270102_tradebot_explore_fixes` ở `trade-bot-mcrs` và `dev-
 
 | Bước | Phạm vi | Trạng thái | Commit | Session Codex |
 |---|---|---|---|---|
-| B3 test case | toàn bộ | | | |
-| Phase 1: nhận và kiểm đích job (B4, B5) | trade bot, AC-03, AC-05 | | | |
-| Phase 2: các block của flow (B4, B5) | trade bot, AC-01, 02, 06, 07, 08 | | | |
-| Phase 3: ô chọn coin (B4, B5) | web, AC-04 | | | |
+| B3 test case | toàn bộ | Xong, Claude đã review | | `01a2d669-6f02-7c43-be8e-165cfe8c5e8b` |
+| Phase 1: nhận và kiểm đích job (B4, B5) | trade bot, AC-03, AC-05 | Đỏ xong, đang code | đỏ `db95c8a` | |
+| Phase 2: các block của flow (B4, B5) | trade bot, AC-01, 02, 06, 07, 08 | Đỏ xong, đang code (chung session với phase 1) | đỏ `db95c8a` | |
+| Phase 3: ô chọn coin (B4, B5) | web, AC-04 | Xong: 2420 test và build đạt; lint còn 3 lỗi có sẵn ở `novel-translate` | đỏ `4b96c61`, xanh `0cd1d14` | `01a2d67a-258a-7710-b7f8-a668fcd1e2a9` |
 | B6, B7 E2E và nghiệm thu | AC-09 | | | |
 | B8 merge, deploy | hỏi người dùng trước | | | |
 
