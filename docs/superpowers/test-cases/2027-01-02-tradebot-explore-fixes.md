@@ -44,7 +44,7 @@ Quy ước: `TB` = `trade-bot-mcrs`; `WEB` = `dev-tool-web`. ID instrument trong
 ### UT-06 — previousRounds chứa setup, metrics và failed checks
 - AC: AC-07. Phase: 2 — `ExploreRoundQueryServiceTest`, `DraftFlowBlockTest`.
 - Điều kiện đầu: vòng trước có setup link `e2e-explore-setup-01@1`, backtest run `e2e-explore-run-01`; repository trả đúng version 1.
-- Dữ liệu: vòng FAIL với `failReason=VERDICT_FAILED`; metrics `{expectancyR:0.25,trades:40,winRatePct:55,profitFactor:+Infinity,maxDrawdownPct:12.5,cagrPct:7.25}`; failed check `{name:MIN_TRADES,threshold:50,actual:40}`. Setup fixture có `side=LONG`, `triggerTimeframe=H1`, rule có `alias=e2e-explore-rule`; các phần `stopLoss`, `takeProfit`, `timeExit`, `guards`, `trailingStop`, `partialTakeProfit` đều có fixture value.
+- Dữ liệu: vòng FAIL với `failReason=VERDICT_FAILED`; metrics `{expectancyR:0.25,trades:40,winRatePct:55,profitFactor:+Infinity,maxDrawdownPct:12.5,cagrPct:7.25}`; failed check `{name:MIN_TRADES,threshold:50,actual:40}`. Setup fixture (đọc qua `SetupQueryService` giả, là một `Setup` thật) có `side=BUY`, `triggerTimeframe=H1`, rule có `alias=e2e-explore-rule`; các phần `stopLoss`, `takeProfit`, `timeExit`, `guards`, `trailingStop`, `partialTakeProfit` đều có fixture value.
 - Bước: ghi step backtest hoàn tất, rồi gọi `rounds()` và `tradebot-draft.prepare()`.
 - Kết quả: vòng 1 có đủ `round`, `setupCode`, `setupVersion`, `backtestRunId`, `pass=false`, `failReason`, `metrics`, `failedChecks`, `setup`. `profitFactor` được serialize thành `null`; 5 metric khác giữ nguyên số; `rule.alias` và 6 phần cấu hình giữ đúng fixture value.
 
