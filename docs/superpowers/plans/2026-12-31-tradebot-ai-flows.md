@@ -24,6 +24,8 @@
 | 4 signal-grade + setup-watch | 13–16 | Code xong. TB: đỏ c9630e6, 82d1ffc, 6bc4c17; code 4d8ebc2, 35d1bb3, 5251264, 4faa4ac (1411 test, 0 đỏ, 1 skip). AG: đỏ e0c9b3d, 0e5b8a7; code f59b5f7, dcdd4dd (421 test xanh). Web: đỏ f1115ad, code e7fa092 (2377 test xanh). Chạy thật: tín hiệu được chấm grade; tick mở đúng một luồng, tick lại mở 0. Chờ script E2E (B6) | | TB 01a2d1f1-965d-7882-ad38-2ebe0b73c5d4 ; AG 01a2d1f1-965f-77e1-97f5-eb34300a06aa ; web 01a2d1f9-7137-7013-b64b-3363d3c010c4 |
 | B6–B7 E2E trước merge | E2E-01…17 | 17/17 đạt trên stack local: lượt 9 đạt 16 ca, E2E-05 và nhánh "hết 10 vòng" của E2E-10 đạt ở lượt chạy riêng (bản sửa ca này chưa commit). Suite: TB 917f7ac. Bằng chứng: `docs/superpowers/evidence/tradebot-ai-flows/` | 917f7ac | 01a2d31b-bc95-7992-a545-82bc6dbff647 |
 | B8 chuẩn bị (merge `master` vào 3 nhánh) | toàn bộ | Test sau merge: AG 473, TB 1411 (1 skip), web 2420, 0 đỏ. E2E đầy đủ trên code đã merge (`20270102-0725-merged-full`): 16 đạt, E2E-05 SKIP. E2E-05 chạy riêng vẫn SKIP (`20270102-0725-merged-e2e05`): ở lượt 2 model đọc `previousErrors` trong dữ liệu đính kèm rồi tự sửa output, nên nhánh "hết lượt, không lưu review" chưa kiểm lại được trên code đã merge (đã đạt trước merge; có unit test). Lưu ý deploy: `ai-agent-mcrs` trên `master` cần `ai-agent-sdk-service` bản nhận `usageContext` | TB bb4e509, AG 520f0f8, web 67805d0 | |
+| B8 merge và deploy | toàn bộ | Xong. E2E trên đúng commit ghép (`20270102-0940-release`): đạt, trừ E2E-05 SKIP. Deploy SDK `7317f58-182`, trade-bot `7ae0e7a-60` rồi `6a39056-61` (bật cờ), ai-agent `619f808-217`, web `cc8f3ca-160` | SDK 7317f58, TB 6a39056, AG 619f808, web cc8f3ca | |
+| B9 kiểm sau deploy | smoke | Xong phần kiểm được: flow đã publish, agent có trong SDK, job `ai-watch` chạy SUCCESS, không rollback. Chưa có lời gọi AI trade-bot nào chạy trên môi trường thật (`20270102-1135-deploy`) | | |
 
 **Phát hiện khi chạy stack local (`tools/local-e2e`), 2027-01-01:**
 - `ReviewFlowBlock` khai outcome `done` → `AG` từ chối publish `tradebot.review` (`BRANCH_REQUIRED`). Khối đi thẳng phải để `outcomes` rỗng. Sửa trong phase 2.
@@ -539,10 +541,10 @@ Mỗi phase: merge và deploy `trade-bot-mcrs` trước, rồi `ai-agent-mcrs` (
 
 Hỏi người dùng trước từng việc:
 
-- [ ] Khai agent `trade-bot-flow-agent` (không MCP) trong `ai-agent-sdk-service` (trước phase 1).
-- [ ] Kiểm role: client `trade-bot-mcrs` có `AI_AGENT_SERVICE`; service account `ai-agent-mcrs` có `TRADE_BOT_SERVICE`; job-service gọi được `TRADE_BOT_SERVICE`.
-- [ ] Thêm job `ai-watch` mỗi ngày ở job-service (phase 4).
-- [ ] Bật hai cờ AI sau khi E2E phase 4 pass.
+- [x] Khai agent `trade-bot-flow-agent` (không MCP) trong `ai-agent-sdk-service` (trước phase 1).
+- [x] Kiểm role: client `trade-bot-mcrs` có `AI_AGENT_SERVICE`; service account `ai-agent-mcrs` có `TRADE_BOT_SERVICE`; job-service gọi được `TRADE_BOT_SERVICE`.
+- [x] Thêm job `ai-watch` mỗi ngày ở job-service (phase 4).
+- [x] Bật hai cờ AI sau khi E2E phase 4 pass.
 
 ## Đối chiếu checklist review
 

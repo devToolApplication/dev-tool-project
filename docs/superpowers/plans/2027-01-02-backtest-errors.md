@@ -1,6 +1,6 @@
 # Sửa hai lỗi backtest có sẵn trên master
 
-Repo: `trade-bot-mcrs`, nhánh `feature/20270102_backtest_errors` tách từ `master`. Chỉ sửa và test, **không merge**.
+Repo: `trade-bot-mcrs`, nhánh `feature/20270102_backtest_errors` tách từ `master`. Lúc đầu chỉ sửa và test; người dùng sau đó yêu cầu merge và deploy.
 Nguyên nhân gốc: xem mục "Lỗi có sẵn trên `master`" trong `2026-12-31-tradebot-ai-flows.md`.
 
 ## Trạng thái
@@ -8,8 +8,9 @@ Nguyên nhân gốc: xem mục "Lỗi có sẵn trên `master`" trong `2026-12-3
 | Bước | Kết quả | Commit |
 |---|---|---|
 | Test đỏ | 61 test chạy riêng, 12 fail, 0 error | `c996666` |
-| Code | `mvn test`: 1240 test, 0 fail, 1 skip (gồm 6 chỗ dựng test đã sửa, không nới assertion). Chưa push | `4539684` |
+| Code | `mvn test`: 1240 test, 0 fail, 1 skip (gồm 6 chỗ dựng test đã sửa, không nới assertion). Đã push | `4539684` |
 | Kiểm trên stack local | 8 request đồng thời: giới hạn 2 → 2×202, 6×429 `BUDGET_EXCEEDED`; giới hạn 20 → 8×202. Walk-forward từng hỏng → `DONE` (maxDD 100, CAGR ≈ -100). Đường AI đồng thời chỉ có unit test | `4539684` |
+| Merge và deploy | Ghép với tính năng AI flows, `mvn package` 1428 test 0 fail 1 skip, E2E đầy đủ đạt (E2E-05 SKIP), deploy `trade-bot-mcrs:7ae0e7a-60` | `7ae0e7a` |
 
 ## Tiêu chí nghiệm thu
 
