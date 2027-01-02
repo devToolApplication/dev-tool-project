@@ -11,10 +11,20 @@
 **Spec:** `docs/superpowers/specs/2027-01-02-gpu-video-flow-design.md` · Sơ đồ: `2027-01-02-gpu-video-flow.png`
 
 ## Trạng thái
-| Task | Bước | Commit | Codex session |
-|---|---|---|---|
-| 1 | đã đo, **chờ người dùng duyệt chất lượng** (`evidence/gpu-video/spike/`) | | |
-| 2–9 | chưa bắt đầu | | |
+| Phase | Task | Test đỏ | Code xanh | Codex session |
+|---|---|---|---|---|
+| B3 test case (60 + UT-42, 43) | — | xong, đã duyệt | — | 01a2d536-e9eb-76c0-9c70-1f6f622aa5a4 |
+| P1 | 2 | | | |
+| P2 | 3, 4 | | | |
+| P3 | 5 | | | |
+| P4 | 6 | | | |
+| P5 | 7 | | | |
+| P6 | 8 | | | |
+| P7 | 9 (mockup duyệt trước) | | | |
+
+Task 1 (đo model) xong, người dùng đã duyệt chất lượng. Nhánh `tools/` nằm trên `claude/peaceful-noether-b7rct4` vì `tools/tts-worker` chưa có trên `master`.
+
+Mốc trước khi sửa: ai-agent xanh, translate 764 pass, tool-mcrs 236 pass, tts-worker 34 pass (venv trong scratchpad).
 
 ## Global Constraints
 - Nhánh `feature/20270102_chapter_video` trong từng repo bị sửa, cắt từ `master` mới nhất. Không code trên `master`.
