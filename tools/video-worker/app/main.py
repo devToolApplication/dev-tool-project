@@ -13,16 +13,28 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from PIL import Image, UnidentifiedImageError
 
 from app.compose import MAX_VIDEO_BYTES, compose
 from app.engine import Engine, engine_from_env
 
 MIN_KEY_LENGTH = 24
-MAX_ASSET_BYTES = 100 * 1024 * 1024
+MAX_ASSET_BYTES = MAX_VIDEO_BYTES
 ID_PATTERN = r"^[A-Za-z0-9._-]{1,128}$"
-SafeId = Annotated[str, StringConstraints(min_length=1, max_length=128, pattern=ID_PATTERN)]
+
+
+def _validate_safe_id(value: str) -> str:
+    if value in {".", ".."}:
+        raise ValueError("Invalid id")
+    return value
+
+
+SafeId = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=128, pattern=ID_PATTERN),
+    AfterValidator(_validate_safe_id),
+]
 ALLOWED_MEDIA_TYPES = {
     "image/png",
     "image/jpeg",
@@ -76,6 +88,8 @@ class VideoJobRequest(RequestModel):
 
     @model_validator(mode="after")
     def contiguous_scenes(self):
+        if self.width % 2 or self.height % 2:
+            raise ValueError("Video dimensions must be even")
         previous_end = 0.0
         for scene in self.scenes:
             if abs(scene.start - previous_end) > 0.001:
@@ -181,10 +195,10 @@ class Jobs:
                 image = self.engine.draw(
                     f"{spec.prompt}, portrait, upper body, looking at viewer, simple background",
                     None,
-                    1024,
-                    1024,
+                    768,
+                    1344,
                 )
-                destination = self.work_dir / "contents" / spec.id / "file"
+                destination = self.work_dir / "jobs" / job.id / "contents" / spec.id / "file"
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 image.save(destination, format="PNG")
                 content.file, content.status = destination, "done"
@@ -219,10 +233,15 @@ class Jobs:
                 output.unlink(missing_ok=True)
                 content.status, content.error = "failed", "VIDEO_TOO_LARGE"
                 return
-            destination = self.work_dir / "contents" / request.id / "file"
+            destination = self.work_dir / "jobs" / job.id / "contents" / request.id / "file"
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(output), destination)
             content.file, content.status = destination, "done"
+        except ValueError as error:
+            if str(error) == "VIDEO_TOO_LARGE":
+                content.status, content.error = "failed", "VIDEO_TOO_LARGE"
+            else:
+                content.status, content.error = "failed", "VIDEO_RENDER_FAILED"
         except Exception:
             content.status, content.error = "failed", "VIDEO_RENDER_FAILED"
 

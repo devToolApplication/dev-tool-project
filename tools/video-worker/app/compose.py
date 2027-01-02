@@ -99,8 +99,6 @@ def compose(
             "2400k",
             "-t",
             f"{duration:.6f}",
-            "-fs",
-            str(MAX_VIDEO_BYTES),
             "-movflags",
             "+faststart",
             "output.mp4",

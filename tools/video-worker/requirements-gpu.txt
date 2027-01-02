@@ -1,0 +1,7 @@
+torch==2.5.1
+diffusers==0.31.0
+transformers==4.46.3
+accelerate==1.1.1
+fastapi
+uvicorn
+Pillow
