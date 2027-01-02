@@ -27,6 +27,8 @@ Task 1 (đo model) xong, người dùng đã duyệt chất lượng. Nhánh `to
 Mốc trước khi sửa: ai-agent xanh, translate 764 pass, tool-mcrs 236 pass, tts-worker 34 pass (venv trong scratchpad).
 
 ## Global Constraints
+
+- Ngoại lệ cho điều "không lưu chữ của chương vào Mongo": bảng tác vụ AI (`agenttask`) lưu lời nhắc như mọi lệnh gọi AI khác (luồng dịch cũng vậy), tự xoá sau 30 ngày. Phần `gpujob` (bản ghi, cảnh, job, biến process, log) vẫn không chứa chữ chương; mô tả cảnh lưu lại chỉ là lời tả hình.
 - Nhánh `feature/20270102_chapter_video` trong từng repo bị sửa, cắt từ `master` mới nhất. Không code trên `master`.
 - Không thuê máy, merge, deploy, đổi Keycloak/cluster/DB thật khi chưa hỏi người dùng.
 - Không lưu `apiKey`, `certPem`, chữ của chương vào Mongo, biến process hay log. Không ghi secret vào file.
