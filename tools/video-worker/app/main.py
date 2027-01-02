@@ -341,9 +341,12 @@ def create_app(engine: Engine, api_key: str, max_pending: int = 1, work_dir: Pat
 
 
 def app_from_env() -> FastAPI:
+    api_key = os.environ.get("VIDEO_API_KEY", "")
+    if len(api_key) < MIN_KEY_LENGTH:
+        raise ValueError(f"VIDEO_API_KEY must be at least {MIN_KEY_LENGTH} characters")
     return create_app(
         engine_from_env(),
-        os.environ.get("VIDEO_API_KEY", ""),
+        api_key,
         max_pending=int(os.environ.get("VIDEO_MAX_PENDING", "1")),
         work_dir=Path(os.environ.get("VIDEO_WORK_DIR", "/tmp/video-worker")),
     )

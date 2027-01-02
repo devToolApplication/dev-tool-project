@@ -61,10 +61,12 @@ def compose(
     if audio:
         inputs.extend(["-i", str(audio)])
     if bgm:
-        inputs.extend(["-i", str(bgm)])
+        inputs.extend(["-stream_loop", "-1", "-i", str(bgm)])
 
     if audio_index is not None:
-        filter_parts.append(f"[{audio_index}:a]atrim=duration={duration:.6f},asetpts=PTS-STARTPTS[audio]")
+        filter_parts.append(
+            f"[{audio_index}:a]aresample=44100,apad,atrim=duration={duration:.6f},asetpts=PTS-STARTPTS[audio]"
+        )
     if bgm_index is not None:
         filter_parts.append(
             f"[{bgm_index}:a]atrim=duration={duration:.6f},asetpts=PTS-STARTPTS,volume=0.18[bgm]"
@@ -100,8 +102,6 @@ def compose(
             "2400k",
             "-t",
             f"{duration:.6f}",
-            "-fs",
-            str(MAX_VIDEO_BYTES),
             "-movflags",
             "+faststart",
             "output.mp4",
