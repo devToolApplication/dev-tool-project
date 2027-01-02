@@ -7,9 +7,9 @@ Nguyên nhân gốc: xem mục "Lỗi có sẵn trên `master`" trong `2026-12-3
 
 | Bước | Kết quả | Commit |
 |---|---|---|
-| Test đỏ | | |
-| Code | | |
-| Kiểm trên stack local | | |
+| Test đỏ | 61 test chạy riêng, 12 fail, 0 error | `c996666` |
+| Code | `mvn test`: 1240 test, 0 fail, 1 skip (gồm 6 chỗ dựng test đã sửa, không nới assertion). Chưa push | `4539684` |
+| Kiểm trên stack local | 8 request đồng thời: giới hạn 2 → 2×202, 6×429 `BUDGET_EXCEEDED`; giới hạn 20 → 8×202. Walk-forward từng hỏng → `DONE` (maxDD 100, CAGR ≈ -100). Đường AI đồng thời chỉ có unit test | `4539684` |
 
 ## Tiêu chí nghiệm thu
 
