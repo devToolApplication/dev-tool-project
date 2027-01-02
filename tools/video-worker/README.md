@@ -17,8 +17,10 @@ VIDEO_API_KEY=$(openssl rand -hex 32) ./start.sh
 | `PORT` | `8443` | HTTPS port |
 | `VIDEO_CERT_PEM_B64`, `VIDEO_KEY_PEM_B64` | empty | Base64 certificate and private key; empty values generate a self-signed certificate |
 | `CERT_DIR` | `/tmp/video-cert` | Certificate directory |
+| `VIDEO_FONT` | `DejaVu Sans` | Font family or font file used for subtitle rendering |
+| `VIDEO_STYLE` | `ancient chinese fantasy` | Style suffix added to model prompts |
 
-On a clean Debian/Ubuntu machine, run `sh install.sh`. It installs `ffmpeg`, OpenSSL, and GPU requirements when
+On a clean Debian/Ubuntu machine, run `sh install.sh`. It installs `ffmpeg`, OpenSSL, Vietnamese-capable DejaVu fonts, and GPU requirements when
 `nvidia-smi` is available. `start.sh` prints the certificate fingerprint; callers must pin/use that certificate rather
 than disable TLS verification.
 

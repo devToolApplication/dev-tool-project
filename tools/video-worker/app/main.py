@@ -55,6 +55,7 @@ class RequestModel(BaseModel):
 class SampleSpec(RequestModel):
     id: SafeId
     prompt: str = Field(min_length=1, max_length=16_000)
+    kind: Literal["person", "creature", "place", "item"] = "person"
 
 
 class SampleJobRequest(RequestModel):
@@ -192,11 +193,21 @@ class Jobs:
         assert isinstance(request, SampleJobRequest)
         for spec, content in zip(request.samples, job.contents, strict=True):
             try:
+                prompt = spec.prompt
+                dimensions = {
+                    "person": (768, 1344),
+                    "creature": (768, 1344),
+                    "place": (1344, 768),
+                    "item": (1024, 1024),
+                }
+                if spec.kind in {"person", "creature"}:
+                    prompt += ", portrait, upper body, looking at viewer, simple background"
+                else:
+                    prompt += ", no humans"
                 image = self.engine.draw(
-                    f"{spec.prompt}, portrait, upper body, looking at viewer, simple background",
+                    prompt,
                     None,
-                    768,
-                    1344,
+                    *dimensions[spec.kind],
                 )
                 destination = self.work_dir / "contents" / spec.id / "file"
                 destination.parent.mkdir(parents=True, exist_ok=True)

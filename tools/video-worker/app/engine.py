@@ -1,3 +1,4 @@
+import os
 from typing import Protocol
 
 from PIL import Image
@@ -8,12 +9,13 @@ class Engine(Protocol):
 
 
 class _AnimagineEngine:
-    def __init__(self, pipeline):
+    def __init__(self, pipeline, style: str = "ancient chinese fantasy"):
         self.pipeline = pipeline
+        self.style = style
 
     def draw(self, prompt: str, reference_image: Image.Image | None, width: int, height: int) -> Image.Image:
         self.pipeline.set_ip_adapter_scale(0.25 if reference_image is not None else 0.0)
-        quality = ", masterpiece, best quality, very aesthetic, anime illustration, ancient chinese fantasy"
+        quality = f", masterpiece, best quality, very aesthetic, anime illustration, {self.style}"
         negative = "lowres, bad anatomy, bad hands, extra digits, text, watermark, signature, worst quality, low quality, blurry, nsfw"
         adapter_image = reference_image if reference_image is not None else Image.new("RGB", (512, 512), "gray")
         result = self.pipeline(
@@ -50,4 +52,4 @@ def engine_from_env() -> Engine:
         weight_name="ip-adapter-plus_sdxl_vit-h.safetensors",
     )
     pipeline.enable_model_cpu_offload()
-    return _AnimagineEngine(pipeline)
+    return _AnimagineEngine(pipeline, os.environ.get("VIDEO_STYLE", "ancient chinese fantasy"))

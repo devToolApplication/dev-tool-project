@@ -253,3 +253,97 @@ def test_queue_rejects_second_job_and_accepts_after_first_finishes(tmp_path):
         assert next_job.status_code == 202, next_job.text
         assert wait_for_job(client, next_job.json()["id"])["status"] == "done"
         assert len(engine.calls) == 2
+
+@pytest.mark.parametrize(
+    ("kind", "expected_size", "has_portrait", "has_no_humans"),
+    [
+        ("person", (768, 1344), True, False),
+        ("creature", (768, 1344), True, False),
+        ("place", (1344, 768), False, True),
+        ("item", (1024, 1024), False, True),
+    ],
+)
+def test_sample_kind_controls_prompt_and_canvas(api, kind, expected_size, has_portrait, has_no_humans):
+    client, engine = api
+    response = client.post(
+        "/v1/jobs",
+        headers=AUTH,
+        json={"type": "SAMPLE", "samples": [{"id": f"sample-{kind}", "kind": kind, "prompt": "Scene"}]},
+    )
+
+    assert response.status_code == 202, response.text
+    job = wait_for_job(client, response.json()["id"])
+    assert job["status"] == "done", job
+    prompt, _reference, width, height = engine.calls[-1]
+    assert (width, height) == expected_size
+    assert ("portrait" in prompt.lower()) is has_portrait
+    assert ("no humans" in prompt.lower()) is has_no_humans
+
+def test_sample_kind_defaults_to_person(api):
+    client, engine = api
+    response = client.post(
+        "/v1/jobs",
+        headers=AUTH,
+        json={"type": "SAMPLE", "samples": [{"id": "sample-default", "prompt": "Scene"}]},
+    )
+
+    assert response.status_code == 202, response.text
+    job = wait_for_job(client, response.json()["id"])
+    assert job["status"] == "done", job
+    prompt, _reference, width, height = engine.calls[-1]
+    assert (width, height) == (768, 1344)
+    assert "portrait" in prompt.lower()
+
+def test_failed_video_job_leaves_no_compose_temporary_directory(monkeypatch, tmp_path):
+    import subprocess
+
+    from app import compose as compose_module
+
+    real_run = subprocess.run
+
+    def failing_ffmpeg(command, *args, **kwargs):
+        if command[0] == "ffmpeg":
+            raise subprocess.CalledProcessError(1, command, stderr=b"render failed")
+        return real_run(command, *args, **kwargs)
+
+    monkeypatch.setattr(compose_module.subprocess, "run", failing_ffmpeg)
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    engine = FakeEngine()
+    with TestClient(create_app(engine, API_KEY, max_pending=1, work_dir=tmp_path / "work")) as client:
+        response = client.post(
+            "/v1/jobs",
+            headers=AUTH,
+            json={
+                "type": "VIDEO",
+                "id": "video-failed",
+                "width": 320,
+                "height": 180,
+                "subtitles": False,
+                "scenes": [{"start": 0, "end": 0.2, "prompt": "Scene"}],
+            },
+        )
+        assert response.status_code == 202, response.text
+        job = wait_for_job(client, response.json()["id"])
+        assert job["status"] == "failed", job
+    assert list(tmp_path.glob("video-compose-*")) == []
+
+def test_completed_video_job_leaves_no_compose_temporary_directory(monkeypatch, tmp_path):
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    engine = FakeEngine()
+    with TestClient(create_app(engine, API_KEY, max_pending=1, work_dir=tmp_path / "work")) as client:
+        response = client.post(
+            "/v1/jobs",
+            headers=AUTH,
+            json={
+                "type": "VIDEO",
+                "id": "video-done",
+                "width": 320,
+                "height": 180,
+                "subtitles": False,
+                "scenes": [{"start": 0, "end": 0.2, "prompt": "Scene"}],
+            },
+        )
+        assert response.status_code == 202, response.text
+        job = wait_for_job(client, response.json()["id"])
+        assert job["status"] == "done", job
+    assert list(tmp_path.glob("video-compose-*")) == []
