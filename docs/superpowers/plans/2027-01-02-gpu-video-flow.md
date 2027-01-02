@@ -16,7 +16,7 @@
 | B3 test case (60 + UT-42, 43) | — | xong, đã duyệt | — | 01a2d536-e9eb-76c0-9c70-1f6f622aa5a4 |
 | P1 | 2 | ai-agent 6cb997d, tts a49cbda | xong: tts 3ff360f, ai-agent bf89185 (444 + 35 test) | 01a2d546-3a0b-7f82-9558-922c77adc15f |
 | P2 | 3, 4 | tool-mcrs, video-worker 297a67f | xong: 241 + 19 test | 01a2d560-e4da-7603-b506-bc4a38c97b7a |
-| P3 | 5 | | | |
+| P3 | 5 | ai-agent 25f4804 | xong: ai-agent 92ae83c (472 test) | 01a2d591-2ddb-73d1-8371-5cbc5ccd7e1b |
 | P4 | 6 | | | |
 | P5 | 7 | | | |
 | P6 | 8 | | | |
