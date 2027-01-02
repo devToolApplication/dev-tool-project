@@ -48,6 +48,8 @@ Quy ước: `TB` = `trade-bot-mcrs`; `WEB` = `dev-tool-web`. ID instrument trong
 - Bước: ghi step backtest hoàn tất, rồi gọi `rounds()` và `tradebot-draft.prepare()`.
 - Kết quả: vòng 1 có đủ `round`, `setupCode`, `setupVersion`, `backtestRunId`, `pass=false`, `failReason`, `metrics`, `failedChecks`, `setup`. `profitFactor` được serialize thành `null`; 5 metric khác giữ nguyên số; `rule.alias` và 6 phần cấu hình giữ đúng fixture value.
 
+- Kèm theo: `ExploreFlowIntegrationTest` (assertion cũ chỉ mong `expectancyR`) so đúng cả map 6 chỉ số `expectancyR, trades, winRatePct, profitFactor, maxDrawdownPct, cagrPct` của bước backtest.
+
 ### UT-07 — Job/round cũ thiếu trường và vòng check lỗi
 - AC: AC-07. Phase: 1–2 — `AiJobTargetTest`, `ExploreRoundQueryServiceTest`.
 - Điều kiện đầu: có job đã lưu theo schema cũ và step cũ chỉ có `expectancyR`.
