@@ -143,6 +143,24 @@ def test_audio_keeps_item_order(engine):
     assert levels[0] > levels[2] > levels[1]
 
 
+def test_timings_follow_items_and_pause():
+    class TimedEngine(FakeEngine):
+        lengths = {"one": 8000, "two": 16000, "three": 4000}
+
+        def synthesize_batch(self, texts, voice):
+            return [np.zeros(self.lengths[text], dtype=np.float32) for text in texts]
+
+    api = client(TimedEngine())
+    job_id = post(api, payload(content("c1", ("one", "A"), ("two", "A"), ("three", "A")))).json()["id"]
+    body = wait(api, job_id)
+
+    assert body["contents"][0]["timings"] == [
+        {"start": 0, "end": 1},
+        {"start": 1.45, "end": 3.45},
+        {"start": 3.9, "end": 4.4},
+    ]
+
+
 def test_failed_voice_call_fails_only_its_contents():
     api = client(FakeEngine(fail_on="2"))
     job_id = post(api, payload(content("c1", ("1", "A")), content("c2", ("2", "B")))).json()["id"]
