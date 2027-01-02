@@ -1,6 +1,6 @@
 # Thiết kế: flow render video chương truyện bằng máy GPU thuê
 
-Ngày: 2027-01-02. Trạng thái: **chờ duyệt**. Nối tiếp `2026-12-30-gpu-job-flow-design.md` (flow audio, thuê và huỷ máy).
+Ngày: 2027-01-02. Trạng thái: **chờ duyệt**. Sơ đồ: `2027-01-02-gpu-video-flow.png` (bản nháp; nhánh máy đầy và gửi lỗi giống flow audio, không vẽ). Nối tiếp `2026-12-30-gpu-job-flow-design.md` (flow audio, thuê và huỷ máy).
 
 ## Mục đích
 Bấm một hoặc nhiều chương trên web, hệ thống tự chia cảnh, vẽ, dựng thành video cho từng chương trên máy GPU thuê, lưu lại để xem và tải.
