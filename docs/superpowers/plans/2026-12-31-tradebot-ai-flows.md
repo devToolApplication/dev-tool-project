@@ -22,7 +22,7 @@
 | 2 compare + reply | 7–8 | Code xong. AG: đỏ 7a8d6b6, code b000128 (403 test xanh). TB: đỏ 655074b, f8c8731, 3d857fb; code c71c142, 769e0bd, fb56ac8 (1345 test, 0 đỏ, 1 skip). Chạy thật: compare và reply SUCCEEDED. Chờ script E2E (B6) | | TB 01a2ced3-ac08-7e70-b66d-18e40186e9ef ; AG 01a2ced3-ac0c-7a51-9519-c896a271aff5 |
 | 3 draft + explore | 9–12 | Code xong. TB: đỏ 19d6a37, 985eb25, 32f2205, 261a434, 1fa7df5; code 9f3ca6a, d24fc44, 7b4344c, bff703d (1376 test, 0 đỏ, 1 skip). AG: đỏ 9fc67ac, 346ab6c, 5b99938; code b8f2f83, 9e5324c, 9cb42ee (413 test xanh). Chạy thật: job DRAFT_RULE và EXPLORE_IDEA SUCCEEDED (nến giả). Chờ script E2E (B6) | | TB 01a2cfff-7c42-7781-8be8-051ac90960b0 ; AG 01a2cfff-7c42-7051-b570-1d6d7ce188fd |
 | 4 signal-grade + setup-watch | 13–16 | Code xong. TB: đỏ c9630e6, 82d1ffc, 6bc4c17; code 4d8ebc2, 35d1bb3, 5251264, 4faa4ac (1411 test, 0 đỏ, 1 skip). AG: đỏ e0c9b3d, 0e5b8a7; code f59b5f7, dcdd4dd (421 test xanh). Web: đỏ f1115ad, code e7fa092 (2377 test xanh). Chạy thật: tín hiệu được chấm grade; tick mở đúng một luồng, tick lại mở 0. Chờ script E2E (B6) | | TB 01a2d1f1-965d-7882-ad38-2ebe0b73c5d4 ; AG 01a2d1f1-965f-77e1-97f5-eb34300a06aa ; web 01a2d1f9-7137-7013-b64b-3363d3c010c4 |
-| B6–B7 E2E trước merge | E2E-01…17 | 17/17 đạt trên stack local: lượt 9 đạt 16 ca, E2E-05 đạt ở lượt chạy riêng. Nhánh "hết 10 vòng" của E2E-10 đang chạy riêng. Suite: TB 917f7ac. Bằng chứng: `docs/superpowers/evidence/tradebot-ai-flows/` | 917f7ac | 01a2d31b-bc95-7992-a545-82bc6dbff647 |
+| B6–B7 E2E trước merge | E2E-01…17 | 17/17 đạt trên stack local: lượt 9 đạt 16 ca, E2E-05 và nhánh "hết 10 vòng" của E2E-10 đạt ở lượt chạy riêng (bản sửa ca này chưa commit). Suite: TB 917f7ac. Bằng chứng: `docs/superpowers/evidence/tradebot-ai-flows/` | 917f7ac | 01a2d31b-bc95-7992-a545-82bc6dbff647 |
 
 **Phát hiện khi chạy stack local (`tools/local-e2e`), 2027-01-01:**
 - `ReviewFlowBlock` khai outcome `done` → `AG` từ chối publish `tradebot.review` (`BRANCH_REQUIRED`). Khối đi thẳng phải để `outcomes` rỗng. Sửa trong phase 2.
@@ -33,9 +33,9 @@
 - `AG` không publish lại flow khi danh sách biến của khối ở `TB` đổi; prompt chỉ được seed khi chưa có. Sau lần deploy đầu, đổi biến hoặc prompt phải publish/cập nhật tay.
 - Lỗi chỉ lộ khi chạy thật phase 4: `data` của khối chứa object domain nên `TB` trả 500 (UT-64); `AG` không lưu được khoá có dấu chấm như `trend.maSlow` (UT-65, cần Mongo ≥ 5.0 ở môi trường thật).
 
-**Lỗi có sẵn trên `master`, E2E làm lộ ra, chưa sửa (ngoài phạm vi):**
-- Tạo nhiều backtest đồng thời trên một experiment có thể trả 500 (MongoDB WriteConflict ở `ExperimentRepositoryImpl.reserveRun`, không thử lại).
-- Walk-forward trên dữ liệu giả với luật luôn khớp fail `INTERNAL_ERROR` ("invalid portfolio simulation configuration"); chưa xác minh nguyên nhân.
+**Lỗi có sẵn trên `master` (code liên quan không đổi so với `master`), đã tái hiện trên stack local ngày 2027-01-02, chưa sửa vì ngoài phạm vi:**
+1. Tạo backtest đồng thời trên một experiment trả 500 (8 request: 1×200, 7×500). `AiBacktestRunService.create` đặt `@Transactional` cho mọi người gọi; `reserveRun` cập nhật cùng một document experiment trong transaction nên transaction đến sau bị MongoDB trả WriteConflict (112), không ai thử lại.
+2. Walk-forward `INTERNAL_ERROR`. `ExitPlanResolver` kiểm `minSlAtr` theo giá đóng nến tín hiệu, còn `TradeSimulator` vào lệnh ở giá mở nến sau và chỉ chặn `risk <= 0`. Vào sát stop-loss (risk 0.00247) thì phí và trượt giá thành -62R; hai lệnh cùng lúc làm vốn âm; cửa sổ sau ném `invalid portfolio simulation configuration`. Kèm theo: vốn cuối âm thì `cagrPct` trả 0 (`PerformanceCalculator.cagr`).
 
 **Giới hạn của E2E:** dữ liệu nến giả; E2E-14 chỉ chứng minh thông báo đến trước khi grade được lưu, không đo được mốc flow bắt đầu.
 
