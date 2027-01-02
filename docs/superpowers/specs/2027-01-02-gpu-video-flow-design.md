@@ -1,6 +1,6 @@
 # Thiết kế: flow render video chương truyện bằng máy GPU thuê
 
-Ngày: 2027-01-02. Trạng thái: **chờ duyệt**. Sơ đồ: `2027-01-02-gpu-video-flow.png` (bản nháp; nhánh máy đầy và gửi lỗi giống flow audio, không vẽ). Nối tiếp `2026-12-30-gpu-job-flow-design.md` (flow audio, thuê và huỷ máy).
+Ngày: 2027-01-02. Trạng thái: **đã duyệt**. Sơ đồ: `2027-01-02-gpu-video-flow.png` (bản nháp; nhánh máy đầy và gửi lỗi giống flow audio, không vẽ). Nối tiếp `2026-12-30-gpu-job-flow-design.md` (flow audio, thuê và huỷ máy).
 
 ## Mục đích
 Bấm một hoặc nhiều chương trên web, hệ thống tự chia cảnh, vẽ, dựng thành video cho từng chương trên máy GPU thuê, lưu lại để xem và tải.
@@ -49,7 +49,7 @@ kiểm tra tham số
 ## Khớp hình với tiếng
 - `ghép audio = có`: dùng file audio của chương do flow audio tạo. Chưa có thì chương FAILED `AUDIO_MISSING` (không tự tạo audio).
 - Flow audio lưu thêm **mốc thời gian từng đoạn văn**. Worker đọc tạo tiếng từng đoạn rồi nối với khoảng nghỉ cố định, nên mốc là số đo thật: `tts-worker` trả `[{start, end}]` theo đoạn, `ai-agent-mcrs` lưu vào bản ghi audio.
-- Cảnh gồm trọn một hoặc nhiều đoạn văn thì khớp đúng mốc. Một đoạn dài chia làm nhiều cảnh thì trong đoạn đó chia theo số chữ, lệch không quá độ dài đoạn.
+- Cảnh gồm trọn một hoặc nhiều đoạn văn thì khớp đúng mốc. Một đoạn dài chia làm nhiều cảnh thì thời lượng đoạn chia đều cho các cảnh, lệch không quá độ dài đoạn.
 - Phụ đề dùng cùng mốc này.
 - Audio tạo trước khi có mốc: vẫn render, chia theo tỉ lệ số chữ cả chương (có thể lệch vài giây). Muốn khớp thì tạo lại audio chương đó.
 - `ghép audio = không`: mỗi cảnh dài `sceneSeconds`.
