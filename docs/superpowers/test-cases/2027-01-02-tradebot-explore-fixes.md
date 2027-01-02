@@ -75,7 +75,7 @@ Chạy trên local stack theo `e2e/tradebot-ai-flows/`: MongoDB riêng, Trade-Bo
 - Điều kiện đầu: Mongo E2E có ít nhất 2 instrument fixture READY có candle, `I1` và `I2`; ghi lại tập `R` gồm mọi mã đang bật và READY ngay trước khi tạo job; AI Agent/SDK sẵn sàng.
 - Dữ liệu: POST payload cùng shape web: `{type:EXPLORE_IDEA,target:{idea:"e2e-explore-blank",budget:1,universe:[],timeframes:[]}}`.
 - Bước: tạo job bằng Keycloak admin; đợi job kết thúc; đọc setup, run và timeline.
-- Kết quả: timeline có `tradebot-backtest` bắt đầu/kết thúc ít nhất 1 lần; setup và run dùng đúng tập `R`; job có summary cuối, không yêu cầu backtest phải pass.
+- Kết quả: timeline có `tradebot-backtest` kết thúc (note `FINISHED`; block service không ghi `STARTED`) ít nhất 1 lần; setup và run dùng đúng tập `R`; job có summary cuối, không yêu cầu backtest phải pass.
 
 ### E2E-02 — Universe chọn dùng mã canonical
 - AC: AC-02, AC-09. Phase: B6–B7.
@@ -100,7 +100,7 @@ Chạy trên local stack theo `e2e/tradebot-ai-flows/`: MongoDB riêng, Trade-Bo
 
 ### E2E-05 — Vòng hai nhận dữ liệu vòng một
 - AC: AC-07. Phase: B6–B7.
-- Điều kiện đầu: instrument fixture có candle history 31 tháng, verdict cần 3 năm OOS; Mongo E2E riêng và AI Agent/SDK thật sẵn sàng.
+- Điều kiện đầu: instrument fixture có candle M15 từ 2020-01-01 để run chạy tới `DONE` và có verdict; Mongo E2E riêng và AI Agent/SDK thật sẵn sàng.
 - Dữ liệu: job có universe `[I1]`, `timeframes=[H1]`, `budget=2`; idea yêu cầu setup hợp lệ, có tiền tố `e2e-explore-`.
 - Bước: chạy job tới terminal; đọc `ai_flow_steps` theo `runId` của job, chọn lần `tradebot-draft` thứ hai và `data.previousRounds[0]`.
-- Kết quả: có ít nhất 2 draft; `previousRounds` của draft thứ hai có đúng 1 vòng backtest trước đó với `setupCode`, `setupVersion`, `backtestRunId`, `pass=false`, `failReason`, `metrics`, `failedChecks`, `setup`. Các trường setup gồm `side`, `triggerTimeframe`, `rule`, `stopLoss`, `takeProfit`, `timeExit`, `guards`, `trailingStop`, `partialTakeProfit`; metric số không hữu hạn là `null`.
+- Kết quả: có ít nhất 2 draft; `previousRounds` của draft thứ hai có đúng 1 vòng backtest trước đó với `setupCode`, `setupVersion`, `backtestRunId`, `pass=false`, `failReason`, `metrics`, `failedChecks`, `setup`. Các trường setup gồm `side`, `triggerTimeframe`, `rule`, `stopLoss`, `takeProfit`, `timeExit`, `guards`, `trailingStop`, `partialTakeProfit`; metric số không hữu hạn là `null`. `metrics` có đủ `expectancyR, trades, winRatePct, profitFactor, maxDrawdownPct, cagrPct`; `failedChecks` không rỗng, mỗi phần tử có `name, threshold, actual`.
