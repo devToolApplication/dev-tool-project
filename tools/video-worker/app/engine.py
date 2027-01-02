@@ -15,7 +15,7 @@ class _AnimagineEngine:
         self.pipeline.set_ip_adapter_scale(0.25 if reference_image is not None else 0.0)
         quality = ", masterpiece, best quality, very aesthetic, anime illustration, ancient chinese fantasy"
         negative = "lowres, bad anatomy, bad hands, extra digits, text, watermark, signature, worst quality, low quality, blurry, nsfw"
-        adapter_image = reference_image or Image.new("RGB", (512, 512), "gray")
+        adapter_image = reference_image if reference_image is not None else Image.new("RGB", (512, 512), "gray")
         result = self.pipeline(
             prompt=prompt + quality,
             negative_prompt=negative,

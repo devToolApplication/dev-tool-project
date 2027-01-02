@@ -36,7 +36,8 @@ def compose(
         part = (
             f"[{index}:v]scale={width * 2}:{height * 2}:force_original_aspect_ratio=increase,"
             f"crop={width * 2}:{height * 2},"
-            f"zoompan=z='min(zoom+0.0015,1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+            f"zoompan=z='min(zoom+0.0015,1.08)':x='(iw-iw/zoom)*on/max(1,{frames}-1)':"
+            f"y='(ih-ih/zoom)*on/max(1,{frames}-1)':"
             f"d={frames}:s={width}x{height}:fps={FPS},trim=duration={scene_duration:.6f},"
             f"setpts=PTS-STARTPTS"
         )
@@ -99,6 +100,8 @@ def compose(
             "2400k",
             "-t",
             f"{duration:.6f}",
+            "-fs",
+            str(MAX_VIDEO_BYTES),
             "-movflags",
             "+faststart",
             "output.mp4",

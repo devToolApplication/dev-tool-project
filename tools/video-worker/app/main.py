@@ -198,7 +198,7 @@ class Jobs:
                     768,
                     1344,
                 )
-                destination = self.work_dir / "jobs" / job.id / "contents" / spec.id / "file"
+                destination = self.work_dir / "contents" / spec.id / "file"
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 image.save(destination, format="PNG")
                 content.file, content.status = destination, "done"
@@ -233,7 +233,7 @@ class Jobs:
                 output.unlink(missing_ok=True)
                 content.status, content.error = "failed", "VIDEO_TOO_LARGE"
                 return
-            destination = self.work_dir / "jobs" / job.id / "contents" / request.id / "file"
+            destination = self.work_dir / "contents" / request.id / "file"
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(output), destination)
             content.file, content.status = destination, "done"
