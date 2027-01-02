@@ -19,7 +19,7 @@
 | P3 | 5 | ai-agent 25f4804 | xong: ai-agent 92ae83c (472 test) | 01a2d591-2ddb-73d1-8371-5cbc5ccd7e1b |
 | P4 | 6 | ai-agent 3a75b3c | xong: ai-agent 5787bec (491 test) | 01a2d5da-da9a-7562-93e8-f67b4e245040 |
 | P5 | 7 | | xong: 533 test ai-agent, 242 test tool-mcrs | 01a2d61d-adaa-7f72-9d61-34bc3a7dea90 |
-| P6 | 8 | | | |
+| P6 | 8 | eef1875 | xong: 775 test | 01a2d6e2-ba9e-7e71-9707-85b1736e911c |
 | P7 | 9 (mockup duyệt trước) | | | |
 
 Task 1 (đo model) xong, người dùng đã duyệt chất lượng. Nhánh `tools/` nằm trên `claude/peaceful-noether-b7rct4` vì `tools/tts-worker` chưa có trên `master`.
