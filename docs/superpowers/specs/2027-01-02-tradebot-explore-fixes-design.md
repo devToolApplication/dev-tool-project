@@ -110,3 +110,6 @@ Sau một lượt backtest không đạt, nếu job đã dùng hết ngân sách
 - E2E trên máy: trade bot, AI agent, SDK, MongoDB, Keycloak thật.
 - Trước khi merge hỏi lại. Deploy trade bot trước, web sau. Không cần chỉnh tay gì trên môi trường thật.
 - Sau deploy chạy lại một job khám phá từ form web với ngân sách nhỏ. Việc này tốn lượt AI và để lại setup nháp.
+
+## Ghi chú khi nghiệm thu (chờ người dùng xác nhận)
+- Chỗ nào spec ghi "trả 400" cho đích job sai (AC-03, AC-05) thì thực tế là **422** `AI_JOB_TARGET_INVALID`: đó là mã sẵn có cho mọi lỗi đích job, giữ nguyên để không đổi hợp đồng API. Spec ghi sai mã.
