@@ -120,3 +120,17 @@ Duyệt cảnh hoặc duyệt ảnh mẫu, vẽ ảnh mẫu ngay ngoài luồng 
 
 ## Người làm tự quyết
 Tên lớp, khuôn request/response, prompt chia cảnh, model và thư viện trong worker (chốt sau khi đo).
+
+## Nhiều ảnh mẫu theo trạng thái (cách B, người dùng chọn)
+
+Mục này thay cho mọi chỗ ở trên nói "một ảnh mẫu" (`sampleFileId`). Tính năng chưa deploy nên không cần giữ dữ liệu cũ.
+
+**Cách đã cân nhắc:** A, nhiều ảnh nhưng chỉ bám ảnh chính (ít việc hơn); B, mỗi ảnh một trạng thái, AI chọn theo cảnh (chọn B: nhân vật đổi trang phục, bị thương... vẽ đúng hơn; AI có thể chọn nhầm).
+
+- Thuật ngữ bốn loại có `images: [{id, label, note?, fileId?, primary}]`, tối đa 8. `label` là tên trạng thái (tiếng Việt, ví dụ "Mặc giáp"); `note` là thẻ tiếng Anh tả phần khác so với `appearance`. Đúng một ảnh `primary` khi danh sách không rỗng.
+- Thuật ngữ chưa có ảnh: lần tạo video kế tiếp vẽ một ảnh `primary` nhãn "Mặc định".
+- Ảnh chưa có `fileId` là ảnh chờ vẽ: lần tạo video kế tiếp vẽ bằng `appearance` + `note`, tham chiếu ảnh `primary` để giữ khuôn mặt (độ giống chưa đo). Chỉ điền `fileId` còn trống, không đè ảnh người dùng.
+- AI không tự thêm trạng thái mới; người dùng thêm trạng thái trên web (tải ảnh lên, hoặc đặt tên + mô tả rồi chờ vẽ).
+- Chia cảnh: AI nhận `images: [{id, label, note}]` của từng thuật ngữ; cảnh có thể ghi `focusImageId`, phải thuộc `focusTermId`. Sai hoặc thiếu thì dùng ảnh `primary`, không làm hỏng chương.
+- Render: vẫn tối đa một ảnh tham chiếu mỗi cảnh; `note` của trạng thái được chọn nối vào lời tả cảnh.
+- AC-11: cảnh được AI gắn trạng thái "Mặc giáp" gửi sang worker đúng ảnh của trạng thái đó; id lạ thì gửi ảnh `primary`.

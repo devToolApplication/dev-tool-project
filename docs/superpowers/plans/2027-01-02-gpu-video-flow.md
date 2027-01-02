@@ -132,6 +132,17 @@ Tham số `flowable:field`: `videoMode=still`, `orientation=landscape`, `resolut
 - [ ] Test đỏ: nút "Tạo video"/"Huỷ" gửi một request cho cả lô; trạng thái và lỗi hiện theo chương; player chỉ hiện khi DONE; hồ sơ `video` không có trong danh sách giọng.
 - [ ] Code, `npm run test`, `npm run build`, commit.
 
+### Task 10 (P8): ảnh theo trạng thái ở `ai-agent-mcrs` và `tools/video-worker` (AC-11)
+**Files:** `modules/gpujob/domain/{model/video, service/video}`, `application/video/{TermSampleStep, VideoRenderSteps}`, `integrations/{videosource, gpuworker, agentsdk}`, `prompts/video.split_scenes.md`; worker `app/{main.py, engine.py}`.
+**Hợp đồng:** contents `terms[].images[{id,label,note?,fileId?,primary}]`; `POST /v1/internal/video/terms {novelId, terms[{id, appearance?, images?[{id?, fileId}]}]}` (không `id` = tạo ảnh "Mặc định"; có `id` = chỉ điền `fileId` trống); worker `samples[{id,prompt,kind,referenceAssetId?}]`.
+- [ ] Test đỏ, code, `mvn test`, `pytest`, commit. Ảnh `primary` vẽ trước, các trạng thái vẽ sau để có ảnh tham chiếu.
+
+### Task 11 (P9): ảnh theo trạng thái ở `novel-translate-service` (AC-11)
+**Files:** `modules/glossary/*`, `modules/video/*`. Bỏ `sampleFileId`, thêm `images`; sửa qua API glossary (tối đa 8, đúng một `primary`).
+- [ ] Test đỏ, code, typecheck + test, commit.
+
+Thứ tự: P8 → P9 → Task 9 (web, thêm dãy ảnh trạng thái trong hộp thoại sửa thuật ngữ).
+
 ## Sau khi xong code
 1. E2E local (Codex), worker dùng engine giả; một lượt máy thật với 1 chương ngắn (**hỏi trước khi thuê**).
 2. Hỏi trước khi merge và deploy. Thứ tự: `file-mcrs` đặt `MAX_UPLOAD_BYTES=209715200` → `tool-mcrs` → `ai-agent-mcrs` → `novel-translate-service` → web. Máy `tts` đang chạy giữ worker cũ, không sao.
