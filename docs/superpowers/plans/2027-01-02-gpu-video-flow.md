@@ -13,7 +13,8 @@
 ## Trạng thái
 | Task | Bước | Commit | Codex session |
 |---|---|---|---|
-| 1–9 | chưa bắt đầu | | |
+| 1 | đã đo, **chờ người dùng duyệt chất lượng** (`evidence/gpu-video/spike/`) | | |
+| 2–9 | chưa bắt đầu | | |
 
 ## Global Constraints
 - Nhánh `feature/20270102_chapter_video` trong từng repo bị sửa, cắt từ `master` mới nhất. Không code trên `master`.
@@ -23,6 +24,7 @@
 - Cùng một lúc chỉ **một** flow video chạy; một job = các chương đang chờ của một truyện.
 - `videoMode` khác `still` → chương FAILED `MODE_NOT_SUPPORTED` (kiểu chuyển động là đợt 2).
 - Không thêm dependency Java. File video ≤ 200 MB.
+- Máy `video-still`: RTX 3060 12 GB, giá trần 0,1 USD/giờ. Cảnh một nhân vật dùng IP-Adapter plus 0.25; cảnh từ hai nhân vật trở lên không dùng ảnh mẫu và tả khung xa.
 - Java: `mvn -o -q test`. TS: lệnh `test`, `typecheck`, `lint`, `arch:check` trong `package.json` của repo. Web: `npm run test`, `npm run build`. Python: `pytest`.
 
 ## Hợp đồng dùng chung
@@ -53,7 +55,7 @@ Scene do AI trả: `{from, to, prompt, characters[]}` với `from`/`to` là ch�
 
 ### Task 1: Đo model trên máy thuê (spike, không TDD) — **hỏi trước khi thuê**
 **Files:** `tools/video-worker/spike/` (không dùng lại trong sản phẩm), `docs/superpowers/evidence/gpu-video/spike/summary.md`.
-- [ ] Thuê một máy (đề xuất card 24 GB, ≤ 0,5 USD/giờ, tối đa 2 giờ), vẽ 2 ảnh mẫu nhân vật và 20 cảnh dùng lại chúng, dựng 1 đoạn 1 phút bằng ffmpeg.
+- [ ] Thuê một máy (đề xuất card 12 GB, **≤ 0,1 USD/giờ** theo người dùng), vẽ 2 ảnh mẫu nhân vật và 20 cảnh dùng lại chúng, dựng 1 đoạn 1 phút bằng ffmpeg.
 - [ ] Ghi: model, VRAM, giây mỗi ảnh, thời gian cài, kích thước file, chi phí; huỷ máy và xác nhận đã huỷ.
 - [ ] Gửi người dùng xem ảnh và video. **Cổng:** người dùng đồng ý chất lượng thì mới làm Task 2–9. Kết quả chốt `diskGb`, `gpuNames`, `installScript`, `workLimit`.
 
