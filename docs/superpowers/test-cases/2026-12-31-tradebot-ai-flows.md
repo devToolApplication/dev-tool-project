@@ -562,7 +562,7 @@ Các biến `E2E_*` mới chỉ là tên cấu hình cần cấp; chỉ `E2E_APP
 - AC: AC-10. Repo kiểm: `TB`, `AG`; file dự kiến `TB/e2e/tradebot-ai-flows/`.
 - Điều kiện đầu: job `e2e-tradebot-ai-flows-explore-stop` đang có workflow RUNNING và backtest resourceRef RUNNING.
 - Bước và dữ liệu: POST stop cho job; sau khi cancel ack, gửi result callback trễ cho step cũ bằng output `e2e-tradebot-ai-flows-late-result`.
-- Kết quả đo được: job STOPPED; ai-agent workflow status CANCELLED; backtest CANCELLED; callback muộn trả `unusable`; số setup/review/result records không tăng sau stop.
+- Kết quả đo được: job STOPPED; ai-agent workflow status STOPPED với reason USER_CANCELLED (ai-agent không có trạng thái CANCELLED); backtest CANCELLED; callback muộn trả `unusable`; số setup/review/result records không tăng sau stop.
 
 #### E2E-13 — Timeline check/backtest hiển thị “xong”
 - AC: AC-15. Repo kiểm: `TB`, `AG`, `WEB`; file dự kiến `TB/e2e/tradebot-ai-flows/`.
