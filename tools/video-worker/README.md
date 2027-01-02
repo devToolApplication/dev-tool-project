@@ -34,7 +34,7 @@ FP16, CPU offload, 26 steps, guidance 6, and adapter scale 0.25 with a reference
 | `GET /health` | Public `{"status":"ok"}` |
 | `GET /v1/status` | `{"busy","pending","acceptedJobs"}` |
 | `PUT /v1/assets/{id}` | Upload PNG/JPEG image or supported audio bytes |
-| `POST /v1/jobs` with `{"type":"SAMPLE","samples":[{"id","prompt"}]}` | `202`; generates portrait PNG contents |
+| `POST /v1/jobs` with `{"type":"SAMPLE","samples":[{"id","prompt","kind","referenceAssetId?"}]}` | `202`; generates PNG contents; optional `referenceAssetId` must name an uploaded image |
 | `POST /v1/jobs` with `{"type":"VIDEO","id","width","height","subtitles","scenes":[{"start","end","prompt","caption","sampleAssetIds"}]}` | `202`; optional `audioAssetId` and `bgmAssetId` |
 | `GET /v1/jobs/{id}` | Job and per-content statuses |
 | `GET /v1/jobs/{id}/contents/{contentId}/file` | PNG for SAMPLE or MP4 for VIDEO; `409` until done |

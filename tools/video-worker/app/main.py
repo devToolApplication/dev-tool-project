@@ -56,6 +56,7 @@ class SampleSpec(RequestModel):
     id: SafeId
     prompt: str = Field(min_length=1, max_length=16_000)
     kind: Literal["person", "creature", "place", "item"] = "person"
+    referenceAssetId: SafeId | None = None
 
 
 class SampleJobRequest(RequestModel):
@@ -204,11 +205,11 @@ class Jobs:
                     prompt += ", portrait, upper body, looking at viewer, simple background"
                 else:
                     prompt += ", no humans"
-                image = self.engine.draw(
-                    prompt,
-                    None,
-                    *dimensions[spec.kind],
-                )
+                reference = None
+                if spec.referenceAssetId:
+                    with Image.open(self._asset_path(spec.referenceAssetId)) as source:
+                        reference = source.convert("RGB")
+                image = self.engine.draw(prompt, reference, *dimensions[spec.kind])
                 destination = self.work_dir / "contents" / spec.id / "file"
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 image.save(destination, format="PNG")
@@ -313,21 +314,23 @@ def create_app(engine: Engine, api_key: str, max_pending: int = 1, work_dir: Pat
         return {"id": asset_id, "size": len(body)}
 
     def validate_assets(request: SampleJobRequest | VideoJobRequest) -> None:
-        if not isinstance(request, VideoJobRequest):
-            return
-        asset_ids = [scene.sampleAssetIds[0] for scene in request.scenes if scene.sampleAssetIds]
-        asset_ids.extend(asset_id for asset_id in (request.audioAssetId, request.bgmAssetId) if asset_id)
+        if isinstance(request, SampleJobRequest):
+            image_ids = [sample.referenceAssetId for sample in request.samples if sample.referenceAssetId]
+            asset_ids = list(image_ids)
+        else:
+            image_ids = [scene.sampleAssetIds[0] for scene in request.scenes if scene.sampleAssetIds]
+            asset_ids = list(image_ids)
+            asset_ids.extend(asset_id for asset_id in (request.audioAssetId, request.bgmAssetId) if asset_id)
         for asset_id in asset_ids:
             path = root / "assets" / asset_id
             if not path.is_file():
                 raise HTTPException(422, "Referenced asset does not exist")
-        for scene in request.scenes:
-            if scene.sampleAssetIds:
-                try:
-                    with Image.open(root / "assets" / scene.sampleAssetIds[0]) as image:
-                        image.verify()
-                except (OSError, UnidentifiedImageError):
-                    raise HTTPException(422, "Reference asset is not a valid image") from None
+        for asset_id in image_ids:
+            try:
+                with Image.open(root / "assets" / asset_id) as image:
+                    image.verify()
+            except (OSError, UnidentifiedImageError):
+                raise HTTPException(422, "Reference asset is not a valid image") from None
 
     @api.post("/jobs", status_code=202)
     def create_job(request: JobRequest):
