@@ -111,8 +111,10 @@ def test_batch_returns_one_mp3_per_content(engine):
     body = wait(api, job_id)
     assert body["status"] == "done"
     assert body["contents"] == [
-        {"id": "c1", "status": "done", "done": 2, "total": 2, "error": None},
-        {"id": "c2", "status": "done", "done": 1, "total": 1, "error": None},
+        {"id": "c1", "status": "done", "done": 2, "total": 2, "error": None,
+         "timings": [{"start": 0, "end": 0.1}, {"start": 0.55, "end": 0.65}]},
+        {"id": "c2", "status": "done", "done": 1, "total": 1, "error": None,
+         "timings": [{"start": 0, "end": 0.1}]},
     ]
     first, second = mp3(api, job_id, "c1"), mp3(api, job_id, "c2")
     assert first.headers["content-type"] == "audio/mpeg"

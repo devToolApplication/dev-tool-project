@@ -88,6 +88,7 @@ Ngày: 2027-01-02. Phạm vi: test cho đợt 1 kiểu tranh theo spec và plan;
 - Callback lặp và lô không có chương hợp lệ: xử lý giống luồng audio hiện có (callback lặp 204, không đổi kết quả; chương không hợp lệ nằm trong `skipped`).
 - `maxAttempts=2` là tổng hai lượt.
 - Worker dùng một khoá nên không có case 403.
+- UT-01 đổi hợp đồng trả về của `tts-worker`: test cũ so nguyên dict (`test_batch_returns_one_mp3_per_content`) được thêm khoá `timings` với giá trị cụ thể, không nới assertion.
 - UT-37: trạng thái phía translate là `QUEUED`; "RUNNING" nghĩa là ai-agent trả 409 khi huỷ, translate giữ `QUEUED`.
 - E2E local dùng SDK giả cho AI chia cảnh (gồm E2E-03). Gọi AI thật tốn token, chỉ chạy khi người dùng đồng ý.
 

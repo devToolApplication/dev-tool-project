@@ -9,7 +9,7 @@ import threading
 import uuid
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Protocol
 
@@ -56,9 +56,11 @@ class Content:
     done: int = 0
     error: Optional[str] = None
     audio: Optional[Path] = None
+    timings: list[dict[str, float]] = field(default_factory=list)
 
     def view(self) -> dict:
-        return {"id": self.id, "status": self.status, "done": self.done, "total": len(self.items), "error": self.error}
+        return {"id": self.id, "status": self.status, "done": self.done, "total": len(self.items),
+                "error": self.error, "timings": self.timings}
 
     def fail(self) -> None:
         self.status, self.error = "failed", "Synthesis failed"
@@ -169,19 +171,29 @@ class Jobs:
         content = job.contents[content_index]
         try:
             rate = self.engine.sample_rate
-            pause = bytes(int(rate * PARAGRAPH_PAUSE_SECONDS) * 2)
+            pause_samples = int(rate * PARAGRAPH_PAUSE_SECONDS)
+            pause = bytes(pause_samples * 2)
             raw = self.folder / f"{job.id}-{content_index}.pcm"
+            timings = []
+            elapsed_samples = 0
             with raw.open("wb") as out:
                 for item_index in range(len(content.items)):
                     part = self._part(job, content_index, item_index)
-                    out.write(part.read_bytes())
+                    pcm = part.read_bytes()
+                    duration_samples = len(pcm) // 2
+                    timings.append({"start": elapsed_samples / rate,
+                                    "end": (elapsed_samples + duration_samples) / rate})
+                    elapsed_samples += duration_samples
+                    out.write(pcm)
                     out.write(pause)
                     part.unlink()
+                    if item_index + 1 < len(content.items):
+                        elapsed_samples += pause_samples
             mp3 = raw.with_suffix(".mp3")
             command = ["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1"]
             subprocess.run([*command, "-i", str(raw), "-b:a", "64k", str(mp3)], check=True)
             raw.unlink()
-            content.audio, content.status = mp3, "done"
+            content.audio, content.status, content.timings = mp3, "done", timings
         except Exception as error:  # noqa: BLE001
             print(f"job {job.id} encode failed: {type(error).__name__}", flush=True)
             content.fail()
