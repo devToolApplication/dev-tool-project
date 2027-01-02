@@ -35,13 +35,16 @@ Mốc trước khi sửa: ai-agent xanh, translate 764 pass, tool-mcrs 236 pass,
 - `videoMode` khác `still` → chương FAILED `MODE_NOT_SUPPORTED` (kiểu chuyển động là đợt 2).
 - Không thêm dependency Java. File video ≤ 200 MB.
 - Máy `video-still`: RTX 3060 12 GB, giá trần 0,1 USD/giờ. Cảnh một nhân vật dùng IP-Adapter plus 0.25; cảnh từ hai nhân vật trở lên không dùng ảnh mẫu và tả khung xa.
+- Ảnh mẫu và mô tả ngoại hình lưu ở thuật ngữ của `novel-translate-service`; `ai-agent-mcrs` không có collection nhân vật riêng.
 - Java: `mvn -o -q test`. TS: lệnh `test`, `typecheck`, `lint`, `arch:check` trong `package.json` của repo. Web: `npm run test`, `npm run build`. Python: `pytest`.
 
 ## Hợp đồng dùng chung
 ```
 translate → ai-agent   POST /v1/internal/video/records {chapters[1..200]{novelId, chapterId}}
 ai-agent → translate   POST /v1/internal/video/contents {chapters} → [{novelId, chapterId, translationJobId,
-                         items[{text, voice}], audioFileId?, error?, fileName, group:"novel-video-<tên truyện>"}]
+                         items[{text, voice}], audioFileId?, error?, fileName, group:"novel-video-<tên truyện>",
+                         terms[{id, type, original, translated, aliases, appearance?, sampleFileId?}]}]
+ai-agent → translate   POST /v1/internal/video/terms {novelId, terms[{id, appearance?, sampleFileId?}]}  (chỉ điền chỗ trống)
 ai-agent → translate   POST /v1/internal/video/callback {recordId, novelId, chapterId, status: DONE|FAILED,
                          fileId?, translationJobId?, error?}
 tts-worker content     thêm timings: [{start, end}]  (giây, một phần tử cho mỗi item, đúng thứ tự)
@@ -52,13 +55,13 @@ video-worker           PUT  /v1/assets/{id}            (bytes: ảnh mẫu, audi
                        GET  /v1/jobs/{id}  ·  GET /v1/jobs/{id}/contents/{contentId}/file
                        health/status/xác thực/422/429: giữ đúng như tts-worker
 ```
-Scene do AI trả: `{from, to, prompt, characters[]}` với `from`/`to` là chỉ số item. Dãy hợp lệ khi phủ liền `0..n-1`, không lùi; một item dài được lặp lại thành nhiều cảnh liên tiếp (`from = to`), thời lượng item chia đều cho chúng.
+Scene do AI trả: `{from, to, prompt, termIds[], focusTermId?}` với `from`/`to` là chỉ số item. Dãy hợp lệ khi phủ liền `0..n-1`, không lùi; một item dài được lặp lại thành nhiều cảnh liên tiếp (`from = to`), thời lượng item chia đều cho chúng.
 
 ## Review Focus
 1. Job video bị bộ quét audio coi là job treo và xoá → `AudioDispatchService` chỉ đụng job `AUDIO` (test ở Task 5).
 2. Chương dịch lại sau khi có audio → `translationJobId` lệch thì bỏ mốc cũ, chương FAILED `AUDIO_OUTDATED` (Task 6).
 3. AI trả cảnh thiếu/chồng đoạn hoặc JSON sai → chạy lại tối đa `maxAttempts`, hết thì FAILED `SCENES_INVALID`, không thuê máy vì chương đó (Task 6).
-4. Hai nhân vật tên khác hoa/thường hoặc thừa dấu cách → một ảnh mẫu (Task 6).
+4. Người dùng sửa mô tả hoặc tải ảnh trong lúc video đang chạy → máy không ghi đè (Task 8).
 5. Video vượt giới hạn tải lên → FAILED `VIDEO_TOO_LARGE`, không render lại vô hạn (Task 7).
 
 ---
@@ -94,10 +97,10 @@ Scene do AI trả: `{from, to, prompt, characters[]}` với `from`/`to` là ch�
 - [ ] Code, `mvn -o -q test`, commit.
 
 ### Task 6: `ai-agent-mcrs` — chia cảnh và ảnh mẫu (AC-03, 04)
-**Files:** `modules/gpujob/application/video/{SceneSplitStep, CharacterSampleStep, VideoValidationStep}`, `domain/model/video/{ScenePlan, Scene, VideoCharacter}`, `domain/service/video/SceneValidator`, `domain/port/video/{SceneSplitterPort, ScenePlanRepository, VideoCharacterRepository}`, `infrastructure/ai/AgentSceneSplitter`, `infrastructure/persistence/video/`.
-**Consumes:** `AgentTaskCommandService.start`, `AgentTaskQueryService.get`, `PromptQueryService` (prompt mã `video.split_scenes`, sửa được trên web), `UsageContext("aiAgent.gpu.video", jobId, "splitScenes", "AI chia cảnh", 1)`.
-**Produces:** `SceneSplitterPort.start(SplitRequest) -> String taskId` · `result(taskId) -> Optional<SplitResult>`; `ScenePlan(recordId, translationJobId, List<Scene>)`. Một task AI mỗi chương, lần lượt, để nhân vật chương trước được biết ở chương sau.
-- [ ] Test đỏ: dãy cảnh thiếu/chồng/lùi bị từ chối; item lặp liên tiếp được nhận; đã có plan cùng `translationJobId` thì không gọi AI; `"Lý Phàm"` và `" lý phàm "` là một nhân vật; `withAudio` mà thiếu `audioFileId` → `AUDIO_MISSING`; bản dịch khác bản đã đọc → `AUDIO_OUTDATED`; không chương nào hợp lệ → `NextState.NONE`.
+**Files:** `modules/gpujob/application/video/{SceneSplitStep, TermSampleStep, VideoValidationStep}`, `domain/model/video/{ScenePlan, Scene, VisualTerm}`, `domain/service/video/{SceneValidator, SceneReferencePolicy}`, `domain/port/video/{SceneSplitterPort, ScenePlanRepository}`, `infrastructure/ai/AgentSceneSplitter`, `infrastructure/persistence/video/`.
+**Consumes:** `AgentTaskCommandService.start`, `AgentTaskQueryService.get`, `PromptQueryService` (prompt mã `video.split_scenes`, sửa được trên web), `UsageContext("aiAgent.gpu.video", jobId, "splitScenes", "AI chia cảnh", 1)`, `terms` từ `VideoSourcePort`.
+**Produces:** `SceneSplitterPort.start(SplitRequest) -> String taskId` · `result(taskId) -> Optional<SplitResult>`; `ScenePlan(recordId, translationJobId, List<Scene>)`; `SceneReferencePolicy.referenceTerm(Scene, List<VisualTerm>) -> Optional<String>`; `VideoSourcePort.saveTerms(source, novelId, List<VisualTerm>)`. Một task AI mỗi chương, lần lượt, để mô tả viết ở chương trước được dùng ở chương sau.
+- [ ] Test đỏ: dãy cảnh thiếu/chồng/lùi bị từ chối; item lặp liên tiếp được nhận; đã có plan cùng `translationJobId` thì không gọi AI; chỉ thuật ngữ thiếu `sampleFileId` mới được vẽ; quy tắc chọn ảnh mẫu (một người → người đó; không người → địa điểm/vật phẩm chính; hai người → không); loại `skill`/`organization`/`term` bị bỏ qua; `withAudio` mà thiếu `audioFileId` → `AUDIO_MISSING`; bản dịch khác → `AUDIO_OUTDATED`; không chương nào hợp lệ → `NextState.NONE`.
 - [ ] Code, test, commit.
 
 ### Task 7: `ai-agent-mcrs` — flow, render, lưu (AC-05, 06, 09)
@@ -108,14 +111,15 @@ Tham số `flowable:field`: `videoMode=still`, `orientation=landscape`, `resolut
 - [ ] Code, test, cập nhật ảnh sơ đồ từ file BPMN thật, commit.
 
 ### Task 8: `novel-translate-service`
-**Files:** `src/modules/video/{api/videoRoutes.ts, api/videoInternalRoutes.ts, api/videoSchemas.ts, application/videoService.ts, domain/ports.ts, domain/videoFileName.ts, infrastructure/httpVideoQueue.ts, infrastructure/chapterVideoRepository.ts}`, `src/app.ts`, `cicd/k8s/config.env`.
+**Files:** `src/modules/video/{api/videoRoutes.ts, api/videoInternalRoutes.ts, api/videoSchemas.ts, application/videoService.ts, domain/ports.ts, domain/videoFileName.ts, infrastructure/httpVideoQueue.ts, infrastructure/chapterVideoRepository.ts}`, `src/modules/glossary/{domain/glossaryEntry.ts, api/glossaryRoutes.ts, infrastructure/glossaryRepository.ts}`, `src/app.ts`, `cicd/k8s/config.env`.
 **Produces:** `GET|POST /v1/novels/:novelId/video`, `POST .../video/cancel`, hai endpoint internal; trạng thái `QUEUED|DONE|FAILED|CANCELLED` như audio; dùng lại `buildItems` để item trùng khớp bản đã đọc; group `novel-video-<tên truyện>`.
 - [ ] Test đỏ: chương chưa dịch bị bỏ qua; đang chờ không gửi lại; contents trả `audioFileId` của audio DONE; callback lặp không đổi kết quả; huỷ chương đang render giữ nguyên; 401/403/2xx.
+- [ ] Thuật ngữ thêm `appearance`, `sampleFileId`; sửa được qua API glossary hiện có (quyền như sửa thuật ngữ). Test đỏ: contents chỉ trả thuật ngữ bốn loại có xuất hiện trong chương; `POST /video/terms` chỉ điền chỗ trống, không đụng thuật ngữ đã xoá, 401/403/2xx.
 - [ ] Code, test/typecheck/lint/arch:check, commit.
 
-### Task 9: `dev-tool-web` (AC-08)
+### Task 9: `dev-tool-web` (AC-08, 10)
 **Files:** `features/novel-translate/{api/video-api.service.ts, models/video.model.ts, stores/video.store.ts, pages/novel-detail/}`, `shared/ui/patterns/video-player/`, i18n vi/en, `.spec.ts`.
-**Consumes:** API Task 8.
+**Consumes:** API Task 8. Thêm ở `components/glossary-tab`: ảnh thu nhỏ, sửa mô tả, tải ảnh, "Vẽ lại" (xoá `sampleFileId`, ghi rõ sẽ vẽ ở lần tạo video kế tiếp).
 - [ ] Đọc `docs/standards/rules/fe-code-structure-rules.md`, chạy `ui-ux-pro-max`, vẽ mockup và **cho người dùng duyệt** trước khi code.
 - [ ] Test đỏ: nút "Tạo video"/"Huỷ" gửi một request cho cả lô; trạng thái và lỗi hiện theo chương; player chỉ hiện khi DONE; hồ sơ `video` không có trong danh sách giọng.
 - [ ] Code, `npm run test`, `npm run build`, commit.
@@ -133,4 +137,4 @@ Tham số `flowable:field`: `videoMode=still`, `orientation=landscape`, `resolut
 - Mỗi controller có test 401/403/2xx; test cho mọi domain và service mới.
 
 ## AC → task
-AC-01,02,07: 5, 8 · AC-03,04: 6 · AC-05,06: 4, 7 · AC-08: 9 · AC-09: 2, 7.
+AC-01,02,07: 5, 8 · AC-03,04: 6 · AC-05,06: 4, 7 · AC-08: 9 · AC-09: 2, 7 · AC-10: 8, 9.

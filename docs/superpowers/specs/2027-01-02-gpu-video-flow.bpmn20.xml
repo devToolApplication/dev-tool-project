@@ -7,7 +7,7 @@
 <exclusiveGateway id="g1" name="Còn chương?"></exclusiveGateway>
 <callActivity id="rent" name="Thuê máy" calledElement="aiAgent.gpu.rent.sub"></callActivity>
 <exclusiveGateway id="g2" name="Thuê được?"></exclusiveGateway>
-<serviceTask id="sample" name="Vẽ ảnh mẫu nhân vật còn thiếu"></serviceTask>
+<serviceTask id="sample" name="Vẽ ảnh mẫu thuật ngữ còn thiếu"></serviceTask>
 <intermediateCatchEvent id="w1" name="Chờ 15 giây"><timerEventDefinition/></intermediateCatchEvent>
 <serviceTask id="p1" name="Xem ảnh mẫu xong chưa"></serviceTask>
 <exclusiveGateway id="g3" name="Thế nào?"></exclusiveGateway>

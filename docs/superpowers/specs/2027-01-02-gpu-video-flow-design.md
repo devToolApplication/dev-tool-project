@@ -8,7 +8,8 @@ Bấm một hoặc nhiều chương trên web, hệ thống tự chia cảnh, v�
 ## Người dùng đã quyết
 - Hai kiểu video, chọn bằng cấu hình: **chuyển động** (mọi cảnh là clip chuyển động thật) và **tranh** (tranh vẽ có lia, zoom).
 - Không giới hạn chi phí.
-- Flow có bước lưu ảnh mẫu nhân vật; khi render thì gửi ảnh mẫu kèm cảnh cần nó.
+- Flow có bước lưu ảnh mẫu; khi render thì gửi ảnh mẫu kèm cảnh cần nó.
+- Ảnh mẫu cho **nhân vật, địa điểm, vật phẩm, sinh vật** trong bảng thuật ngữ của truyện, không chỉ nhân vật.
 - AI chia cảnh.
 - Khổ hình, độ phân giải, phụ đề, nhạc nền, ghép audio: cấu hình trên flow.
 - Bấm từng chương, chọn nhiều chương được, giống audio.
@@ -37,14 +38,25 @@ kiểm tra tham số
 - Chương lỗi không làm dừng cả lô.
 
 ## Chia cảnh
-- AI nhận chữ của chương và danh sách nhân vật đã biết của truyện. Trả về: danh sách cảnh (đoạn chữ tương ứng, mô tả hình, nhân vật có mặt) và nhân vật mới (tên, mô tả ngoại hình).
+- AI nhận chữ của chương và các thuật ngữ (bốn loại trên) có mặt trong chương. Trả về: danh sách cảnh (đoạn chữ tương ứng, mô tả hình, thuật ngữ có mặt) và mô tả ngoại hình cho thuật ngữ chưa có.
 - Các đoạn chữ của cảnh ghép lại phải đúng bằng cả chương; sai thì chạy lại bước, quá số lần thì chương FAILED.
 - Gọi qua `agenttask` sang sdk, gửi `usageContext` để màn "Token đã dùng" tính được.
 
-## Ảnh mẫu nhân vật
-- Lưu theo truyện: tên, mô tả, ảnh. Đã có thì dùng lại.
-- Nhân vật mới: vẽ một ảnh rồi chạy tiếp, **không dừng chờ duyệt**.
-- Cảnh có nhân vật nào thì gửi ảnh mẫu của nhân vật đó sang máy.
+## Ảnh mẫu thuật ngữ
+Đã chọn cách giữ hình giống nhau:
+
+| Cách | Đánh đổi |
+|---|---|
+| **A. Mô tả chữ cho mọi thuật ngữ, ảnh mẫu chỉ cho đối tượng chính (đã chọn)** | Chạy trên máy 12 GB. Vật phẩm, địa điểm đi kèm chỉ giống tương đối. |
+| B. Model nhận nhiều ảnh mẫu (FLUX.2 klein) | Có thể giống hơn; phải thử máy, khoảng 13 GB, vượt trần giá. |
+| C. Huấn luyện riêng từng nhân vật | Giống nhất; tốn công và tiền. |
+
+- Thuật ngữ trong `novel-translate-service` có thêm `appearance` (thẻ tả ngoại hình, tiếng Anh) và `sampleFileId`. Đây là nơi lưu duy nhất.
+- Loại được vẽ: `person`, `place`, `item`, `creature`. Không vẽ `organization`, `skill`, `term`, thuật ngữ đã xoá hoặc `DEPRECATED`.
+- Lần đầu xuất hiện trong video: AI viết mô tả, máy vẽ ảnh mẫu, ghi lại vào thuật ngữ, **không dừng chờ duyệt**. Giá trị người dùng đã nhập không bị ghi đè.
+- Mỗi cảnh: lời tả gồm mô tả của mọi thuật ngữ có mặt. Ảnh mẫu tối đa một: đúng một người/sinh vật thì dùng của nó; không có người thì dùng của địa điểm hoặc vật phẩm chính; từ hai người/sinh vật thì không dùng và vẽ khung xa.
+- Nhân vật AI thấy nhưng không có trong bảng thuật ngữ: chỉ tả bằng chữ, không lưu.
+- Web, tab thuật ngữ: xem ảnh, sửa mô tả, tải ảnh của mình lên, "Vẽ lại" (xoá ảnh; ảnh mới được vẽ ở **lần tạo video kế tiếp**, không thuê máy ngay).
 
 ## Khớp hình với tiếng
 - `ghép audio = có`: dùng file audio của chương do flow audio tạo. Chưa có thì chương FAILED `AUDIO_MISSING` (không tự tạo audio).
@@ -90,7 +102,7 @@ Giống audio, đổi tên: `POST /v1/internal/video/records`, `GET .../{id}`, `
 - File video lớn: giới hạn tải lên của `file-mcrs` và dung lượng gói Pinata.
 
 ## Không làm trong đợt này
-Duyệt cảnh hoặc duyệt ảnh mẫu, màn sửa nhân vật, sửa tham số flow trên web, tự tạo audio, đăng video lên mạng.
+Duyệt cảnh hoặc duyệt ảnh mẫu, vẽ ảnh mẫu ngay ngoài luồng video, sửa tham số flow trên web, tự tạo audio, đăng video lên mạng.
 
 ## Tiêu chí nghiệm thu
 | Mã | Điều kiện |
@@ -98,11 +110,12 @@ Duyệt cảnh hoặc duyệt ảnh mẫu, màn sửa nhân vật, sửa tham s�
 | AC-01 | Chọn nhiều chương của một truyện, bấm tạo: mỗi chương có trạng thái; bấm lại không tạo trùng. |
 | AC-02 | Chương chưa gửi lên máy huỷ được; đang render thì 409. |
 | AC-03 | Cảnh AI chia phủ hết chữ của chương, theo đúng thứ tự. |
-| AC-04 | Nhân vật mới có ảnh mẫu lưu theo truyện; lần sau dùng lại, không vẽ lại. |
+| AC-04 | Thuật ngữ thuộc bốn loại xuất hiện lần đầu có mô tả và ảnh mẫu lưu theo truyện; lần sau dùng lại, không vẽ lại. |
 | AC-05 | Video ra đúng khổ, độ phân giải, có/không tiếng, phụ đề, nhạc theo tham số. |
 | AC-06 | Máy được huỷ khi không còn việc; máy hỏng thì đổi máy; chương đã xong không render lại. |
 | AC-07 | API video: 401, 403, 2xx. |
 | AC-08 | Web xem được trạng thái, xem và tải video, dùng được trên điện thoại. |
+| AC-10 | Trên tab thuật ngữ xem được ảnh mẫu, sửa mô tả, tải ảnh lên, đặt vẽ lại; giá trị người dùng nhập không bị máy ghi đè. |
 | AC-09 | Với audio có mốc, cảnh bắt đầu đúng đoạn văn của nó, lệch không quá 0,5 giây. |
 
 ## Người làm tự quyết
