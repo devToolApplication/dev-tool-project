@@ -12,7 +12,7 @@ Nhánh: `feature/20270102_tradebot_explore_fixes` ở `trade-bot-mcrs` và `dev-
 | Phase 1: nhận và kiểm đích job (B4, B5) | trade bot, AC-03, AC-05 | Xong: 1448 test đạt, 1 skip | đỏ `db95c8a`, xanh `185e588` | `01a2d69d-f342-7673-ac04-d3b27f979f95` |
 | Phase 2: các block của flow (B4, B5) | trade bot, AC-01, 02, 06, 07, 08 | Xong (chung session và commit với phase 1) | đỏ `db95c8a`, xanh `185e588` | `01a2d69d-f342-7673-ac04-d3b27f979f95` |
 | Phase 3: ô chọn coin (B4, B5) | web, AC-04 | Xong: 2420 test và build đạt; lint còn 3 lỗi có sẵn ở `novel-translate` | đỏ `4b96c61`, xanh `0cd1d14` | `01a2d67a-258a-7710-b7f8-a668fcd1e2a9` |
-| B6, B7 E2E và nghiệm thu | AC-09 | E2E-01…05 đạt 5/5 (`docs/superpowers/evidence/tradebot-explore-fixes/20270102-1620-local`); đang chạy hồi quy | trade bot `51b3b8e` | `01a2d6ef-319e-7881-9fbc-12bf49585f32` |
+| B6, B7 E2E và nghiệm thu | AC-09 | Xong: 6/6 E2E đạt (`docs/superpowers/evidence/tradebot-explore-fixes/20270102-1702-final`); hồi quy 16 đạt + 2 đạt sau khi đổi kỳ vọng theo AC-08 | trade bot `ca80a56`, web `0cd1d14` | `01a2d6ef-319e-7881-9fbc-12bf49585f32` |
 | B8 merge, deploy | hỏi người dùng trước | | | |
 
 ## Ràng buộc chung
