@@ -105,6 +105,12 @@ Scene do AI trả: `{from, to, prompt, termIds[], focusTermId?}` với `from`/`t
 - [ ] Test đỏ: dãy cảnh thiếu/chồng/lùi bị từ chối; item lặp liên tiếp được nhận; đã có plan cùng `translationJobId` thì không gọi AI; chỉ thuật ngữ thiếu `sampleFileId` mới được vẽ; quy tắc chọn ảnh mẫu (một người → người đó; không người → địa điểm/vật phẩm chính; hai người → không); loại `skill`/`organization`/`term` bị bỏ qua; `withAudio` mà thiếu `audioFileId` → `AUDIO_MISSING`; bản dịch khác → `AUDIO_OUTDATED`; không chương nào hợp lệ → `NextState.NONE`.
 - [ ] Code, test, commit.
 
+**Bổ sung cho prompt `video.split_scenes` (người dùng duyệt):**
+- Một cảnh khoảng 10–15 giây đọc, tức khoảng 35–55 từ tiếng Việt: gộp các đoạn ngắn liền nhau, đoạn dài thì lặp lại thành nhiều cảnh.
+- Lời tả tiếng Anh dạng thẻ ngắn, theo thứ tự ai, hành động, nơi chốn, góc máy, ánh sáng; tối đa khoảng 40 từ.
+- Hai cảnh liền nhau không cùng góc máy và bố cục.
+- Ưu tiên khung một người; cảnh buộc phải có nhiều người thì tả khung xa.
+
 ### Task 7: `ai-agent-mcrs` — flow, render, lưu (AC-05, 06, 09)
 **Files:** `resources/processes/gpu-video.bpmn20.xml`; `infrastructure/engine/video/` (delegate + `FlowableVideoFlowEngine`); `application/video/{VideoSampleSteps, VideoRenderSteps, VideoSaver, SceneTimeline}`; `domain/port/video/VideoWorkerPort`; `integrations/gpuworker/HttpsVideoWorkerAdapter`; `domain/port/FileStorePort` thêm `byte[] load(String fileId)` và loại nội dung khi `save`.
 **Produces:** `SceneTimeline.of(ScenePlan, List<Timing>, List<String> items, int sceneSeconds) -> List<TimedScene>`.
